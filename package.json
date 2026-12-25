@@ -1,0 +1,13 @@
+{
+  "name": "krishimulya",
+  "private": true,
+  "version": "1.0.0",
+  "description": "KrishiMulya — Smart Mandi Price Discovery & Net Profit Platform",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start:server": "npm --prefix server start"
+  }
+}
