@@ -29,7 +29,7 @@ Start both the API server and frontend together:
 npm run dev
 ```
 
-The API runs at `http://localhost:5000` and the client at `http://localhost:5173`.
+The API runs at `http://localhost:5001` and the client at `http://localhost:5173`.
 To run them in separate terminals instead:
 
 ```bash
