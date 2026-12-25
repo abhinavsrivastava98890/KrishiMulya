@@ -1,0 +1,105 @@
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { apiRequest, getStoredToken, setStoredToken } from '../api/client';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [mode, setMode] = useState('demo');
+  const [demoAccounts, setDemoAccounts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadMode = useCallback(async () => {
+    try {
+      const data = await apiRequest('/api/auth/mode', { token: '' });
+      setMode(data.mode || 'demo');
+      setDemoAccounts(data.demoAccounts || []);
+    } catch {
+      // Backend might still be starting up
+    }
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const token = getStoredToken();
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return null;
+    }
+    try {
+      const data = await apiRequest('/api/me');
+      setUser(data.user);
+      if (data.mode) setMode(data.mode);
+      return data.user;
+    } catch {
+      setStoredToken(null);
+      setUser(null);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.all([loadMode(), refreshProfile()]);
+  }, [loadMode, refreshProfile]);
+
+  const login = async ({ email, password }) => {
+    const data = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { email, password },
+      token: '',
+    });
+    setStoredToken(data.token);
+    setUser(data.user);
+    if (data.mode) setMode(data.mode);
+    return data.user;
+  };
+
+  const signup = async (payload) => {
+    const data = await apiRequest('/api/auth/signup', {
+      method: 'POST',
+      body: payload,
+      token: '',
+    });
+    if (data.token) setStoredToken(data.token);
+    if (data.user) setUser(data.user);
+    if (data.mode) setMode(data.mode);
+    return data.user;
+  };
+
+  const logout = () => {
+    setStoredToken(null);
+    setUser(null);
+  };
+
+  const updateProfile = async (patch) => {
+    const data = await apiRequest('/api/me', { method: 'PATCH', body: patch });
+    setUser(data.user);
+    return data.user;
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        mode,
+        demoAccounts,
+        loading,
+        login,
+        signup,
+        logout,
+        refreshProfile,
+        updateProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}

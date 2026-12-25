@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="340" viewBox="0 0 520 340">
+  <rect width="520" height="340" fill="#FBF9F3" stroke="#C0C9BE" stroke-width="2" rx="12"/>
+  <rect x="0" y="0" width="520" height="58" fill="#003B1B" rx="10"/>
+  <rect x="0" y="42" width="520" height="16" fill="#003B1B"/>
+  <text x="24" y="34" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#FFFFFF">KRISHI UPAJ MANDI SAMITI</text>
+  <text x="496" y="34" text-anchor="end" font-family="Arial, sans-serif" font-size="12" fill="#AEF35E">AUCTION SLIP (DEMO)</text>
+  <g font-family="monospace" font-size="14" fill="#1B1C19">
+    <text x="24" y="96">Slip No : MS-2026-4812</text>
+    <text x="300" y="96">Gate : #2 Weighbridge</text>
+    <line x1="24" y1="112" x2="496" y2="112" stroke="#C0C9BE" stroke-dasharray="5 4"/>
+    <text x="24" y="146">Commodity : Wheat (Grade A)</text>
+    <text x="24" y="178">Weight    : 20.00 Quintals</text>
+    <text x="24" y="210" font-weight="bold" fill="#003B1B">Hammer Rate: Rs. 2,450 / Quintal</text>
+    <text x="24" y="242">Gross Value: Rs. 49,000.00</text>
+    <line x1="24" y1="262" x2="496" y2="262" stroke="#C0C9BE" stroke-dasharray="5 4"/>
+    <text x="24" y="294" font-size="12" fill="#404941">Verified Auction Stamp · Kanpur Dehat Cluster</text>
+  </g>
+  <rect x="366" y="268" width="128" height="44" rx="22" fill="#AEF35E" opacity="0.9"/>
+  <text x="430" y="295" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#1E3700">SAMPLE SLIP</text>
+</svg>
