@@ -11,16 +11,16 @@ export function BottomNav({ wide = false }) {
 
   const farmerItems = [
     { to: '/farmer', icon: 'home', label: t.navHome, end: true },
-    { to: '/farmer/calculator', icon: 'calculate', label: t.navRates },
-    { to: '/farmer/report', icon: 'add_circle', label: t.navReport },
-    { to: '/farmer/compare', icon: 'storefront', label: t.navMandis },
+    { to: '/farmer/compare', icon: 'bar_chart', label: t.navRates },
+    { to: '/farmer/calculator', icon: 'calculate', label: t.navProfit },
+    { to: '/farmer/report', icon: 'add_a_photo', label: t.navReport },
     { to: '/profile', icon: 'person', label: t.navProfile },
   ];
 
   const traderItems = [
     { to: '/trader', icon: 'handshake', label: t.navOffers, end: true },
     { to: '/trader/new', icon: 'add_circle', label: t.navCreate },
-    { to: '/farmer/compare', icon: 'storefront', label: t.navMandis },
+    { to: '/farmer/compare', icon: 'compare_arrows', label: t.navMandis },
     { to: '/profile', icon: 'person', label: t.navProfile },
   ];
 
@@ -36,33 +36,47 @@ export function BottomNav({ wide = false }) {
   const cols = items.length === 4 ? 'grid-cols-4' : 'grid-cols-5';
 
   return (
-    <nav
-      aria-label="Primary navigation"
-      className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full z-30 bg-surface-container-lowest border-t border-outline-variant/70 px-2 py-1.5 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] ${
-        wide ? 'max-w-6xl lg:rounded-t-lg' : 'max-w-[430px]'
+    <div
+      className={`fixed bottom-3 left-1/2 -translate-x-1/2 w-full z-30 px-3 pointer-events-none ${
+        wide ? 'max-w-6xl' : 'max-w-[430px]'
       }`}
     >
-      <div className={`grid ${cols}`}>
-        {items.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center py-1 font-label text-label-sm transition-colors ${
-                isActive ? 'text-primary' : 'text-on-surface-variant hover:text-primary'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon name={item.icon} filled={isActive} className="text-[22px]" />
-                <span className="mt-0.5 truncate max-w-full">{item.label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
+      <nav
+        aria-label="Primary navigation"
+        className="glass-nav-pill pointer-events-auto rounded-[28px] px-2 pt-2 pb-1.5"
+      >
+        <div className={`grid ${cols}`}>
+          {items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `relative flex flex-col items-center justify-center py-0.5 rounded-2xl font-label text-[11px] transition-colors ${
+                  isActive ? 'text-[#183928] font-medium' : 'text-[#536559] font-normal hover:text-[#183928]'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    name={item.icon}
+                    filled={isActive}
+                    className={`text-[23px] transition-transform ${isActive ? 'scale-105' : ''}`}
+                  />
+                  <span className="mt-0.5 truncate max-w-full leading-tight">{item.label}</span>
+                  <span
+                    className="mt-1 h-[3px] w-8 rounded-full transition-all"
+                    style={{
+                      backgroundColor: isActive ? '#4A8C3C' : 'transparent',
+                    }}
+                  />
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }

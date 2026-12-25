@@ -67,18 +67,18 @@ export function CompareMandisPage() {
         {/* Title & List/Map Toggle */}
         <section className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="font-headline text-headline-md text-on-surface">{t.compareMandis}</h1>
-            <p className="font-body text-body-md text-on-surface-variant tabular-nums">
+            <h1 className="font-headline text-headline-md text-primary">{t.compareMandis}</h1>
+            <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
               {cropLabel} · Grade {grade} · {qty} quintals
             </p>
           </div>
 
-          <div className="inline-flex p-1 rounded-full bg-surface-container-low border border-outline-variant shrink-0">
+          <div className="inline-flex p-1 rounded-full bg-white border border-primary/10 shadow-card-soft shrink-0">
             <button
               type="button"
               onClick={() => setView('list')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
-                view === 'list' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
+                view === 'list' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
               }`}
             >
               <Icon name="view_list" className="text-[16px]" />
@@ -87,8 +87,8 @@ export function CompareMandisPage() {
             <button
               type="button"
               onClick={() => setView('map')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
-                view === 'map' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
+                view === 'map' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
               }`}
             >
               <Icon name="map" className="text-[16px]" />
@@ -105,10 +105,10 @@ export function CompareMandisPage() {
           <button
             type="button"
             onClick={() => setSortBy('net_return')}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
               sortBy === 'net_return'
-                ? 'bg-secondary-container text-on-secondary-container'
-                : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
+                ? 'bg-secondary-container text-on-secondary-container border border-secondary/20'
+                : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
             }`}
           >
             <Icon name="trending_up" className="text-[15px]" />
@@ -118,10 +118,10 @@ export function CompareMandisPage() {
           <button
             type="button"
             onClick={() => setSortBy('trust')}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
               sortBy === 'trust'
-                ? 'bg-secondary-container text-on-secondary-container'
-                : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
+                ? 'bg-secondary-container text-on-secondary-container border border-secondary/20'
+                : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
             }`}
           >
             <Icon name="shield" className="text-[15px]" />
@@ -131,42 +131,44 @@ export function CompareMandisPage() {
           <button
             type="button"
             onClick={() => setMaxKm((prev) => (prev === 100 ? null : 100))}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
               maxKm === 100
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-lowest text-on-surface border border-outline-variant'
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
             }`}
           >
             <Icon name="distance" className="text-[15px]" />
-            <span>Distance ≤ 100 km</span>
+            <span>≤ 100 km</span>
           </button>
 
           <button
             type="button"
             onClick={() => setGrade((g) => (g === 'A' ? 'B' : g === 'B' ? 'C' : 'A'))}
-            className="inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-sm"
+            className="inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white text-on-surface border border-primary/10 shadow-card-soft font-label text-[12px]"
           >
-            <Icon name="workspace_premium" className="text-[15px] text-primary" />
+            <Icon name="workspace_premium" className="text-[15px] text-leaf" />
             <span>Grade {grade}</span>
           </button>
         </section>
 
         {/* Qty Inline Control */}
-        <div className="flex items-center justify-between bg-surface-container-lowest rounded-md px-3 py-2 border border-outline-variant/60">
+        <div className="soft-surface-card flex items-center justify-between rounded-[18px] px-4 py-2.5">
           <span className="font-label text-label-sm text-on-surface-variant">Quantity (quintals)</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 5))}
-              className="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant text-primary font-bold"
+              className="w-8 h-8 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium hover:bg-sprout transition-colors"
             >
               -
             </button>
-            <span className="font-title text-title-md tabular-nums w-10 text-center">{qty}q</span>
+            <span className="font-headline text-title-md text-primary tabular-nums w-11 text-center">
+              {qty}q
+            </span>
             <button
               type="button"
               onClick={() => setQty((q) => Math.min(500, q + 5))}
-              className="w-8 h-8 rounded-full bg-surface-container-low border border-outline-variant text-primary font-bold"
+              className="w-8 h-8 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium hover:bg-sprout transition-colors"
             >
               +
             </button>
@@ -177,7 +179,7 @@ export function CompareMandisPage() {
         {loading && mandis.length === 0 ? (
           <div className="flex flex-col gap-3">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-44 rounded-lg bg-surface-container-lowest animate-pulse border border-outline-variant/50" />
+              <div key={i} className="h-44 rounded-[20px] bg-white animate-pulse shadow-card-soft" />
             ))}
           </div>
         ) : view === 'map' ? (
@@ -188,60 +190,54 @@ export function CompareMandisPage() {
             quantityQ={qty}
           />
         ) : (
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-3.5">
             {mandis.map((m) => (
               <article
                 key={m.mandiId}
-                className={`bg-surface-container-lowest rounded-lg p-4 shadow-sm flex flex-col gap-3 ${
-                  m.isBest ? 'border-2 border-primary' : 'border border-outline-variant/70'
+                className={`rounded-[22px] p-4 flex flex-col gap-3 transition-shadow ${
+                  m.isBest
+                    ? 'glass-price-card ring-1 ring-leaf/30'
+                    : 'soft-surface-card hover:shadow-card-hover'
                 }`}
               >
                 <header className="flex items-start justify-between gap-2">
                   <div className="flex flex-col gap-1 min-w-0">
                     {m.isBest && (
-                      <span className="inline-flex items-center gap-1 self-start px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
-                        <Icon name="verified" filled className="text-[14px]" />
+                      <span className="inline-flex items-center gap-1 self-start px-2.5 py-0.5 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[11px] font-medium">
+                        <Icon name="verified" filled className="text-[13px] text-leaf" />
                         <span>{t.bestNetReturn}</span>
                       </span>
                     )}
-                    <h2 className="font-headline text-headline-md text-on-surface truncate">
+                    <h2 className="font-headline text-[19px] font-medium text-primary truncate">
                       {m.name}
                     </h2>
-                    <p className="font-body text-body-md text-on-surface-variant tabular-nums">
+                    <p className="font-body text-[12.5px] text-on-surface-variant tabular-nums">
                       {m.distanceKm} km away · Updated {timeAgo(m.latestUpdatedAt)}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span
-                      className={`font-display text-headline-lg tabular-nums ${
-                        m.isBest ? 'text-primary' : 'text-on-surface'
-                      }`}
-                    >
+                    <span className="font-display text-[24px] leading-tight font-semibold text-primary tabular-nums">
                       {formatINR(m.displayPrice)}
                     </span>
-                    <p className="font-label text-label-sm text-on-surface-variant">per quintal</p>
+                    <p className="font-label text-[11px] text-on-surface-variant">per quintal</p>
                   </div>
                 </header>
 
                 {/* Official vs Community */}
-                <div className="grid grid-cols-2 gap-2 bg-surface-container-low rounded-md p-2.5">
+                <div className="grid grid-cols-2 gap-2 bg-white/80 border border-primary/[0.06] rounded-[14px] p-2.5">
                   <div>
-                    <span className="font-label text-label-sm text-on-surface-variant">
+                    <span className="font-label text-[11px] text-on-surface-variant">
                       {t.officialAgmarknet}
                     </span>
-                    <p className="font-title text-title-md text-on-surface tabular-nums">
+                    <p className="font-headline text-[15px] font-medium text-primary tabular-nums">
                       {formatINR(m.officialPrice)}/q
                     </p>
                   </div>
                   <div className="border-l border-outline-variant pl-2.5">
-                    <span className="font-label text-label-sm text-on-surface-variant">
+                    <span className="font-label text-[11px] text-on-surface-variant">
                       {m.communityPrice ? t.communityVerified : t.communityReported}
                     </span>
-                    <p
-                      className={`font-title text-title-md tabular-nums ${
-                        m.isBest ? 'text-primary' : 'text-on-surface'
-                      }`}
-                    >
+                    <p className="font-headline text-[15px] font-medium text-leaf tabular-nums">
                       {formatINR(m.communityPrice || m.officialPrice)}/q
                     </p>
                   </div>
@@ -249,16 +245,16 @@ export function CompareMandisPage() {
 
                 {/* Live Trader / FPO Offer Strip */}
                 {m.bestOffer && (
-                  <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-md bg-secondary-container/25 border border-secondary/20">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-sprout/70 border border-leaf/15">
                     <div className="min-w-0">
-                      <span className="font-label text-[11px] text-secondary uppercase font-bold">
+                      <span className="font-label text-[10px] text-leaf uppercase font-medium tracking-wide">
                         {t.traderOffer}
                       </span>
-                      <p className="font-label text-label-sm text-on-surface truncate">
+                      <p className="font-label text-[12.5px] text-primary font-semibold truncate">
                         {m.bestOffer.buyerName} · {m.bestOffer.minQtyQ}–{m.bestOffer.maxQtyQ}q
                       </p>
                     </div>
-                    <span className="font-title text-title-md text-primary tabular-nums shrink-0">
+                    <span className="font-headline text-[15px] font-medium text-primary tabular-nums shrink-0">
                       {formatINR(m.bestOffer.offerPricePerQ)}/q
                     </span>
                   </div>
@@ -268,43 +264,39 @@ export function CompareMandisPage() {
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <TrustBadge score={m.trustScore} />
                   {m.receiptVerifiedCount > 0 ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm">
-                      <Icon name="receipt_long" filled className="text-[15px] text-secondary" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-primary font-label text-[11.5px] border border-primary/[0.06]">
+                      <Icon name="receipt_long" filled className="text-[14px] text-leaf" />
                       <span>Receipt Verified ({m.receiptVerifiedCount})</span>
                     </span>
                   ) : m.highTransport ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-                      <Icon name="local_shipping" className="text-[15px]" />
-                      <span>High Transport Cost</span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-[11.5px] border border-warning/15">
+                      <Icon name="local_shipping" className="text-[14px]" />
+                      <span>High Transport</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm">
-                      <Icon name="verified" className="text-[15px]" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label text-[11.5px]">
+                      <Icon name="verified" className="text-[14px]" />
                       <span>Official Baseline</span>
                     </span>
                   )}
                 </div>
 
                 {/* Net Return Footer */}
-                <footer className="flex items-center justify-between gap-2 pt-2.5 border-t border-outline-variant/60">
+                <footer className="flex items-center justify-between gap-2 pt-2.5 border-t border-primary/[0.08]">
                   <div>
-                    <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                    <span className="font-label text-[11.5px] text-on-surface-variant tabular-nums">
                       Net Return (after {formatINR(m.transportCost)} transport)
                     </span>
-                    <p
-                      className={`font-headline tabular-nums ${
-                        m.isBest ? 'text-headline-md text-primary' : 'text-title-md text-on-surface'
-                      }`}
-                    >
+                    <p className="font-headline text-[18px] font-medium text-primary tabular-nums">
                       {formatINR(m.netEarnings)}
                     </p>
                   </div>
                   <Link
                     to={`/farmer/calculator?crop=${cropSlug}&mandi=${m.slug}&qty=${qty}`}
-                    className={`inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full font-label text-label-lg transition ${
+                    className={`inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full font-label text-[13px] transition-all ${
                       m.isBest
-                        ? 'bg-primary text-on-primary hover:bg-primary-container'
-                        : 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
+                        ? 'bg-primary text-on-primary shadow-sm hover:bg-primary-container'
+                        : 'bg-surface-container-low text-primary border border-primary/10 hover:bg-sprout'
                     }`}
                   >
                     {m.isBest ? t.breakdown : t.compare}

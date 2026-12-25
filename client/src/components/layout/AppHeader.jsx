@@ -1,74 +1,101 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../ui/Icon';
 
-export function AppHeader({ unreadCount = 0, onOpenNotifications, subtitle = null, wide = false }) {
-  const { user, mode } = useAuth();
-  const { t, toggleLanguage } = useLanguage();
-  const locationLabel = subtitle || user?.district || 'Kanpur Dehat, UP';
+export function AppHeader({
+  unreadCount = 0,
+  onOpenNotifications,
+  subtitle = null,
+  wide = false,
+  floating = false,
+}) {
+  const { lang, toggleLanguage, t } = useLanguage();
+
+  const selectLang = (target) => {
+    if (lang !== target) toggleLanguage();
+  };
 
   return (
-    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-outline-variant/50 px-4 py-3">
-      <div className={`flex items-center justify-between gap-2 ${wide ? 'max-w-6xl mx-auto' : ''}`}>
-        <Link to="/" className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shadow-sm shrink-0">
-            <Icon name="eco" filled className="text-[20px]" />
-          </div>
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="font-headline text-title-md text-on-surface leading-none truncate">
-                {t.brand}
-              </span>
-              {mode === 'demo' && (
-                <span className="px-1.5 py-0.5 rounded-sm bg-warning-container text-on-warning-container font-mono text-[10px] font-semibold uppercase tracking-wide shrink-0">
-                  Demo
+    <header
+      className={
+        floating
+          ? 'sticky top-0 z-30 px-3.5 pt-5 pointer-events-none'
+          : 'sticky top-0 z-30 px-3.5 pt-4 pointer-events-none'
+      }
+    >
+      <div
+        className={`glass-header-pill pointer-events-auto rounded-full min-h-[52px] pl-5 pr-2 py-1.5 flex items-center justify-between gap-3 ${
+          wide ? 'max-w-6xl mx-auto' : ''
+        }`}
+      >
+        {/* Pure typographic wordmark (no logo icon) */}
+        <Link to="/" className="flex flex-col min-w-0 group focus:outline-none">
+          <span className="font-headline text-[18px] tracking-[-0.02em] leading-none truncate">
+            {lang === 'hi' ? (
+              <span className="font-semibold text-[#183928]">{t.brand}</span>
+            ) : (
+              <>
+                <span className="font-semibold text-[#183928]">Krishi</span>
+                <span className="font-normal text-[#4A8C3C] group-hover:text-[#3A752E] transition-colors">
+                  Mulya
                 </span>
-              )}
-            </div>
-            <span className="inline-flex items-center gap-1 text-on-surface-variant font-label text-label-sm mt-0.5 truncate">
-              <Icon name="location_on" className="text-[14px] text-primary shrink-0" />
-              <span className="truncate">{locationLabel}</span>
+              </>
+            )}
+          </span>
+          {subtitle && (
+            <span className="text-[10.5px] font-normal text-[#5A6D61] truncate mt-1 leading-none">
+              {subtitle}
             </span>
-          </div>
+          )}
         </Link>
 
+        {/* Segmented language control + tactile notification button */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            aria-label="Switch language"
-            className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-sm hover:bg-surface-container-low transition-colors"
+          <div
+            role="group"
+            aria-label="Language switcher"
+            className="inline-flex items-center p-[3px] rounded-full bg-[#183928]/[0.055] border border-[#183928]/[0.05]"
           >
-            <Icon name="translate" className="text-[15px] text-primary" />
-            <span>{t.langBadge}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => selectLang('en')}
+              aria-pressed={lang === 'en'}
+              className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
+                lang === 'en'
+                  ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
+                  : 'text-[#536559] font-normal hover:text-[#183928]'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => selectLang('hi')}
+              aria-pressed={lang === 'hi'}
+              className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
+                lang === 'hi'
+                  ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
+                  : 'text-[#536559] font-normal hover:text-[#183928]'
+              }`}
+            >
+              हिं
+            </button>
+          </div>
 
           <button
             type="button"
             onClick={onOpenNotifications}
-            aria-label="Notifications"
-            className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors"
+            aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+            className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/80 border border-[#183928]/[0.07] text-[#183928] shadow-[0_2px_8px_-3px_rgba(24,57,40,0.14)] hover:bg-white hover:border-[#4A8C3C]/30 active:scale-[0.95] transition-all"
           >
             <Icon name="notifications" className="text-[20px]" />
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
+              <span
+                aria-hidden="true"
+                className="absolute top-[7px] right-[8px] w-[7px] h-[7px] rounded-full bg-[#C93B2B] ring-[1.5px] ring-white"
+              />
             )}
           </button>
-
-          <Link
-            to="/profile"
-            aria-label="Profile"
-            className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant shrink-0 hover:ring-2 hover:ring-primary/40 transition-all"
-          >
-            <img
-              src={user?.avatar_url || '/assets/farmer-avatar.webp'}
-              alt={user?.full_name || 'User profile'}
-              className="w-full h-full object-cover"
-            />
-          </Link>
         </div>
       </div>
     </header>

@@ -123,23 +123,25 @@ export function ReportPricePage() {
     <MobileShell>
       <div className="flex flex-col gap-4">
         <div>
-          <h1 className="font-headline text-headline-md text-on-surface">{t.reportPrice}</h1>
-          <p className="font-body text-body-md text-on-surface-variant text-pretty">
+          <h1 className="font-headline text-headline-md text-primary">{t.reportPrice}</h1>
+          <p className="font-body text-[13.5px] text-on-surface-variant text-pretty">
             {t.reportSubtitle}
           </p>
         </div>
 
         {submitted ? (
           <section
-            className={`bg-surface-container-lowest rounded-lg p-6 border-2 shadow-sm flex flex-col items-center text-center gap-3 ${
-              submitted.report.status === 'flagged' ? 'border-warning' : 'border-secondary'
+            className={`soft-surface-card rounded-[24px] p-6 flex flex-col items-center text-center gap-3 ${
+              submitted.report.status === 'flagged'
+                ? 'ring-1 ring-warning/40'
+                : 'ring-1 ring-leaf/35'
             }`}
           >
             <div
               className={`w-14 h-14 rounded-full flex items-center justify-center ${
                 submitted.report.status === 'flagged'
                   ? 'bg-warning-container text-on-warning-container'
-                  : 'bg-secondary-container text-on-secondary-container'
+                  : 'bg-sprout text-leaf'
               }`}
             >
               <Icon
@@ -148,7 +150,7 @@ export function ReportPricePage() {
                 className="text-[32px]"
               />
             </div>
-            <h2 className="font-headline text-headline-md text-on-surface">
+            <h2 className="font-headline text-headline-md text-primary">
               {submitted.report.status === 'flagged'
                 ? 'Queued for extra verification'
                 : 'Price submitted for verification.'}
@@ -157,7 +159,7 @@ export function ReportPricePage() {
               {submitted.message}
             </p>
             {submitted.report.flag_reason && (
-              <div className="w-full text-left p-3 rounded-md bg-warning-container text-on-warning-container font-body text-label-sm">
+              <div className="w-full text-left p-3 rounded-[14px] bg-warning-container text-on-warning-container font-body text-label-sm">
                 <b>Anomaly check:</b> {submitted.report.flag_reason}
               </div>
             )}
@@ -165,7 +167,7 @@ export function ReportPricePage() {
               <button
                 type="button"
                 onClick={resetForm}
-                className="min-h-[44px] px-4 py-2 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-lg"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg"
               >
                 Report Another
               </button>
@@ -180,18 +182,18 @@ export function ReportPricePage() {
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
-              <div className="p-3 rounded-md bg-error-container text-on-error-container font-body text-body-md">
+              <div className="p-3 rounded-[14px] bg-error-container text-on-error-container font-body text-body-md">
                 {error}
               </div>
             )}
 
-            <section className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-3.5">
+            <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-3.5">
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-lg text-on-surface">Select Crop</span>
+                <span className="font-label text-[12.5px] text-primary">Select Crop</span>
                 <select
                   value={cropSlug}
                   onChange={(e) => setCropSlug(e.target.value)}
-                  className="min-h-[48px] px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/30"
+                  className="min-h-[48px] px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                 >
                   {crops.map((c) => (
                     <option key={c.slug} value={c.slug}>
@@ -202,11 +204,11 @@ export function ReportPricePage() {
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-lg text-on-surface">Select Mandi</span>
+                <span className="font-label text-[12.5px] text-primary">Select Mandi</span>
                 <select
                   value={mandiSlug}
                   onChange={(e) => handleMandiChange(e.target.value)}
-                  className="min-h-[48px] px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/30"
+                  className="min-h-[48px] px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                 >
                   {mandis.map((m) => (
                     <option key={m.slug} value={m.slug}>
@@ -218,32 +220,32 @@ export function ReportPricePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-lg text-on-surface">Price (₹/q)</span>
+                  <span className="font-label text-[12.5px] text-primary">Price (₹/q)</span>
                   <input
                     type="number"
                     min={1}
                     required
                     value={pricePerQ}
                     onChange={(e) => setPricePerQ(e.target.value)}
-                    className="min-h-[48px] px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-title text-title-md tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/30"
+                    className="min-h-[48px] px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-headline text-title-md tabular-nums focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                   />
                 </label>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-lg text-on-surface">Quantity (q)</span>
+                  <span className="font-label text-[12.5px] text-primary">Quantity (q)</span>
                   <input
                     type="number"
                     min={1}
                     required
                     value={quantityQ}
                     onChange={(e) => setQuantityQ(e.target.value)}
-                    className="min-h-[48px] px-3.5 py-2.5 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-title text-title-md tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/30"
+                    className="min-h-[48px] px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-headline text-title-md tabular-nums focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                   />
                 </label>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-on-surface">Crop Quality Grade</span>
+                <span className="font-label text-[12.5px] text-primary">Crop Quality Grade</span>
                 <div className="grid grid-cols-3 gap-2">
                   {['A', 'B', 'C'].map((g) => (
                     <button
@@ -251,10 +253,10 @@ export function ReportPricePage() {
                       type="button"
                       onClick={() => setGrade(g)}
                       aria-pressed={grade === g}
-                      className={`min-h-[44px] rounded-md font-label text-label-lg transition-colors ${
+                      className={`min-h-[44px] rounded-[14px] font-label text-label-lg transition-all ${
                         grade === g
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container'
+                          ? 'bg-primary text-on-primary shadow-sm'
+                          : 'bg-surface-container-low border border-outline-variant text-primary hover:bg-sprout/60'
                       }`}
                     >
                       Grade {g}
@@ -265,8 +267,8 @@ export function ReportPricePage() {
             </section>
 
             {/* Real Receipt Upload */}
-            <section className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-3">
-              <span className="font-label text-label-lg text-on-surface">{t.uploadSlip}</span>
+            <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-3">
+              <span className="font-label text-[12.5px] text-primary">{t.uploadSlip}</span>
               <input
                 ref={fileRef}
                 type="file"
@@ -278,28 +280,28 @@ export function ReportPricePage() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className={`w-full min-h-[104px] p-4 rounded-md border-2 border-dashed flex flex-col items-center justify-center gap-1.5 transition-colors ${
+                className={`w-full min-h-[108px] p-4 rounded-[16px] border-2 border-dashed flex flex-col items-center justify-center gap-1.5 transition-colors ${
                   receiptFile
-                    ? 'border-secondary bg-secondary-container/20'
-                    : 'border-outline-variant bg-surface-container-low hover:border-primary'
+                    ? 'border-leaf bg-sprout/50'
+                    : 'border-outline-variant bg-surface-container-low hover:border-leaf'
                 }`}
               >
                 {receiptPreview ? (
                   <img
                     src={receiptPreview}
                     alt="Receipt preview"
-                    className="h-24 rounded-md object-cover border border-outline-variant"
+                    className="h-24 rounded-[12px] object-cover border border-outline-variant"
                   />
                 ) : (
                   <Icon
                     name={receiptFile ? 'receipt_long' : 'add_a_photo'}
-                    className="text-[28px] text-primary"
+                    className="text-[28px] text-leaf"
                   />
                 )}
-                <span className="font-label text-label-lg text-on-surface truncate max-w-full">
+                <span className="font-label text-label-lg text-primary truncate max-w-full">
                   {receiptFile ? receiptFile.name : t.tapCapture}
                 </span>
-                <span className="font-label text-label-sm text-on-surface-variant">
+                <span className="font-label text-[11.5px] text-on-surface-variant">
                   {receiptFile ? 'SHA-256 duplicate check enabled (+25 pts)' : t.boostTrust}
                 </span>
               </button>
@@ -312,20 +314,18 @@ export function ReportPricePage() {
                     setReceiptPreview(null);
                     if (fileRef.current) fileRef.current.value = '';
                   }}
-                  className="self-end font-label text-label-sm text-error hover:underline"
+                  className="self-end font-label text-[12px] text-error hover:underline"
                 >
                   Remove attachment
                 </button>
               )}
 
-              <div className="flex items-center justify-between gap-2 bg-surface-variant/60 rounded-md px-3 py-2">
+              <div className="flex items-center justify-between gap-2 bg-sprout/55 rounded-[12px] px-3 py-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <Icon name="gps_fixed" className="text-[16px] text-primary shrink-0" />
-                  <span className="font-label text-label-sm text-on-surface truncate">
-                    {gps.label}
-                  </span>
+                  <Icon name="gps_fixed" className="text-[16px] text-leaf shrink-0" />
+                  <span className="font-label text-[12px] text-primary truncate">{gps.label}</span>
                 </div>
-                <span className="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0">
+                <span className="font-mono text-[11px] text-on-surface-variant tabular-nums shrink-0">
                   {formatShortDateTime()}
                 </span>
               </div>
@@ -334,7 +334,7 @@ export function ReportPricePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] px-6 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-container disabled:opacity-60 transition"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] px-6 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg shadow-pill hover:bg-primary-container disabled:opacity-60 transition"
             >
               <Icon name="check_circle" className="text-[20px]" />
               <span>{submitting ? 'Checking & Submitting…' : t.submitPrice}</span>
@@ -344,16 +344,16 @@ export function ReportPricePage() {
 
         {/* Farmer's Recent Submissions */}
         {myReports.length > 0 && (
-          <section className="flex flex-col gap-2.5 pt-2">
-            <h2 className="font-title text-title-md text-on-surface">Your Recent Reports</h2>
+          <section className="flex flex-col gap-2.5 pt-1">
+            <h2 className="font-headline text-title-md text-primary">Your Recent Reports</h2>
             {myReports.slice(0, 5).map((r) => (
               <div
                 key={r.id}
-                className="bg-surface-container-lowest rounded-lg p-3.5 border border-outline-variant/60 flex items-center justify-between gap-3"
+                className="soft-surface-card rounded-[18px] p-3.5 flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-title text-label-lg text-on-surface">
+                    <span className="font-headline text-[14px] font-medium text-primary">
                       {r.mandiName} · {r.cropName}
                     </span>
                     <StatusBadge status={r.status} />
@@ -364,7 +364,7 @@ export function ReportPricePage() {
                   </p>
                 </div>
                 {r.trust_points_awarded > 0 && (
-                  <span className="px-2 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px] shrink-0">
+                  <span className="px-2 py-1 rounded-full bg-sprout text-on-secondary-container font-label text-[11px] shrink-0">
                     +{r.trust_points_awarded} pts
                   </span>
                 )}

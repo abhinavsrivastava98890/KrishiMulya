@@ -52,24 +52,24 @@ export function AdminOfficialRatesPage() {
     <MobileShell wide subtitle="Official Agmarknet Rate Management">
       <div className="flex flex-col gap-5">
         <div>
-          <h1 className="font-headline text-headline-md text-on-surface">
+          <h1 className="font-headline text-headline-md text-primary">
             Official Agmarknet Baselines
           </h1>
-          <p className="font-body text-body-md text-on-surface-variant">
+          <p className="font-body text-[13.5px] text-on-surface-variant">
             These official rates anchor blended pricing, Trust Scores, and anomaly flagging
           </p>
         </div>
 
         <form
           onSubmit={handleUpsert}
-          className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm grid grid-cols-2 lg:grid-cols-5 gap-3 items-end"
+          className="soft-surface-card rounded-[22px] p-4 grid grid-cols-2 lg:grid-cols-5 gap-3 items-end"
         >
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Mandi</span>
+            <span className="font-label text-[12px] text-on-surface-variant">Mandi</span>
             <select
               value={mandi}
               onChange={(e) => setMandi(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              className="min-h-[44px] px-3 rounded-[14px] bg-surface-container-low border border-outline-variant"
             >
               {mandis.map((m) => (
                 <option key={m.slug} value={m.slug}>
@@ -80,11 +80,11 @@ export function AdminOfficialRatesPage() {
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Crop</span>
+            <span className="font-label text-[12px] text-on-surface-variant">Crop</span>
             <select
               value={crop}
               onChange={(e) => setCrop(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              className="min-h-[44px] px-3 rounded-[14px] bg-surface-container-low border border-outline-variant"
             >
               {crops.map((c) => (
                 <option key={c.slug} value={c.slug}>
@@ -95,11 +95,11 @@ export function AdminOfficialRatesPage() {
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Grade</span>
+            <span className="font-label text-[12px] text-on-surface-variant">Grade</span>
             <select
               value={grade}
               onChange={(e) => setGrade(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              className="min-h-[44px] px-3 rounded-[14px] bg-surface-container-low border border-outline-variant"
             >
               <option value="A">Grade A</option>
               <option value="B">Grade B</option>
@@ -108,21 +108,21 @@ export function AdminOfficialRatesPage() {
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Price (₹/q)</span>
+            <span className="font-label text-[12px] text-on-surface-variant">Price (₹/q)</span>
             <input
               type="number"
               required
               min={1}
               value={pricePerQ}
               onChange={(e) => setPricePerQ(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant tabular-nums"
+              className="min-h-[44px] px-3 rounded-[14px] bg-surface-container-low border border-outline-variant tabular-nums"
             />
           </label>
 
           <button
             type="submit"
             disabled={saving}
-            className="col-span-2 lg:col-span-1 min-h-[44px] rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-1.5"
+            className="col-span-2 lg:col-span-1 min-h-[44px] rounded-full bg-primary text-on-primary shadow-pill font-label text-label-lg flex items-center justify-center gap-1.5"
           >
             <Icon name="save" className="text-[18px]" />
             <span>{saving ? 'Saving…' : 'Update Rate'}</span>
@@ -130,15 +130,15 @@ export function AdminOfficialRatesPage() {
         </form>
 
         {msg && (
-          <div className="p-3 rounded-md bg-secondary-container/40 text-on-secondary-container font-label text-label-sm">
+          <div className="p-3 rounded-[14px] bg-sprout text-on-secondary-container font-label text-label-sm">
             {msg}
           </div>
         )}
 
-        <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/70 overflow-x-auto shadow-sm">
+        <div className="soft-surface-card rounded-[22px] overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[520px]">
             <thead>
-              <tr className="border-b border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface-variant">
+              <tr className="border-b border-outline-variant bg-surface-container-low font-label text-[12px] text-on-surface-variant">
                 <th className="py-3 px-4">Mandi</th>
                 <th className="py-3 px-4">Crop</th>
                 <th className="py-3 px-4">Grade</th>
@@ -148,14 +148,14 @@ export function AdminOfficialRatesPage() {
             </thead>
             <tbody className="divide-y divide-outline-variant/50 font-body text-body-md">
               {prices.map((p) => (
-                <tr key={p.id} className="hover:bg-surface-container-low/60">
-                  <td className="py-2.5 px-4 font-title text-on-surface">{p.mandiName}</td>
-                  <td className="py-2.5 px-4">{p.cropName}</td>
-                  <td className="py-2.5 px-4">Grade {p.grade}</td>
-                  <td className="py-2.5 px-4 font-title text-primary tabular-nums">
+                <tr key={p.id} className="hover:bg-sprout/25 transition-colors">
+                  <td className="py-3 px-4 font-headline font-semibold text-primary">{p.mandiName}</td>
+                  <td className="py-3 px-4">{p.cropName}</td>
+                  <td className="py-3 px-4">Grade {p.grade}</td>
+                  <td className="py-3 px-4 font-headline font-medium text-leaf tabular-nums">
                     {formatINR(p.price_per_q)}/q
                   </td>
-                  <td className="py-2.5 px-4 font-mono text-mono-sm text-on-surface-variant">
+                  <td className="py-3 px-4 font-mono text-mono-sm text-on-surface-variant">
                     {p.recorded_date}
                   </td>
                 </tr>

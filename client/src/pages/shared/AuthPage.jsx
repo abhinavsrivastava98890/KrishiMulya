@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BottomWaves, BrushUnderline } from '../../components/ui/BrandMark';
+import { HeroFieldArtwork } from '../../components/ui/HeroFieldArtwork';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -12,8 +14,12 @@ export function homeForRole(role) {
 
 export function AuthPage() {
   const { login, signup, mode, demoAccounts } = useAuth();
-  const { t, toggleLanguage } = useLanguage();
+  const { lang, t, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
+
+  const selectLang = (target) => {
+    if (lang !== target) toggleLanguage();
+  };
 
   const [tab, setTab] = useState('login');
   const [email, setEmail] = useState('');
@@ -67,58 +73,103 @@ export function AuthPage() {
 
   return (
     <div className="min-h-screen bg-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-[430px] min-h-screen sm:min-h-0 bg-surface sm:rounded-xl sm:border sm:border-outline-variant/70 sm:shadow-lg flex flex-col justify-between p-5 gap-5">
-        <div className="flex flex-col gap-5">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-md bg-primary text-on-primary flex items-center justify-center shadow-sm">
-                <Icon name="eco" filled className="text-[22px]" />
-              </div>
-              <div>
-                <h1 className="font-headline text-headline-md text-on-surface leading-none">
-                  {t.brand}
-                </h1>
-                <p className="font-label text-label-sm text-on-surface-variant mt-0.5">
-                  Verified Mandi Price Discovery
-                </p>
+      <div className="relative w-full max-w-[430px] min-h-screen sm:min-h-0 bg-surface sm:rounded-[28px] sm:border sm:border-white/90 sm:shadow-[0_24px_60px_-20px_rgba(24,57,40,0.22)] flex flex-col overflow-hidden">
+        {/* Sunlit Wheat Hero Header */}
+        <div className="relative h-[276px] w-full overflow-hidden bg-[#DCEAF0] shrink-0">
+          <div className="absolute inset-0">
+            <HeroFieldArtwork />
+          </div>
+          <div className="absolute inset-0 hero-sky-scrim pointer-events-none" />
+
+          {/* Floating Brand Pill (wordmark-only, no logo icon) */}
+          <div className="relative z-20 px-3.5 pt-5">
+            <div className="glass-header-pill rounded-full min-h-[52px] pl-5 pr-2 py-1.5 flex items-center justify-between gap-3">
+              <span className="font-headline text-[18px] tracking-[-0.02em] leading-none truncate">
+                {lang === 'hi' ? (
+                  <span className="font-semibold text-[#183928]">{t.brand}</span>
+                ) : (
+                  <>
+                    <span className="font-semibold text-[#183928]">Krishi</span>
+                    <span className="font-normal text-[#4A8C3C]">Mulya</span>
+                  </>
+                )}
+              </span>
+
+              <div
+                role="group"
+                aria-label="Language switcher"
+                className="inline-flex items-center p-[3px] rounded-full bg-[#183928]/[0.055] border border-[#183928]/[0.05] shrink-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => selectLang('en')}
+                  aria-pressed={lang === 'en'}
+                  className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
+                    lang === 'en'
+                      ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
+                      : 'text-[#536559] font-normal hover:text-[#183928]'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectLang('hi')}
+                  aria-pressed={lang === 'hi'}
+                  className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
+                    lang === 'hi'
+                      ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
+                      : 'text-[#536559] font-normal hover:text-[#183928]'
+                  }`}
+                >
+                  हिं
+                </button>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={toggleLanguage}
-              className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label text-label-sm text-on-surface"
-            >
-              <Icon name="translate" className="text-[15px] text-primary" />
-              <span>{t.langBadge}</span>
-            </button>
           </div>
 
-          {/* Hero Banner */}
-          <div className="bg-primary text-on-primary rounded-lg p-4 flex flex-col gap-1.5 shadow-sm">
-            <span className="inline-flex items-center gap-1 self-start px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px]">
-              <Icon name="verified" filled className="text-[13px]" />
-              <span>Official + Community Verified</span>
-            </span>
-            <h2 className="font-headline text-title-md mt-1">
-              Find the mandi with the highest net earning
-            </h2>
-            <p className="font-body text-body-md text-on-primary-container">
-              Compare prices after transport &amp; fees across Farmer, Trader/FPO, and Admin portals.
+          <div className="relative z-10 px-5 pt-3.5">
+            <h1 className="font-headline text-[27px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#183928] whitespace-nowrap">
+              {t.greetingTitle}
+            </h1>
+            <p className="font-body text-[14px] leading-[1.32] font-normal text-[#2A4738] mt-1.5 max-w-[190px]">
+              {t.greetingSub}
             </p>
+            <BrushUnderline className="w-[96px] h-[10px] mt-1" />
           </div>
 
+          <svg
+            viewBox="0 0 430 56"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            preserveAspectRatio="none"
+            className="absolute bottom-0 left-0 right-0 w-full h-[54px] pointer-events-none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 16C64 8 118 26 178 38C250 52 326 42 390 12C406 6 420 2 430 2V56H0V16Z"
+              fill="#CEDBC4"
+              fillOpacity="0.62"
+            />
+            <path
+              d="M0 14C66 8 122 28 184 42C256 56 334 46 400 18C412 13 422 10 430 9V56H0V14Z"
+              fill="#F6F7F1"
+            />
+          </svg>
+        </div>
+
+        {/* Form Body */}
+        <div className="relative z-10 px-5 pt-1 pb-6 flex flex-col gap-4 flex-1">
           {/* Tab Switcher */}
-          <div className="grid grid-cols-2 p-1 rounded-full bg-surface-container-low border border-outline-variant">
+          <div className="grid grid-cols-2 p-1 rounded-full bg-white border border-primary/10 shadow-card-soft">
             <button
               type="button"
               onClick={() => {
                 setTab('login');
                 setError('');
               }}
-              className={`min-h-[40px] rounded-full font-label text-label-lg transition ${
-                tab === 'login' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+              className={`min-h-[40px] rounded-full font-label text-label-lg transition-all ${
+                tab === 'login' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
               }`}
             >
               Sign In
@@ -129,8 +180,8 @@ export function AuthPage() {
                 setTab('signup');
                 setError('');
               }}
-              className={`min-h-[40px] rounded-full font-label text-label-lg transition ${
-                tab === 'signup' ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+              className={`min-h-[40px] rounded-full font-label text-label-lg transition-all ${
+                tab === 'signup' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
               }`}
             >
               Create Account
@@ -138,25 +189,25 @@ export function AuthPage() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-md bg-error-container text-on-error-container font-body text-body-md">
+            <div className="p-3 rounded-[14px] bg-error-container text-on-error-container font-body text-body-md">
               {error}
             </div>
           )}
 
           {/* Auth Form */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <form onSubmit={handleSubmit} className="soft-surface-card rounded-[22px] p-4 flex flex-col gap-3">
             {tab === 'signup' && (
               <>
                 <div className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-on-surface-variant">Account Role</span>
+                  <span className="font-label text-[12px] text-on-surface-variant">Account Role</span>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setRole('farmer')}
-                      className={`min-h-[42px] rounded-md font-label text-label-lg border transition ${
+                      className={`min-h-[42px] rounded-[14px] font-label text-label-lg border transition-all ${
                         role === 'farmer'
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container-lowest text-on-surface border-outline-variant'
+                          ? 'bg-primary text-on-primary border-primary shadow-sm'
+                          : 'bg-surface-container-low text-primary border-outline-variant'
                       }`}
                     >
                       Farmer
@@ -164,10 +215,10 @@ export function AuthPage() {
                     <button
                       type="button"
                       onClick={() => setRole('trader')}
-                      className={`min-h-[42px] rounded-md font-label text-label-lg border transition ${
+                      className={`min-h-[42px] rounded-[14px] font-label text-label-lg border transition-all ${
                         role === 'trader'
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'bg-surface-container-lowest text-on-surface border-outline-variant'
+                          ? 'bg-primary text-on-primary border-primary shadow-sm'
+                          : 'bg-surface-container-low text-primary border-outline-variant'
                       }`}
                     >
                       Trader / FPO
@@ -176,20 +227,20 @@ export function AuthPage() {
                 </div>
 
                 <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-sm text-on-surface-variant">Full Name</span>
+                  <span className="font-label text-[12px] text-on-surface-variant">Full Name</span>
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Ramesh Yadav"
-                    className="min-h-[46px] px-3.5 rounded-md bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+                    className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                   />
                 </label>
 
                 {role === 'trader' && (
                   <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-on-surface-variant">
+                    <span className="font-label text-[12px] text-on-surface-variant">
                       FPO / Business Name
                     </span>
                     <input
@@ -197,29 +248,29 @@ export function AuthPage() {
                       value={organizationName}
                       onChange={(e) => setOrganizationName(e.target.value)}
                       placeholder="e.g. Kanpur Kisan FPO"
-                      className="min-h-[46px] px-3.5 rounded-md bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+                      className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                     />
                   </label>
                 )}
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-on-surface-variant">Phone</span>
+                    <span className="font-label text-[12px] text-on-surface-variant">Phone</span>
                     <input
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98xxx"
-                      className="min-h-[46px] px-3.5 rounded-md bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+                      className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-label text-label-sm text-on-surface-variant">District</span>
+                    <span className="font-label text-[12px] text-on-surface-variant">District</span>
                     <input
                       type="text"
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
-                      className="min-h-[46px] px-3.5 rounded-md bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+                      className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
                     />
                   </label>
                 </div>
@@ -227,19 +278,19 @@ export function AuthPage() {
             )}
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Email Address</span>
+              <span className="font-label text-[12px] text-on-surface-variant">Email Address</span>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@krishimulya.in"
-                className="min-h-[46px] px-3.5 rounded-md bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               />
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Password</span>
+              <span className="font-label text-[12px] text-on-surface-variant">Password</span>
               <input
                 type="password"
                 required
@@ -247,14 +298,14 @@ export function AuthPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="min-h-[46px] px-3.5 rounded-md bg-surface-container-lowest border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               />
             </label>
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 w-full min-h-[50px] rounded-full bg-primary text-on-primary font-label text-label-lg shadow-sm hover:bg-primary-container disabled:opacity-60 transition"
+              className="mt-1 w-full min-h-[50px] rounded-full bg-primary text-on-primary font-label text-label-lg shadow-pill hover:bg-primary-container disabled:opacity-60 transition"
             >
               {submitting
                 ? 'Please wait…'
@@ -263,35 +314,37 @@ export function AuthPage() {
                 : 'Create Account'}
             </button>
           </form>
+
+          {/* Local Demo Credentials Helper */}
+          {mode === 'demo' && demoAccounts.length > 0 && (
+            <div className="rounded-[18px] p-3.5 bg-sprout/65 border border-leaf/15 flex flex-col gap-2">
+              <div className="flex items-center gap-1.5">
+                <Icon name="info" className="text-[16px] text-warning" />
+                <span className="font-label text-[12px] text-primary">
+                  Local Demo Mode (tap to autofill)
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {demoAccounts.map((a) => (
+                  <button
+                    key={a.role}
+                    type="button"
+                    onClick={() => prefillDemo(a)}
+                    className="text-left px-3 py-2 rounded-[12px] bg-white/90 border border-primary/[0.08] hover:border-leaf flex items-center justify-between gap-2 transition"
+                  >
+                    <span className="font-label text-[12.5px] text-primary">{a.label}</span>
+                    <span className="font-mono text-[11px] font-semibold text-leaf">Autofill</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Local Demo Credentials Helper (hidden when live Supabase is connected) */}
-        {mode === 'demo' && demoAccounts.length > 0 && (
-          <div className="bg-surface-container-low rounded-lg p-3.5 border border-outline-variant/80 flex flex-col gap-2">
-            <div className="flex items-center gap-1.5">
-              <Icon name="info" className="text-[16px] text-warning" />
-              <span className="font-label text-label-sm text-on-surface">
-                Local Demo Fallback Mode (Supabase keys not set yet)
-              </span>
-            </div>
-            <p className="font-body text-[12px] text-on-surface-variant">
-              Tap a seeded role below to autofill login credentials, then click Sign In:
-            </p>
-            <div className="flex flex-col gap-1.5">
-              {demoAccounts.map((a) => (
-                <button
-                  key={a.role}
-                  type="button"
-                  onClick={() => prefillDemo(a)}
-                  className="text-left px-3 py-2 rounded-md bg-surface-container-lowest border border-outline-variant hover:border-primary flex items-center justify-between gap-2 transition"
-                >
-                  <span className="font-label text-label-sm text-on-surface">{a.label}</span>
-                  <span className="font-mono text-[11px] text-primary">Autofill</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* Soft bottom decorative wave */}
+        <div className="pointer-events-none w-full h-[60px] -mt-6 overflow-hidden opacity-75">
+          <BottomWaves className="w-full h-[68px]" />
+        </div>
       </div>
     </div>
   );

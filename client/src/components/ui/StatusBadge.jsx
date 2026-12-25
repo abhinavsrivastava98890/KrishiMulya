@@ -2,22 +2,22 @@ import { Icon } from './Icon';
 
 const STYLES = {
   verified: {
-    cls: 'bg-secondary-container text-on-secondary-container',
+    cls: 'bg-secondary-container text-on-secondary-container border border-secondary/15',
     icon: 'verified',
     label: 'Verified',
   },
   pending: {
-    cls: 'bg-surface-variant text-primary',
+    cls: 'bg-surface-variant text-primary border border-primary/10',
     icon: 'schedule',
     label: 'Pending',
   },
   flagged: {
-    cls: 'bg-warning-container text-on-warning-container',
+    cls: 'bg-warning-container text-on-warning-container border border-warning/20',
     icon: 'flag',
     label: 'Suspicious',
   },
   rejected: {
-    cls: 'bg-error-container text-on-error-container',
+    cls: 'bg-error-container text-on-error-container border border-error/20',
     icon: 'cancel',
     label: 'Rejected',
   },

@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrandMark } from './components/ui/BrandMark';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { AdminOfficialRatesPage } from './pages/admin/AdminOfficialRatesPage';
@@ -17,8 +18,8 @@ function LoadingScreen() {
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
-        <div className="w-12 h-12 rounded-md bg-primary text-on-primary flex items-center justify-center animate-pulse">
-          <span className="material-symbols-outlined filled text-[26px]">eco</span>
+        <div className="w-14 h-14 rounded-full bg-sprout border border-leaf/20 shadow-pill flex items-center justify-center animate-pulse">
+          <BrandMark className="w-9 h-9" />
         </div>
         <p className="font-label text-label-sm text-on-surface-variant">Loading KrishiMulya…</p>
       </div>

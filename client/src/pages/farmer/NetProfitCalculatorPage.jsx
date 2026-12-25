@@ -79,30 +79,30 @@ export function NetProfitCalculatorPage() {
     <MobileShell>
       <div className="flex flex-col gap-4">
         <div>
-          <h1 className="font-headline text-headline-md text-on-surface">{t.calcTitle}</h1>
-          <p className="font-body text-body-md text-on-surface-variant text-pretty">{t.calcSub}</p>
+          <h1 className="font-headline text-headline-md text-primary">{t.calcTitle}</h1>
+          <p className="font-body text-[13.5px] text-on-surface-variant text-pretty">{t.calcSub}</p>
         </div>
 
         {/* Hero Recommendation Card */}
         {best ? (
-          <article className="bg-primary text-on-primary rounded-lg p-5 shadow-md flex flex-col gap-2">
+          <article className="glass-price-card rounded-[24px] p-5 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
-                <Icon name="verified" filled className="text-[14px]" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[11.5px] font-medium">
+                <Icon name="verified" filled className="text-[14px] text-leaf" />
                 <span>{t.bestMandiAfterExp}</span>
               </span>
-              <span className="font-label text-label-sm text-on-primary-container tabular-nums">
+              <span className="font-label text-[11.5px] text-on-surface-variant tabular-nums">
                 Trust {best.trustScore}/100
               </span>
             </div>
 
             <div className="mt-1">
-              <h2 className="font-headline text-headline-md text-on-primary">{best.name}</h2>
-              <p className="font-display text-display-lg-mobile text-secondary-container tabular-nums mt-0.5">
+              <h2 className="font-headline text-[19px] font-medium text-primary">{best.name}</h2>
+              <p className="font-display text-[36px] leading-tight font-semibold tracking-[-0.03em] text-primary tabular-nums mt-0.5">
                 {formatINR(best.netEarnings)}
               </p>
               {otherTwo.length > 0 && (
-                <p className="font-body text-body-md text-on-primary-container tabular-nums mt-1">
+                <p className="font-body text-[12.5px] text-leaf font-semibold tabular-nums mt-1">
                   {otherTwo
                     .map(
                       (o) =>
@@ -117,14 +117,14 @@ export function NetProfitCalculatorPage() {
             </div>
           </article>
         ) : (
-          <div className="h-36 rounded-lg bg-primary/85 animate-pulse" />
+          <div className="h-36 rounded-[24px] glass-price-card animate-pulse" />
         )}
 
         {/* Interactive Inputs Card */}
-        <section className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-3.5">
+        <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-3.5">
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Crop</span>
+              <span className="font-label text-[12px] text-on-surface-variant">Crop</span>
               <select
                 value={cropSlug}
                 onChange={(e) => {
@@ -132,7 +132,7 @@ export function NetProfitCalculatorPage() {
                   setTransportOverride('');
                   setFeesOverride('');
                 }}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[44px] px-3 py-2 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               >
                 {crops.map((c) => (
                   <option key={c.slug} value={c.slug}>
@@ -143,17 +143,17 @@ export function NetProfitCalculatorPage() {
             </label>
 
             <div className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">
+              <span className="font-label text-[12px] text-on-surface-variant">
                 Quantity (Quintals)
               </span>
-              <div className="flex items-center min-h-[44px] rounded-md bg-surface-container-low border border-outline-variant overflow-hidden">
+              <div className="flex items-center min-h-[44px] rounded-[14px] bg-surface-container-low border border-outline-variant overflow-hidden">
                 <button
                   type="button"
                   onClick={() => {
                     setQty((q) => Math.max(1, Number(q) - 5));
                     setFeesOverride('');
                   }}
-                  className="w-10 h-11 flex items-center justify-center text-primary font-headline text-title-md hover:bg-surface-container"
+                  className="w-10 h-11 flex items-center justify-center text-primary font-headline text-title-md hover:bg-sprout transition-colors"
                 >
                   -
                 </button>
@@ -166,7 +166,7 @@ export function NetProfitCalculatorPage() {
                     setQty(Math.max(1, Number(e.target.value) || 1));
                     setFeesOverride('');
                   }}
-                  className="w-full text-center bg-transparent border-0 font-title text-title-md text-on-surface tabular-nums focus:ring-0"
+                  className="w-full text-center bg-transparent border-0 font-title text-title-md text-primary tabular-nums focus:ring-0"
                 />
                 <button
                   type="button"
@@ -174,7 +174,7 @@ export function NetProfitCalculatorPage() {
                     setQty((q) => Math.min(500, Number(q) + 5));
                     setFeesOverride('');
                   }}
-                  className="w-10 h-11 flex items-center justify-center text-primary font-headline text-title-md hover:bg-surface-container"
+                  className="w-10 h-11 flex items-center justify-center text-primary font-headline text-title-md hover:bg-sprout transition-colors"
                 >
                   +
                 </button>
@@ -184,7 +184,7 @@ export function NetProfitCalculatorPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">
+              <span className="font-label text-[12px] text-on-surface-variant">
                 Breakdown Mandi
               </span>
               <select
@@ -194,7 +194,7 @@ export function NetProfitCalculatorPage() {
                   setTransportOverride('');
                   setFeesOverride('');
                 }}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[44px] px-3 py-2 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               >
                 {comparisons.map((m) => (
                   <option key={m.slug} value={m.slug}>
@@ -205,11 +205,11 @@ export function NetProfitCalculatorPage() {
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">Grade</span>
+              <span className="font-label text-[12px] text-on-surface-variant">Grade</span>
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[44px] px-3 py-2 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               >
                 <option value="A">Grade A (Top)</option>
                 <option value="B">Grade B (Standard)</option>
@@ -220,7 +220,7 @@ export function NetProfitCalculatorPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">
+              <span className="font-label text-[12px] text-on-surface-variant">
                 Transport ({selected?.name?.replace(' Mandi', '') || 'Auto'})
               </span>
               <input
@@ -229,12 +229,12 @@ export function NetProfitCalculatorPage() {
                 placeholder={selected ? String(selected.transportCost) : '600'}
                 value={transportOverride}
                 onChange={(e) => setTransportOverride(e.target.value)}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[44px] px-3 py-2 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] tabular-nums focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               />
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">
+              <span className="font-label text-[12px] text-on-surface-variant">
                 Mandi Fees &amp; Labour
               </span>
               <input
@@ -243,7 +243,7 @@ export function NetProfitCalculatorPage() {
                 placeholder={selected ? String(selected.mandiFees) : '690'}
                 value={feesOverride}
                 onChange={(e) => setFeesOverride(e.target.value)}
-                className="min-h-[44px] px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/30"
+                className="min-h-[44px] px-3 py-2 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] tabular-nums focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               />
             </label>
           </div>
@@ -254,7 +254,7 @@ export function NetProfitCalculatorPage() {
                 setTransportOverride('');
                 setFeesOverride('');
               }}
-              className="self-end font-label text-label-sm text-primary hover:underline"
+              className="self-end font-label text-[12px] text-leaf hover:underline"
             >
               Reset to auto-calculated expenses
             </button>
@@ -263,9 +263,9 @@ export function NetProfitCalculatorPage() {
 
         {/* Breakdown Card */}
         {selected && (
-          <section className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-2.5">
+          <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-md text-on-surface">
+              <h2 className="font-headline text-title-md text-primary">
                 {selected.name} Breakdown
               </h2>
               {loading && <span className="font-mono text-[11px] text-outline">Updating…</span>}
@@ -274,7 +274,7 @@ export function NetProfitCalculatorPage() {
               <span className="text-on-surface-variant">
                 Gross Sale ({qty}q × {formatINR(selected.displayPrice)})
               </span>
-              <span className="font-title text-title-md text-on-surface tabular-nums">
+              <span className="font-headline text-title-md text-primary tabular-nums">
                 {formatINR(selected.grossSale)}
               </span>
             </div>
@@ -282,21 +282,21 @@ export function NetProfitCalculatorPage() {
               <span className="text-on-surface-variant">
                 Transport Cost ({selected.distanceKm} km)
               </span>
-              <span className="font-body text-error tabular-nums">
+              <span className="font-semibold text-error tabular-nums">
                 -{formatINR(selected.transportCost)}
               </span>
             </div>
             <div className="flex items-center justify-between text-body-md">
               <span className="text-on-surface-variant">Mandi Fees &amp; Handling</span>
-              <span className="font-body text-error tabular-nums">
+              <span className="font-semibold text-error tabular-nums">
                 -{formatINR(selected.mandiFees)}
               </span>
             </div>
             <div className="flex items-center justify-between pt-2.5 border-t border-outline-variant/60">
-              <span className="font-title text-title-md text-on-surface">
+              <span className="font-headline text-title-md text-primary">
                 Estimated Net Earnings
               </span>
-              <span className="font-headline text-headline-md text-primary tabular-nums">
+              <span className="font-headline text-headline-md text-leaf tabular-nums">
                 {formatINR(selected.netEarnings)}
               </span>
             </div>
@@ -305,20 +305,20 @@ export function NetProfitCalculatorPage() {
 
         {/* Recharts Net vs Costs Visual */}
         {chartData.length > 0 && (
-          <section className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-2">
-            <h2 className="font-title text-title-md text-on-surface">Net Earnings Chart</h2>
+          <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
+            <h2 className="font-headline text-title-md text-primary">Net Earnings Chart</h2>
             <div className="h-[190px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 6, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E0DDD6" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#404941' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E0E6DA" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#536559' }} />
                   <YAxis
-                    tick={{ fontSize: 10, fill: '#404941' }}
+                    tick={{ fontSize: 10, fill: '#536559' }}
                     tickFormatter={(v) => `${Math.round(v / 1000)}k`}
                   />
                   <Tooltip formatter={(val) => formatINR(val)} />
-                  <Bar dataKey="Net" fill="#003B1B" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Costs" fill="#B56100" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Net" fill="#183928" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Costs" fill="#6DA345" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -327,7 +327,7 @@ export function NetProfitCalculatorPage() {
 
         {/* Mandi Comparison List */}
         <section className="flex flex-col gap-2.5">
-          <h2 className="font-title text-title-md text-on-surface">
+          <h2 className="font-headline text-title-md text-primary">
             {comparisons.length}-Mandi Net Comparison
           </h2>
 
@@ -340,35 +340,35 @@ export function NetProfitCalculatorPage() {
                 setTransportOverride('');
                 setFeesOverride('');
               }}
-              className={`w-full text-left bg-surface-container-lowest rounded-lg p-3.5 flex items-center justify-between gap-2 transition ${
+              className={`w-full text-left rounded-[18px] p-3.5 flex items-center justify-between gap-2 transition-all ${
                 m.isBest
-                  ? 'border-2 border-primary'
+                  ? 'glass-price-card ring-1 ring-leaf/35'
                   : selected?.slug === m.slug
-                  ? 'border-2 border-secondary/60'
-                  : 'border border-outline-variant/70'
+                  ? 'soft-surface-card ring-1 ring-primary/30'
+                  : 'soft-surface-card hover:shadow-card-hover'
               }`}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-title text-title-md text-on-surface">{m.name}</span>
+                  <span className="font-headline text-[15px] font-medium text-primary">{m.name}</span>
                   {m.isBest && (
-                    <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[10.5px] font-medium">
                       #1 Best
                     </span>
                   )}
                   {m.highTransport && !m.isBest && (
-                    <span className="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[10.5px]">
                       {t.highCost}
                     </span>
                   )}
                 </div>
-                <p className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                <p className="font-body text-[12px] text-on-surface-variant tabular-nums">
                   {formatINR(m.displayPrice)}/q · {m.distanceKm} km · -{formatINR(m.totalCosts)} costs
                 </p>
               </div>
               <span
-                className={`font-headline text-title-md tabular-nums shrink-0 ${
-                  m.isBest ? 'text-primary' : 'text-on-surface'
+                className={`font-headline text-[16px] font-medium tabular-nums shrink-0 ${
+                  m.isBest ? 'text-leaf' : 'text-primary'
                 }`}
               >
                 {formatINR(m.netEarnings)}

@@ -74,14 +74,14 @@ export function TraderDashboardPage() {
       <div className="flex flex-col gap-4">
         <section className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="font-headline text-headline-md text-on-surface">Trader / FPO Desk</h1>
-            <p className="font-body text-body-md text-on-surface-variant">
+            <h1 className="font-headline text-headline-md text-primary">Trader / FPO Desk</h1>
+            <p className="font-body text-[13px] text-on-surface-variant">
               Manage buying offers, quality grades &amp; live mandi prices
             </p>
           </div>
           <Link
             to="/trader/new"
-            className="inline-flex items-center gap-1 min-h-[40px] px-3.5 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0"
+            className="inline-flex items-center gap-1 min-h-[40px] px-3.5 rounded-full bg-primary text-on-primary shadow-pill font-label text-label-sm shrink-0"
           >
             <Icon name="add" className="text-[18px]" />
             <span>New</span>
@@ -90,38 +90,38 @@ export function TraderDashboardPage() {
 
         {/* Summary KPIs */}
         <section className="grid grid-cols-2 gap-3">
-          <div className="bg-primary text-on-primary rounded-lg p-4 flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-primary-container">Active Offers</span>
-            <span className="font-display text-display-lg-mobile text-secondary-container tabular-nums">
+          <div className="glass-price-card rounded-[20px] p-4 flex flex-col gap-1">
+            <span className="font-label text-[12px] text-on-surface-variant">Active Offers</span>
+            <span className="font-display text-[32px] leading-tight font-semibold text-leaf tabular-nums">
               {activeCount}
             </span>
           </div>
-          <div className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Total Listed</span>
-            <span className="font-display text-display-lg-mobile text-on-surface tabular-nums">
+          <div className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-1">
+            <span className="font-label text-[12px] text-on-surface-variant">Total Listed</span>
+            <span className="font-display text-[32px] leading-tight font-semibold text-primary tabular-nums">
               {offers.length}
             </span>
           </div>
         </section>
 
         {error && (
-          <div className="p-3 rounded-md bg-error-container text-on-error-container font-body text-body-md">
+          <div className="p-3 rounded-[14px] bg-error-container text-on-error-container font-body text-body-md">
             {error}
           </div>
         )}
 
         {/* Offers List */}
         {loading ? (
-          <div className="h-36 rounded-lg bg-surface-container-lowest animate-pulse" />
+          <div className="h-36 rounded-[20px] bg-white animate-pulse shadow-card-soft" />
         ) : offers.length === 0 ? (
-          <div className="bg-surface-container-lowest rounded-lg p-6 text-center border border-outline-variant/60 flex flex-col items-center gap-3">
+          <div className="soft-surface-card rounded-[22px] p-6 text-center flex flex-col items-center gap-3">
             <Icon name="handshake" className="text-[36px] text-outline" />
             <p className="font-body text-body-md text-on-surface-variant">
               No buying offers published yet. Post your first offer to reach nearby farmers.
             </p>
             <Link
               to="/trader/new"
-              className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg"
+              className="px-5 py-2.5 rounded-full bg-primary text-on-primary shadow-pill font-label text-label-lg"
             >
               Create Buying Offer
             </Link>
@@ -131,8 +131,8 @@ export function TraderDashboardPage() {
             {offers.map((offer) => (
               <article
                 key={offer.id}
-                className={`bg-surface-container-lowest rounded-lg p-4 border shadow-sm flex flex-col gap-3 ${
-                  offer.is_active ? 'border-primary/40' : 'border-outline-variant/60 opacity-75'
+                className={`soft-surface-card rounded-[20px] p-4 flex flex-col gap-3 ${
+                  offer.is_active ? 'ring-1 ring-leaf/25' : 'opacity-75'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -146,34 +146,34 @@ export function TraderDashboardPage() {
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <h2 className="font-title text-title-md text-on-surface truncate">
+                        <h2 className="font-headline text-[15px] font-medium text-primary truncate">
                           {offer.cropName} · Grade {offer.grade}
                         </h2>
                         <span
-                          className={`px-2 py-0.5 rounded-full font-label text-[10px] uppercase ${
+                          className={`px-2 py-0.5 rounded-full font-label text-[10px] font-medium uppercase ${
                             offer.is_active
-                              ? 'bg-secondary-container text-on-secondary-container'
+                              ? 'bg-sprout text-leaf border border-leaf/20'
                               : 'bg-surface-container text-on-surface-variant'
                           }`}
                         >
                           {offer.is_active ? 'Live' : 'Paused'}
                         </span>
                       </div>
-                      <p className="font-body text-body-md text-on-surface-variant truncate">
+                      <p className="font-body text-[12.5px] text-on-surface-variant truncate">
                         {offer.mandiName} · {offer.buyer_name}
                       </p>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="font-headline text-headline-md text-primary tabular-nums">
+                    <span className="font-headline text-[20px] font-semibold text-primary tabular-nums">
                       {formatINR(offer.offer_price_per_q)}
                     </span>
                     <p className="font-label text-[11px] text-on-surface-variant">per quintal</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-label-sm font-label text-on-surface-variant bg-surface-container-low rounded-md px-3 py-2">
+                <div className="flex items-center justify-between text-[12px] font-label text-on-surface-variant bg-surface-container-low rounded-[12px] px-3 py-2">
                   <span>
                     Qty: {offer.min_qty_q}–{offer.max_qty_q} q
                   </span>
@@ -181,7 +181,7 @@ export function TraderDashboardPage() {
                 </div>
 
                 {offer.notes && (
-                  <p className="font-body text-body-md text-on-surface-variant">{offer.notes}</p>
+                  <p className="font-body text-[13px] text-on-surface-variant">{offer.notes}</p>
                 )}
 
                 {editingId === offer.id ? (
@@ -191,7 +191,7 @@ export function TraderDashboardPage() {
                       min={1}
                       value={draftPrice}
                       onChange={(e) => setDraftPrice(e.target.value)}
-                      className="flex-1 min-h-[40px] px-3 rounded-md bg-surface-container-low border border-outline-variant tabular-nums"
+                      className="flex-1 min-h-[40px] px-3 rounded-[12px] bg-surface-container-low border border-outline-variant tabular-nums"
                       placeholder="New ₹/q"
                     />
                     <button
@@ -204,7 +204,7 @@ export function TraderDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="min-h-[40px] px-3 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm"
+                      className="min-h-[40px] px-3 rounded-full bg-surface-container-low text-primary font-label text-label-sm"
                     >
                       Cancel
                     </button>
@@ -217,21 +217,21 @@ export function TraderDashboardPage() {
                         setEditingId(offer.id);
                         setDraftPrice(String(offer.offer_price_per_q));
                       }}
-                      className="min-h-[38px] rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface"
+                      className="min-h-[38px] rounded-full bg-surface-container-low border border-primary/10 font-label text-[12px] text-primary hover:bg-sprout/50 transition"
                     >
                       Update ₹
                     </button>
                     <button
                       type="button"
                       onClick={() => handleToggleActive(offer)}
-                      className="min-h-[38px] rounded-full bg-surface-variant font-label text-label-sm text-primary"
+                      className="min-h-[38px] rounded-full bg-sprout border border-leaf/15 font-label text-[12px] text-primary"
                     >
                       {offer.is_active ? 'Pause' : 'Activate'}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(offer.id)}
-                      className="min-h-[38px] rounded-full bg-error-container font-label text-label-sm text-on-error-container"
+                      className="min-h-[38px] rounded-full bg-error-container font-label text-[12px] text-on-error-container"
                     >
                       Remove
                     </button>

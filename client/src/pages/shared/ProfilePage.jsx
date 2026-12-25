@@ -53,38 +53,38 @@ export function ProfilePage() {
     <MobileShell>
       <div className="flex flex-col gap-4">
         {/* Identity Card */}
-        <section className="bg-primary text-on-primary rounded-lg p-5 shadow-md flex items-center gap-4">
+        <section className="glass-price-card rounded-[24px] p-5 flex items-center gap-4">
           <img
             src={user?.avatar_url || '/assets/farmer-avatar.webp'}
             alt={user?.full_name}
-            className="w-16 h-16 rounded-full object-cover border-2 border-secondary-container shrink-0"
+            className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-pill shrink-0"
           />
           <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px] uppercase">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[10.5px] font-medium uppercase tracking-wide">
               {roleLabels[user?.role] || user?.role}
             </span>
-            <h1 className="font-headline text-headline-md text-on-primary mt-1 truncate">
+            <h1 className="font-headline text-headline-md text-primary mt-1 truncate">
               {user?.full_name}
             </h1>
-            <p className="font-mono text-[11px] text-on-primary-container truncate">{user?.email}</p>
+            <p className="font-mono text-[11px] text-on-surface-variant truncate">{user?.email}</p>
           </div>
         </section>
 
         {/* Trust Score & Backend Status */}
         <section className="grid grid-cols-2 gap-3">
-          <div className="bg-surface-container-lowest rounded-lg p-3.5 border border-outline-variant/70 flex flex-col gap-1.5">
-            <span className="font-label text-label-sm text-on-surface-variant">Account Trust</span>
+          <div className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
+            <span className="font-label text-[12px] text-on-surface-variant">Account Trust</span>
             <div>
               <TrustBadge score={user?.trust_score || 60} />
             </div>
           </div>
 
-          <div className="bg-surface-container-lowest rounded-lg p-3.5 border border-outline-variant/70 flex flex-col gap-1.5">
-            <span className="font-label text-label-sm text-on-surface-variant">Backend Mode</span>
-            <span className="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface">
+          <div className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
+            <span className="font-label text-[12px] text-on-surface-variant">Backend Mode</span>
+            <span className="inline-flex items-center gap-1.5 font-headline text-[14px] font-medium text-primary">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
-                  mode === 'supabase' ? 'bg-secondary' : 'bg-warning'
+                  mode === 'supabase' ? 'bg-leaf' : 'bg-warning'
                 }`}
               />
               {mode === 'supabase' ? 'Supabase Live' : 'Demo Fallback'}
@@ -93,61 +93,58 @@ export function ProfilePage() {
         </section>
 
         {/* Edit Profile Form */}
-        <form
-          onSubmit={handleSave}
-          className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-3"
-        >
-          <h2 className="font-title text-title-md text-on-surface">Account Details</h2>
+        <form onSubmit={handleSave} className="soft-surface-card rounded-[22px] p-4 flex flex-col gap-3">
+          <h2 className="font-headline text-title-md text-primary">Account Details</h2>
           {msg && (
-            <div className="px-3 py-2 rounded-md bg-secondary-container/40 text-on-secondary-container font-label text-label-sm">
+            <div className="px-3 py-2 rounded-[12px] bg-sprout text-on-secondary-container font-label text-label-sm">
               {msg}
             </div>
           )}
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Full Name</span>
+            <span className="font-label text-[12px] text-on-surface-variant">Full Name</span>
             <input
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">District</span>
+            <span className="font-label text-[12px] text-on-surface-variant">District</span>
             <input
               type="text"
               value={district}
               onChange={(e) => setDistrict(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-label text-label-sm text-on-surface-variant">Phone</span>
+            <span className="font-label text-[12px] text-on-surface-variant">Phone</span>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
             />
           </label>
           {(user?.role === 'trader' || user?.organization_name) && (
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant">
+              <span className="font-label text-[12px] text-on-surface-variant">
                 Organization / FPO
               </span>
               <input
                 type="text"
                 value={org}
                 onChange={(e) => setOrg(e.target.value)}
-                className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+                className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               />
             </label>
           )}
           <button
             type="submit"
             disabled={saving}
-            className="min-h-[44px] rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container disabled:opacity-60"
+            className="mt-1 min-h-[46px] rounded-full bg-primary text-on-primary font-label text-label-lg shadow-pill hover:bg-primary-container disabled:opacity-60 transition"
           >
             {saving ? 'Saving…' : 'Save Changes'}
           </button>
@@ -158,16 +155,16 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={toggleLanguage}
-            className="min-h-[46px] px-4 rounded-full bg-surface-container-lowest border border-outline-variant font-label text-label-lg text-on-surface flex items-center justify-center gap-2"
+            className="soft-surface-card min-h-[48px] px-4 rounded-full font-label text-label-lg text-primary flex items-center justify-center gap-2 hover:bg-sprout/40 transition"
           >
-            <Icon name="translate" className="text-[18px] text-primary" />
+            <Icon name="translate" className="text-[18px] text-leaf" />
             <span>Language: {lang === 'en' ? 'English → हिंदी' : 'हिंदी → English'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[46px] px-4 rounded-full bg-error-container text-on-error-container font-label text-label-lg flex items-center justify-center gap-2 hover:brightness-95 transition"
+            className="min-h-[48px] px-4 rounded-full bg-error-container text-on-error-container border border-error/15 font-label text-label-lg flex items-center justify-center gap-2 hover:brightness-95 transition"
           >
             <Icon name="logout" className="text-[18px]" />
             <span>Sign Out</span>

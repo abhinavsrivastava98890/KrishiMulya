@@ -7,10 +7,18 @@
 @layer base {
   html,
   body {
-    background-color: #F0EEE8;
-    color: #1B1C19;
-    font-family: 'Instrument Sans', sans-serif;
+    background-color: #EAEEE4;
+    color: #183928;
+    font-family: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  select,
+  input,
+  textarea {
+    color: #183928;
   }
 }
 
@@ -24,12 +32,81 @@
   white-space: nowrap;
   direction: ltr;
   vertical-align: middle;
-  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
 }
 
 .material-symbols-outlined.filled {
   font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
+
+/* Signature frosted glass & organic soft surfaces */
+.glass-header-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(247, 251, 245, 0.76) 100%
+  );
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 12px 30px -12px rgba(24, 57, 40, 0.2),
+    0 2px 6px -1px rgba(24, 57, 40, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(24, 57, 40, 0.03);
+}
+
+.glass-price-card {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 130% at 6% 85%, rgba(214, 232, 200, 0.72) 0%, rgba(235, 244, 227, 0.25) 45%, rgba(255, 255, 255, 0) 75%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(245, 249, 240, 0.92) 52%, rgba(255, 255, 255, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 12px 30px -14px rgba(24, 57, 40, 0.18),
+    0 2px 6px rgba(24, 57, 40, 0.04),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95);
+}
+
+.glass-nav-pill {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 10px 30px -8px rgba(24, 57, 40, 0.16),
+    0 2px 8px rgba(24, 57, 40, 0.05);
+}
+
+.soft-surface-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(24, 57, 40, 0.055);
+  box-shadow:
+    0 6px 20px -12px rgba(24, 57, 40, 0.14),
+    0 1px 3px rgba(24, 57, 40, 0.04);
+}
+
+/* Subtle top sheen over pre-graded sunlit wheat hero */
+.hero-sky-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(237, 246, 249, 0.35) 0%,
+    rgba(246, 250, 246, 0.14) 38%,
+    rgba(255, 255, 255, 0) 62%
+  );
+}
+
+/* Preserve fresh natural sunlit green-gold tones of hero-wheat.jpg */
+.hero-wheat-photo {
+  filter: saturate(1.04) brightness(1.02);
+}
+
+/* Explicit utility safety fallbacks so colors never drop during HMR */
+.text-leaf-safe { color: #4A8C3C; }
+.bg-leaf-safe { background-color: #4A8C3C; }
+.bg-oat-safe { background-color: #ECEED5; }
+.bg-sprout-safe { background-color: #E7F0DF; }
 
 /* Hide horizontal scrollbar on chip strips while preserving scrollability */
 .no-scrollbar::-webkit-scrollbar {
@@ -40,9 +117,9 @@
   scrollbar-width: none;
 }
 
-/* Ensure Leaflet map tiles & controls blend neatly inside mobile cards */
+/* Ensure Leaflet map tiles & controls blend neatly inside rounded cards */
 .leaflet-container {
-  font-family: 'Instrument Sans', sans-serif;
+  font-family: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
   z-index: 1;
 }
 .km-marker-pin {
