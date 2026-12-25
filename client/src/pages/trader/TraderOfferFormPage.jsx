@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { apiRequest } from '../../api/client';
+import { MobileShell } from '../../components/layout/MobileShell';
+import { Icon } from '../../components/ui/Icon';
+import { useAuth } from '../../context/AuthContext';
+
+export function TraderOfferFormPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [crops, setCrops] = useState([]);
+  const [mandis, setMandis] = useState([]);
+  const [crop, setCrop] = useState('wheat');
+  const [mandi, setMandi] = useState('kanpur');
+  const [grade, setGrade] = useState('A');
+  const [offerPricePerQ, setOfferPricePerQ] = useState('2480');
+  const [minQtyQ, setMinQtyQ] = useState('10');
+  const [maxQtyQ, setMaxQtyQ] = useState('100');
+  const [buyerType, setBuyerType] = useState('fpo');
+  const [buyerName, setBuyerName] = useState(user?.organization_name || user?.full_name || '');
+  const [contactPhone, setContactPhone] = useState(user?.phone || '');
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    Promise.all([apiRequest('/api/crops'), apiRequest('/api/mandis')])
+      .then(([cRes, mRes]) => {
+        setCrops(cRes.crops || []);
+        setMandis(mRes.mandis || []);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      await apiRequest('/api/offers', {
+        method: 'POST',
+        body: {
+          crop,
+          mandi,
+          grade,
+          offerPricePerQ: Number(offerPricePerQ),
+          minQtyQ: Number(minQtyQ),
+          maxQtyQ: Number(maxQtyQ),
+          buyerType,
+          buyerName,
+          contactPhone,
+          notes,
+        },
+      });
+      navigate('/trader', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <MobileShell subtitle={user?.organization_name || 'Publish Buying Offer'}>
+      <div className="flex flex-col gap-4">
+        <div>
+          <h1 className="font-headline text-headline-md text-on-surface">Publish Buying Offer</h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            Visible immediately on Farmer Compare Mandis cards
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-md bg-error-container text-on-error-container font-body text-body-md">
+            {error}
+          </div>
+        )}
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-surface-container-lowest rounded-lg p-4 border border-outline-variant/70 shadow-sm flex flex-col gap-3.5"
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">Crop</span>
+              <select
+                value={crop}
+                onChange={(e) => setCrop(e.target.value)}
+                className="min-h-[46px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              >
+                {crops.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name_en} ({c.name_hi})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">Mandi</span>
+              <select
+                value={mandi}
+                onChange={(e) => setMandi(e.target.value)}
+                className="min-h-[46px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+              >
+                {mandis.map((m) => (
+                  <option key={m.slug} value={m.slug}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">Quality Grade</span>
+            <div className="grid grid-cols-3 gap-2">
+              {['A', 'B', 'C'].map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGrade(g)}
+                  className={`min-h-[42px] rounded-md font-label text-label-lg ${
+                    grade === g
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface-container-low border border-outline-variant text-on-surface'
+                  }`}
+                >
+                  Grade {g}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">
+              Buying Price (₹ / quintal)
+            </span>
+            <input
+              type="number"
+              required
+              min={1}
+              value={offerPricePerQ}
+              onChange={(e) => setOfferPricePerQ(e.target.value)}
+              className="min-h-[48px] px-3.5 rounded-md bg-surface-container-low border border-outline-variant font-title text-title-md tabular-nums"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">Min Qty (q)</span>
+              <input
+                type="number"
+                required
+                min={1}
+                value={minQtyQ}
+                onChange={(e) => setMinQtyQ(e.target.value)}
+                className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant tabular-nums"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-on-surface-variant">Max Qty (q)</span>
+              <input
+                type="number"
+                required
+                min={1}
+                value={maxQtyQ}
+                onChange={(e) => setMaxQtyQ(e.target.value)}
+                className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant tabular-nums"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setBuyerType('fpo')}
+              className={`min-h-[40px] rounded-md font-label text-label-sm ${
+                buyerType === 'fpo'
+                  ? 'bg-secondary-container text-on-secondary-container font-bold'
+                  : 'bg-surface-container-low border border-outline-variant'
+              }`}
+            >
+              FPO Buyer
+            </button>
+            <button
+              type="button"
+              onClick={() => setBuyerType('trader')}
+              className={`min-h-[40px] rounded-md font-label text-label-sm ${
+                buyerType === 'trader'
+                  ? 'bg-secondary-container text-on-secondary-container font-bold'
+                  : 'bg-surface-container-low border border-outline-variant'
+              }`}
+            >
+              Private Trader
+            </button>
+          </div>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">Buyer / FPO Name</span>
+            <input
+              type="text"
+              required
+              value={buyerName}
+              onChange={(e) => setBuyerName(e.target.value)}
+              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">Contact Phone</span>
+            <input
+              type="tel"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              className="min-h-[44px] px-3 rounded-md bg-surface-container-low border border-outline-variant"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">Terms / Notes</span>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Same-day RTGS payment, moisture < 12%"
+              className="px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full min-h-[50px] rounded-full bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-2 hover:bg-primary-container disabled:opacity-60"
+          >
+            <Icon name="check_circle" className="text-[20px]" />
+            <span>{submitting ? 'Publishing…' : 'Publish Offer'}</span>
+          </button>
+        </form>
+      </div>
+    </MobileShell>
+  );
+}
