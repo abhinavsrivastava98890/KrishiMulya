@@ -15,25 +15,30 @@ Mobile-first mandi price discovery and net-profit calculator for farmers, trader
 
 ## Local Setup
 
-Requires **Node.js 20+** (for `node --watch`) and Git.
+Requires **Node.js 22+** and Git.
 
 ```bash
 git clone <repo-url>
-cd naam-secret-hai-bhai
-npm run install:all
+cd KrishiMulya
+npm install
 ```
 
-Start the backend and frontend in separate terminals:
+Start both the API server and frontend together:
 
 ```bash
-# Terminal 1 - API server (http://localhost:5000)
-npm run dev:server
-
-# Terminal 2 - React client (http://localhost:5173)
-npm run dev:client
+npm run dev
 ```
 
-If you are on Node < 20, run `npm run start:server` instead of `npm run dev:server`.
+The API runs at `http://localhost:5000` and the client at `http://localhost:5173`.
+To run them in separate terminals instead:
+
+```bash
+# Terminal 1 - API server
+npm run dev:server
+
+# Terminal 2 - React client
+npm run dev:client
+```
 
 ### Demo Accounts (local fallback mode)
 | Role | Email | Password |
