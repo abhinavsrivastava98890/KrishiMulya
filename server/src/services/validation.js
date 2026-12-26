@@ -6,6 +6,17 @@ export function isValidEmail(email) {
   return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
+export function normalizeIndianPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  const local = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+  if (!/^\d{10}$/.test(local)) return null;
+  return {
+    local,
+    e164: `+91${local}`,
+    display: `+91 ${local.slice(0, 5)} ${local.slice(5)}`,
+  };
+}
+
 export function normalizeGrade(grade, fallback = 'A') {
   const g = String(grade || fallback).trim().toUpperCase();
   return ALLOWED_GRADES.has(g) ? g : fallback;

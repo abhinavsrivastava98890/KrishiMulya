@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
-import { env, isSupabaseConfigured } from './config/env.js';
+import { checkDatabaseConnection } from './config/db.js';
+import { env, isDatabaseConfigured } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
@@ -20,14 +21,22 @@ app.use(
 );
 app.use(express.json({ limit: '2mb' }));
 
-// Local demo receipt previews (only used before Supabase Storage is connected)
 app.use('/uploads', express.static(env.uploadsDir, { fallthrough: false }));
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  let dbConnected = false;
+  if (isDatabaseConfigured) {
+    try {
+      dbConnected = await checkDatabaseConnection();
+    } catch {
+      dbConnected = false;
+    }
+  }
   res.json({
     ok: true,
     service: 'KrishiMulya API',
-    mode: isSupabaseConfigured ? 'supabase' : 'demo',
+    mode: isDatabaseConfigured ? 'postgres' : 'demo',
+    dbConnected,
     timestamp: new Date().toISOString(),
   });
 });
@@ -43,10 +52,15 @@ app.use('/api', notificationsRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(env.port, () => {
-  console.log(
-    `[KrishiMulya] API listening on http://localhost:${env.port} (${
-      isSupabaseConfigured ? 'Supabase LIVE mode' : 'Local Demo Fallback mode'
-    })`
-  );
+app.listen(env.port, async () => {
+  if (isDatabaseConfigured) {
+    try {
+      await checkDatabaseConnection();
+      console.log(`[KrishiMulya] API listening on http://localhost:${env.port} (PostgreSQL LIVE mode)`);
+    } catch (err) {
+      console.error(`[KrishiMulya] API listening on http://localhost:${env.port} — DB connection failed:`, err.message);
+    }
+  } else {
+    console.log(`[KrishiMulya] API listening on http://localhost:${env.port} (Local Demo Fallback mode)`);
+  }
 });
