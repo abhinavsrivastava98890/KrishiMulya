@@ -63,9 +63,9 @@ export function CompareMandisPage() {
 
   return (
     <MobileShell>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 xl:gap-6">
         {/* Title & List/Map Toggle */}
-        <section className="flex items-center justify-between gap-2">
+        <section className="flex items-center justify-between gap-2 lg:col-span-2">
           <div className="min-w-0">
             <h1 className="font-headline text-headline-md text-primary">{t.compareMandis}</h1>
             <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
@@ -77,7 +77,7 @@ export function CompareMandisPage() {
             <button
               type="button"
               onClick={() => setView('list')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
+              className={`inline-flex min-h-[40px] items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
                 view === 'list' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
               }`}
             >
@@ -87,7 +87,7 @@ export function CompareMandisPage() {
             <button
               type="button"
               onClick={() => setView('map')}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
+              className={`inline-flex min-h-[40px] items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
                 view === 'map' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
               }`}
             >
@@ -98,14 +98,16 @@ export function CompareMandisPage() {
         </section>
 
         {/* Crop Chips */}
-        <CropChips crops={crops} selectedSlug={cropSlug} onSelect={handleCropChange} />
+        <div className="min-w-0 lg:col-span-2">
+          <CropChips crops={crops} selectedSlug={cropSlug} onSelect={handleCropChange} />
+        </div>
 
         {/* Filter Chips */}
-        <section className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar">
+        <section className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 no-scrollbar lg:col-span-2 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           <button
             type="button"
             onClick={() => setSortBy('net_return')}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
               sortBy === 'net_return'
                 ? 'bg-secondary-container text-on-secondary-container border border-secondary/20'
                 : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
@@ -118,7 +120,7 @@ export function CompareMandisPage() {
           <button
             type="button"
             onClick={() => setSortBy('trust')}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
               sortBy === 'trust'
                 ? 'bg-secondary-container text-on-secondary-container border border-secondary/20'
                 : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
@@ -131,7 +133,7 @@ export function CompareMandisPage() {
           <button
             type="button"
             onClick={() => setMaxKm((prev) => (prev === 100 ? null : 100))}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
+            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
               maxKm === 100
                 ? 'bg-primary text-on-primary shadow-sm'
                 : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
@@ -144,7 +146,7 @@ export function CompareMandisPage() {
           <button
             type="button"
             onClick={() => setGrade((g) => (g === 'A' ? 'B' : g === 'B' ? 'C' : 'A'))}
-            className="inline-flex items-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full bg-white text-on-surface border border-primary/10 shadow-card-soft font-label text-[12px]"
+            className="inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full bg-white text-on-surface border border-primary/10 shadow-card-soft font-label text-[12px]"
           >
             <Icon name="workspace_premium" className="text-[15px] text-leaf" />
             <span>Grade {grade}</span>
@@ -152,13 +154,13 @@ export function CompareMandisPage() {
         </section>
 
         {/* Qty Inline Control */}
-        <div className="soft-surface-card flex items-center justify-between rounded-[18px] px-4 py-2.5">
+        <div className="soft-surface-card flex items-center justify-between rounded-[18px] px-4 py-2.5 lg:col-span-2">
           <span className="font-label text-label-sm text-on-surface-variant">Quantity (quintals)</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 5))}
-              className="w-8 h-8 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium hover:bg-sprout transition-colors"
+              className="h-10 w-10 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium transition-colors hover:bg-sprout"
             >
               -
             </button>
@@ -168,7 +170,7 @@ export function CompareMandisPage() {
             <button
               type="button"
               onClick={() => setQty((q) => Math.min(500, q + 5))}
-              className="w-8 h-8 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium hover:bg-sprout transition-colors"
+              className="h-10 w-10 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium transition-colors hover:bg-sprout"
             >
               +
             </button>
@@ -177,20 +179,21 @@ export function CompareMandisPage() {
 
         {/* LIST vs MAP */}
         {loading && mandis.length === 0 ? (
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-44 rounded-[20px] bg-white animate-pulse shadow-card-soft" />
             ))}
           </div>
         ) : view === 'map' ? (
           <MandiMapView
+            className="lg:col-span-2"
             mandis={mandis}
             origin={data?.farmerOrigin}
             cropSlug={cropSlug}
             quantityQ={qty}
           />
         ) : (
-          <section className="flex flex-col gap-3.5">
+          <section className="grid grid-cols-1 gap-3.5 lg:col-span-2 lg:grid-cols-2">
             {mandis.map((m) => (
               <article
                 key={m.mandiId}

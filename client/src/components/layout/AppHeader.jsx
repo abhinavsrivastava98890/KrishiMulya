@@ -6,7 +6,6 @@ export function AppHeader({
   unreadCount = 0,
   onOpenNotifications,
   subtitle = null,
-  wide = false,
   floating = false,
 }) {
   const { lang, toggleLanguage, t } = useLanguage();
@@ -19,14 +18,12 @@ export function AppHeader({
     <header
       className={
         floating
-          ? 'sticky top-0 z-30 px-3.5 pt-5 pointer-events-none'
-          : 'sticky top-0 z-30 px-3.5 pt-4 pointer-events-none'
+          ? 'sticky top-0 z-30 px-3.5 pt-5 pointer-events-none sm:px-6 lg:px-8 lg:pt-6'
+          : 'sticky top-0 z-30 px-3.5 pt-4 pointer-events-none sm:px-6 lg:px-8 lg:pt-6'
       }
     >
       <div
-        className={`glass-header-pill pointer-events-auto rounded-full min-h-[52px] pl-5 pr-2 py-1.5 flex items-center justify-between gap-3 ${
-          wide ? 'max-w-6xl mx-auto' : ''
-        }`}
+        className="glass-header-pill pointer-events-auto mx-auto flex min-h-[52px] w-full max-w-[1504px] items-center justify-between gap-3 rounded-full px-4 py-1.5 sm:px-5 lg:min-h-[60px] lg:px-6"
       >
         {/* Pure typographic wordmark (no logo icon) */}
         <Link to="/" className="flex flex-col min-w-0 group focus:outline-none">
@@ -60,7 +57,7 @@ export function AppHeader({
               type="button"
               onClick={() => selectLang('en')}
               aria-pressed={lang === 'en'}
-              className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
+              className={`h-[30px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
                 lang === 'en'
                   ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
                   : 'text-[#536559] font-normal hover:text-[#183928]'
@@ -72,7 +69,7 @@ export function AppHeader({
               type="button"
               onClick={() => selectLang('hi')}
               aria-pressed={lang === 'hi'}
-              className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
+              className={`h-[30px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
                 lang === 'hi'
                   ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
                   : 'text-[#536559] font-normal hover:text-[#183928]'
@@ -86,7 +83,7 @@ export function AppHeader({
             type="button"
             onClick={onOpenNotifications}
             aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
-            className="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/80 border border-[#183928]/[0.07] text-[#183928] shadow-[0_2px_8px_-3px_rgba(24,57,40,0.14)] hover:bg-white hover:border-[#4A8C3C]/30 active:scale-[0.95] transition-all"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#183928]/[0.07] bg-white/80 text-[#183928] shadow-[0_2px_8px_-3px_rgba(24,57,40,0.14)] transition-all hover:border-[#4A8C3C]/30 hover:bg-white active:scale-[0.95]"
           >
             <Icon name="notifications" className="text-[20px]" />
             {unreadCount > 0 && (

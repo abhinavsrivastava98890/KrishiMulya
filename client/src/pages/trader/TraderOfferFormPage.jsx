@@ -62,8 +62,8 @@ export function TraderOfferFormPage() {
   };
 
   return (
-    <MobileShell subtitle={user?.organization_name || 'Publish Buying Offer'}>
-      <div className="flex flex-col gap-4">
+    <MobileShell wide subtitle={user?.organization_name || 'Publish Buying Offer'}>
+      <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-4xl">
         <div>
           <h1 className="font-headline text-headline-md text-primary">Publish Buying Offer</h1>
           <p className="font-body text-[13px] text-on-surface-variant">
@@ -77,8 +77,8 @@ export function TraderOfferFormPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="soft-surface-card rounded-[22px] p-4 flex flex-col gap-3.5">
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit} className="soft-surface-card flex flex-col gap-3.5 rounded-[22px] p-4 lg:grid lg:grid-cols-2 lg:items-start lg:p-6">
+          <div className="grid grid-cols-2 gap-3 lg:col-span-2">
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">Crop</span>
               <select
@@ -110,7 +110,7 @@ export function TraderOfferFormPage() {
             </label>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 lg:col-span-2">
             <span className="font-label text-[12px] text-on-surface-variant">Quality Grade</span>
             <div className="grid grid-cols-3 gap-2">
               {['A', 'B', 'C'].map((g) => (
@@ -169,7 +169,7 @@ export function TraderOfferFormPage() {
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
             <button
               type="button"
               onClick={() => setBuyerType('fpo')}
@@ -215,7 +215,7 @@ export function TraderOfferFormPage() {
             />
           </label>
 
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 lg:col-span-2">
             <span className="font-label text-[12px] text-on-surface-variant">Terms / Notes</span>
             <textarea
               rows={2}
@@ -229,7 +229,7 @@ export function TraderOfferFormPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[50px] rounded-full bg-primary text-on-primary shadow-pill font-label text-label-lg flex items-center justify-center gap-2 hover:bg-primary-container disabled:opacity-60 transition"
+            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-primary text-on-primary shadow-pill font-label text-label-lg transition hover:bg-primary-container disabled:opacity-60 lg:col-span-2"
           >
             <Icon name="check_circle" className="text-[20px]" />
             <span>{submitting ? 'Publishing…' : 'Publish Offer'}</span>

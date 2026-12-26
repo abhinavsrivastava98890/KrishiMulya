@@ -4,7 +4,7 @@ export function CropChips({ crops, selectedSlug, onSelect }) {
   const { lang } = useLanguage();
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar">
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
       {crops.map((crop) => {
         const active = crop.slug === selectedSlug;
         return (

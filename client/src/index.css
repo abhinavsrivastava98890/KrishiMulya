@@ -7,6 +7,7 @@
 @layer base {
   html,
   body {
+    min-height: 100%;
     background-color: #EAEEE4;
     color: #183928;
     font-family: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
@@ -20,6 +21,18 @@
   textarea {
     color: #183928;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+#root {
+  min-height: 100dvh;
 }
 
 .material-symbols-outlined {
@@ -125,4 +138,10 @@
 .km-marker-pin {
   background: transparent;
   border: 0;
+}
+
+@media (min-width: 1024px) {
+  body {
+    background-color: #F1F4EA;
+  }
 }

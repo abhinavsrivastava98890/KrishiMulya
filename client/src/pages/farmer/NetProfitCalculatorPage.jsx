@@ -77,15 +77,15 @@ export function NetProfitCalculatorPage() {
 
   return (
     <MobileShell>
-      <div className="flex flex-col gap-4">
-        <div>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 xl:gap-6">
+        <div className="xl:col-span-2">
           <h1 className="font-headline text-headline-md text-primary">{t.calcTitle}</h1>
           <p className="font-body text-[13.5px] text-on-surface-variant text-pretty">{t.calcSub}</p>
         </div>
 
         {/* Hero Recommendation Card */}
         {best ? (
-          <article className="glass-price-card rounded-[24px] p-5 flex flex-col gap-2">
+          <article className="glass-price-card flex flex-col gap-2 rounded-[24px] p-5 xl:col-span-2 xl:p-7">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[11.5px] font-medium">
                 <Icon name="verified" filled className="text-[14px] text-leaf" />
@@ -117,12 +117,12 @@ export function NetProfitCalculatorPage() {
             </div>
           </article>
         ) : (
-          <div className="h-36 rounded-[24px] glass-price-card animate-pulse" />
+          <div className="glass-price-card h-36 animate-pulse rounded-[24px] xl:col-span-2" />
         )}
 
         {/* Interactive Inputs Card */}
-        <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-3.5">
-          <div className="grid grid-cols-2 gap-3">
+        <section className="soft-surface-card flex flex-col gap-3.5 rounded-[20px] p-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">Crop</span>
               <select
@@ -182,7 +182,7 @@ export function NetProfitCalculatorPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">
                 Breakdown Mandi
@@ -218,7 +218,7 @@ export function NetProfitCalculatorPage() {
             </label>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">
                 Transport ({selected?.name?.replace(' Mandi', '') || 'Auto'})
@@ -263,36 +263,36 @@ export function NetProfitCalculatorPage() {
 
         {/* Breakdown Card */}
         {selected && (
-          <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2.5">
+          <section className="soft-surface-card flex flex-col gap-2.5 rounded-[20px] p-4 xl:col-span-1">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-title-md text-primary">
                 {selected.name} Breakdown
               </h2>
               {loading && <span className="font-mono text-[11px] text-outline">Updating…</span>}
             </div>
-            <div className="flex items-center justify-between text-body-md">
-              <span className="text-on-surface-variant">
+            <div className="flex flex-col gap-1 text-body-md sm:flex-row sm:items-center sm:justify-between">
+              <span className="min-w-0 text-on-surface-variant">
                 Gross Sale ({qty}q × {formatINR(selected.displayPrice)})
               </span>
               <span className="font-headline text-title-md text-primary tabular-nums">
                 {formatINR(selected.grossSale)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-body-md">
-              <span className="text-on-surface-variant">
+            <div className="flex flex-col gap-1 text-body-md sm:flex-row sm:items-center sm:justify-between">
+              <span className="min-w-0 text-on-surface-variant">
                 Transport Cost ({selected.distanceKm} km)
               </span>
               <span className="font-semibold text-error tabular-nums">
                 -{formatINR(selected.transportCost)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-body-md">
-              <span className="text-on-surface-variant">Mandi Fees &amp; Handling</span>
+            <div className="flex flex-col gap-1 text-body-md sm:flex-row sm:items-center sm:justify-between">
+              <span className="min-w-0 text-on-surface-variant">Mandi Fees &amp; Handling</span>
               <span className="font-semibold text-error tabular-nums">
                 -{formatINR(selected.mandiFees)}
               </span>
             </div>
-            <div className="flex items-center justify-between pt-2.5 border-t border-outline-variant/60">
+            <div className="flex flex-col gap-1 border-t border-outline-variant/60 pt-2.5 sm:flex-row sm:items-center sm:justify-between">
               <span className="font-headline text-title-md text-primary">
                 Estimated Net Earnings
               </span>
@@ -305,9 +305,9 @@ export function NetProfitCalculatorPage() {
 
         {/* Recharts Net vs Costs Visual */}
         {chartData.length > 0 && (
-          <section className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
+          <section className="soft-surface-card flex flex-col gap-2 rounded-[20px] p-4">
             <h2 className="font-headline text-title-md text-primary">Net Earnings Chart</h2>
-            <div className="h-[190px] w-full">
+            <div className="h-[190px] w-full lg:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 6, left: -12, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E0E6DA" />

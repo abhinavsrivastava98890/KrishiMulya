@@ -72,10 +72,10 @@ export function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="relative w-full max-w-[430px] min-h-screen sm:min-h-0 bg-surface sm:rounded-[28px] sm:border sm:border-white/90 sm:shadow-[0_24px_60px_-20px_rgba(24,57,40,0.22)] flex flex-col overflow-hidden">
+    <div className="flex min-h-dvh items-center justify-center bg-surface-container p-0 sm:p-4">
+      <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-surface sm:min-h-0 sm:rounded-[28px] sm:border sm:border-white/90 sm:shadow-[0_24px_60px_-20px_rgba(24,57,40,0.22)] lg:min-h-[min(860px,calc(100dvh-2rem))] lg:max-h-[calc(100dvh-2rem)] lg:max-w-6xl lg:flex-row lg:rounded-[32px]">
         {/* Sunlit Wheat Hero Header */}
-        <div className="relative h-[276px] w-full overflow-hidden bg-[#DCEAF0] shrink-0">
+        <div className="relative h-[276px] w-full shrink-0 overflow-hidden bg-[#DCEAF0] lg:h-auto lg:w-[40%] lg:min-h-full">
           <div className="absolute inset-0">
             <HeroFieldArtwork />
           </div>
@@ -128,11 +128,11 @@ export function AuthPage() {
             </div>
           </div>
 
-          <div className="relative z-10 px-5 pt-3.5">
-            <h1 className="font-headline text-[27px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#183928] whitespace-nowrap">
+          <div className="relative z-10 px-5 pt-3.5 lg:px-9 lg:pt-12">
+            <h1 className="font-headline text-[clamp(1.6rem,3vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.025em] text-[#183928]">
               {t.greetingTitle}
             </h1>
-            <p className="font-body text-[14px] leading-[1.32] font-normal text-[#2A4738] mt-1.5 max-w-[190px]">
+            <p className="mt-1.5 max-w-[280px] font-body text-[14px] leading-[1.4] font-normal text-[#2A4738] lg:text-[16px]">
               {t.greetingSub}
             </p>
             <BrushUnderline className="w-[96px] h-[10px] mt-1" />
@@ -159,7 +159,7 @@ export function AuthPage() {
         </div>
 
         {/* Form Body */}
-        <div className="relative z-10 px-5 pt-1 pb-6 flex flex-col gap-4 flex-1">
+        <div className="relative z-10 flex flex-1 flex-col gap-4 px-5 pb-6 pt-1 lg:min-w-0 lg:overflow-y-auto lg:px-8 lg:pb-8 lg:pt-8">
           {/* Tab Switcher */}
           <div className="grid grid-cols-2 p-1 rounded-full bg-white border border-primary/10 shadow-card-soft">
             <button
@@ -253,7 +253,7 @@ export function AuthPage() {
                   </label>
                 )}
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <label className="flex flex-col gap-1">
                     <span className="font-label text-[12px] text-on-surface-variant">Phone</span>
                     <input
@@ -342,7 +342,7 @@ export function AuthPage() {
         </div>
 
         {/* Soft bottom decorative wave */}
-        <div className="pointer-events-none w-full h-[60px] -mt-6 overflow-hidden opacity-75">
+        <div className="pointer-events-none -mt-6 h-[60px] w-full overflow-hidden opacity-75 lg:hidden">
           <BottomWaves className="w-full h-[68px]" />
         </div>
       </div>

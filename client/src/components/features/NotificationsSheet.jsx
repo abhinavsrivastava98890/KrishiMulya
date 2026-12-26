@@ -17,7 +17,7 @@ export function NotificationsSheet({ open, notifications, onClose, onMarkRead })
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[430px] max-h-[80vh] bg-surface rounded-t-[28px] sm:rounded-[24px] border border-white/80 shadow-nav flex flex-col overflow-hidden"
+        className="flex max-h-[80dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[28px] border border-white/80 bg-surface shadow-nav sm:rounded-[24px] lg:max-h-[min(80dvh,720px)] lg:max-w-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-3.5 border-b border-outline-variant/60 flex items-center justify-between bg-white/90">

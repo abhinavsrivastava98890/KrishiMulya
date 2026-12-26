@@ -126,20 +126,20 @@ export function FarmerHomePage() {
   const featuredDelta = best ? best.displayPrice - best.officialPrice : 0;
 
   const heroContent = (
-    <section className="relative h-[348px] w-full overflow-hidden bg-[#E5F1F5]">
+    <section className="relative h-[348px] w-full overflow-hidden bg-[#E5F1F5] sm:h-[390px] lg:h-[420px]">
       <div className="absolute inset-0">
         <HeroFieldArtwork />
       </div>
       <div className="absolute inset-0 hero-sky-scrim pointer-events-none" />
 
-      <div className="relative z-10 px-5 pt-[92px]">
-        <h1 className="font-headline text-[31px] leading-[1.08] font-semibold tracking-[-0.025em] text-[#183928] whitespace-nowrap">
+      <div className="relative z-10 max-w-[1504px] px-5 pt-[92px] sm:px-8 sm:pt-[112px] lg:mx-auto lg:px-12 lg:pt-[132px]">
+        <h1 className="max-w-[620px] font-headline text-[clamp(1.75rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[#183928]">
           {t.greetingTitle}
         </h1>
-        <p className="font-body text-[15.5px] leading-[1.35] font-normal text-[#2D4A3A] mt-2 max-w-[195px]">
+        <p className="mt-2 max-w-[360px] font-body text-[15.5px] leading-[1.4] font-normal text-[#2D4A3A] sm:text-[17px]">
           {t.greetingSub}
         </p>
-        <BrushUnderline className="w-[116px] h-[11px] mt-1.5" />
+        <BrushUnderline className="mt-1.5 h-[11px] w-[116px]" />
       </div>
 
       {/* Double-layered organic wave transition matching reference */}
@@ -166,9 +166,9 @@ export function FarmerHomePage() {
 
   return (
     <MobileShell heroMode heroContent={heroContent}>
-      <div className="flex flex-col gap-4 pb-2">
+      <div className="grid grid-cols-1 gap-4 pb-2 lg:grid-cols-2 lg:gap-5 xl:gap-6">
         {/* Overlapping Crop & Region Selector Pill */}
-        <div className="relative -mt-[54px] z-20 self-start" ref={pickerRef}>
+        <div className="relative z-20 -mt-[54px] self-start lg:col-span-2 lg:-mt-[62px]" ref={pickerRef}>
           <button
             type="button"
             onClick={() => setPickerOpen((o) => !o)}
@@ -248,7 +248,7 @@ export function FarmerHomePage() {
         </div>
 
         {/* Mandi Location & Freshness Meta Row */}
-        <div className="flex items-center gap-3 px-1 mt-1">
+        <div className="mt-1 flex items-center gap-3 px-1 lg:col-span-2 lg:mt-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <Icon name="location_on" filled className="text-[19px] text-[#183928] shrink-0" />
             <span className="font-headline text-[14.5px] font-medium text-[#183928] truncate">
@@ -265,7 +265,7 @@ export function FarmerHomePage() {
         </div>
 
         {error && (
-          <div className="p-3 rounded-[14px] bg-[#FEE8E6] text-[#841C13] font-body text-body-md">
+          <div className="rounded-[14px] bg-[#FEE8E6] p-3 font-body text-body-md text-[#841C13] lg:col-span-2">
             {error}
           </div>
         )}
@@ -276,7 +276,7 @@ export function FarmerHomePage() {
         ) : best ? (
           <Link
             to={`/farmer/calculator?crop=${selectedCrop}&mandi=${best.slug}&qty=20`}
-            className="glass-price-card rounded-[26px] px-5 py-6 flex items-center justify-between gap-3 hover:shadow-card-hover active:scale-[0.995] transition-all"
+            className="glass-price-card flex items-center justify-between gap-3 rounded-[26px] px-5 py-6 transition-all hover:shadow-card-hover active:scale-[0.995] lg:min-h-[150px] lg:px-7"
           >
             <div className="flex items-baseline gap-1 min-w-0">
               <span className="font-display text-[39px] leading-none font-semibold tracking-[-0.025em] text-[#183928] tabular-nums">
@@ -327,7 +327,7 @@ export function FarmerHomePage() {
         </section>
 
         {/* Nearby Mandi Prices (sleek single-row cards like reference) */}
-        <section className="flex flex-col gap-2.5 mt-2">
+        <section className="mt-2 flex flex-col gap-2.5 lg:col-span-2 lg:mt-1">
           <div className="flex items-center justify-between px-0.5">
             <div className="flex items-center gap-2">
               <Icon name="bar_chart" className="text-[19px] text-[#183928]" />

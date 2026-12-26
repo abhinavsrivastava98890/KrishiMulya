@@ -121,8 +121,8 @@ export function ReportPricePage() {
 
   return (
     <MobileShell>
-      <div className="flex flex-col gap-4">
-        <div>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="lg:col-span-2">
           <h1 className="font-headline text-headline-md text-primary">{t.reportPrice}</h1>
           <p className="font-body text-[13.5px] text-on-surface-variant text-pretty">
             {t.reportSubtitle}
@@ -131,7 +131,7 @@ export function ReportPricePage() {
 
         {submitted ? (
           <section
-            className={`soft-surface-card rounded-[24px] p-6 flex flex-col items-center text-center gap-3 ${
+            className={`soft-surface-card flex flex-col items-center gap-3 rounded-[24px] p-6 text-center lg:col-span-1 ${
               submitted.report.status === 'flagged'
                 ? 'ring-1 ring-warning/40'
                 : 'ring-1 ring-leaf/35'
@@ -163,7 +163,7 @@ export function ReportPricePage() {
                 <b>Anomaly check:</b> {submitted.report.flag_reason}
               </div>
             )}
-            <div className="w-full grid grid-cols-2 gap-2.5 pt-2">
+            <div className="grid w-full grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={resetForm}
@@ -180,7 +180,7 @@ export function ReportPricePage() {
             </div>
           </section>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4 lg:col-span-1">
             {error && (
               <div className="p-3 rounded-[14px] bg-error-container text-on-error-container font-body text-body-md">
                 {error}
@@ -344,7 +344,7 @@ export function ReportPricePage() {
 
         {/* Farmer's Recent Submissions */}
         {myReports.length > 0 && (
-          <section className="flex flex-col gap-2.5 pt-1">
+          <section className="flex flex-col gap-2.5 pt-1 lg:col-span-1 lg:row-start-2">
             <h2 className="font-headline text-title-md text-primary">Your Recent Reports</h2>
             {myReports.slice(0, 5).map((r) => (
               <div
