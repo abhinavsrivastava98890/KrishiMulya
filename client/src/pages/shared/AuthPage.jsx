@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BottomWaves, BrushUnderline } from '../../components/ui/BrandMark';
-import { HeroFieldArtwork } from '../../components/ui/HeroFieldArtwork';
+import loginFarmlandImg from '../../assets/login-farmland.webp';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -12,45 +11,211 @@ export function homeForRole(role) {
   return '/farmer';
 }
 
+const DEMO_META = {
+  farmer: {
+    icon: 'agriculture',
+    phone: '9839044556',
+    subtitleEn: 'Kisan · +91 98390 44556',
+    subtitleHi: 'किसान · +91 98390 44556',
+  },
+  trader: {
+    icon: 'storefront',
+    phone: '9839011220',
+    subtitleEn: 'Trader/FPO · +91 98390 11220',
+    subtitleHi: 'व्यापारी/FPO · +91 98390 11220',
+  },
+  admin: {
+    icon: 'shield_person',
+    phone: '9415099001',
+    subtitleEn: 'Admin · +91 94150 99001',
+    subtitleHi: 'एडमिन · +91 94150 99001',
+  },
+};
+
+const COPY = {
+  en: {
+    heroBadge: 'Decentralised Mandi Network',
+    heroTitle: 'Namaste, Kisan',
+    heroSubtitle: 'Indian Mandi Prices, Made Simple.',
+    statMandis: 'Connected Mandis',
+    statMarkup: 'Middleman Markup',
+    phoneHeading: 'Enter mobile number',
+    phoneSub: 'Simple & fast login with just your phone number. New farmers join automatically.',
+    phoneLabel: 'Mobile Number',
+    phoneHint: 'Enter your 10-digit Indian mobile number',
+    sendOtp: 'Send OTP',
+    sending: 'Sending OTP…',
+    otpHeading: 'Enter 6-digit code',
+    otpSubPrefix: 'We sent a code to',
+    changeNumber: 'Change',
+    demoOtpPrefix: 'Demo OTP (no SMS sent):',
+    tapFillOtp: 'Fill code',
+    verifyBtn: 'Verify & Continue',
+    verifying: 'Verifying…',
+    resendOtp: 'Resend OTP',
+    resendIn: 'Resend in',
+    demoHeading: 'Local Demo Mode (tap to autofill)',
+    demoFilledStatus: 'Number filled',
+    autofill: 'Autofill',
+    filled: 'Filled',
+    noEmailNote: 'No email or password needed',
+  },
+  hi: {
+    heroBadge: 'विकेंद्रीकृत मंडी नेटवर्क',
+    heroTitle: 'नमस्ते, किसान',
+    heroSubtitle: 'भारतीय मंडी भाव, अब और सरल।',
+    statMandis: 'जुड़ी हुई मंडियाँ',
+    statMarkup: 'बिचौलिया शुल्क',
+    phoneHeading: 'मोबाइल नंबर डालें',
+    phoneSub: 'सिर्फ़ मोबाइल नंबर से आसान लॉगिन। नए किसान अपने आप जुड़ जाएँगे।',
+    phoneLabel: 'मोबाइल नंबर',
+    phoneHint: 'अपना 10 अंकों का मोबाइल नंबर लिखें',
+    sendOtp: 'OTP भेजें',
+    sending: 'OTP भेजा जा रहा है…',
+    otpHeading: '6 अंकों का कोड डालें',
+    otpSubPrefix: 'कोड भेजा गया:',
+    changeNumber: 'बदलें',
+    demoOtpPrefix: 'डेमो OTP (SMS नहीं जाता):',
+    tapFillOtp: 'कोड भरें',
+    verifyBtn: 'सत्यापित करें और आगे बढ़ें',
+    verifying: 'जाँच हो रही है…',
+    resendOtp: 'OTP फिर भेजें',
+    resendIn: 'फिर भेजें:',
+    demoHeading: 'लोकल डेमो मोड (ऑटोफिल के लिए टैप करें)',
+    demoFilledStatus: 'नंबर भर दिया',
+    autofill: 'ऑटोफिल',
+    filled: 'भर दिया',
+    noEmailNote: 'ईमेल या पासवर्ड की ज़रूरत नहीं',
+  },
+};
+
+function formatDisplayPhone(digits) {
+  if (!digits) return '';
+  if (digits.length <= 5) return `+91 ${digits}`;
+  return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+}
+
 export function AuthPage() {
-  const { login, signup, mode, demoAccounts } = useAuth();
-  const { lang, t, toggleLanguage } = useLanguage();
+  const { sendOtp, verifyOtp, mode, demoAccounts } = useAuth();
+  const { lang, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
+
+  const c = COPY[lang] || COPY.en;
+  const isHi = lang === 'hi';
+
+  const [step, setStep] = useState('phone'); // 'phone' | 'otp'
+  const [phoneDigits, setPhoneDigits] = useState('');
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [demoOtp, setDemoOtp] = useState('');
+  const [displayPhone, setDisplayPhone] = useState('');
+  const [resendTimer, setResendTimer] = useState(0);
+  const [filledRole, setFilledRole] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const otpRefs = useRef([]);
+
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const timer = setInterval(() => {
+      setResendTimer((t) => Math.max(0, t - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendTimer]);
 
   const selectLang = (target) => {
     if (lang !== target) toggleLanguage();
   };
 
-  const [tab, setTab] = useState('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [district, setDistrict] = useState('Kanpur Dehat, UP');
-  const [organizationName, setOrganizationName] = useState('');
-  const [role, setRole] = useState('farmer');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const handlePhoneChange = (e) => {
+    const clean = e.target.value.replace(/\D/g, '').slice(0, 10);
+    setPhoneDigits(clean);
+    if (filledRole) setFilledRole(null);
+    if (error) setError('');
+  };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSendOtp = async (e) => {
+    if (e) e.preventDefault();
+    if (phoneDigits.length !== 10) {
+      setError(
+        isHi ? 'कृपया सही 10 अंकों का मोबाइल नंबर डालें।' : 'Please enter a valid 10-digit mobile number.'
+      );
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
-      let user;
-      if (tab === 'login') {
-        user = await login({ email, password });
-      } else {
-        user = await signup({
-          email,
-          password,
-          fullName,
-          phone,
-          district,
-          organizationName: role === 'trader' ? organizationName : '',
-          role,
+      const res = await sendOtp({ phone: phoneDigits });
+      setDisplayPhone(res.displayPhone || formatDisplayPhone(phoneDigits));
+      setDemoOtp(res.demoOtp || '');
+      setOtpDigits(['', '', '', '', '', '']);
+      setStep('otp');
+      setResendTimer(30);
+      setTimeout(() => otpRefs.current[0]?.focus(), 80);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOtpChange = (index, value) => {
+    const clean = value.replace(/\D/g, '');
+    if (!clean) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = '';
+        return next;
+      });
+      return;
+    }
+    if (clean.length > 1) {
+      // Handle full paste across boxes
+      const chars = clean.slice(0, 6).split('');
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        chars.forEach((ch, i) => {
+          if (i < 6) next[i] = ch;
         });
-      }
+        return next;
+      });
+      const focusIdx = Math.min(5, chars.length);
+      otpRefs.current[focusIdx]?.focus();
+      return;
+    }
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      next[index] = clean;
+      return next;
+    });
+    if (error) setError('');
+    if (index < 5) otpRefs.current[index + 1]?.focus();
+  };
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const fillDemoOtp = () => {
+    if (!demoOtp) return;
+    setOtpDigits(demoOtp.slice(0, 6).split(''));
+    setError('');
+    otpRefs.current[5]?.focus();
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    const code = otpDigits.join('');
+    if (code.length !== 6) {
+      setError(isHi ? 'कृपया पूरा 6 अंकों का कोड डालें।' : 'Please enter all 6 digits of the OTP.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      const user = await verifyOtp({ phone: phoneDigits, otp: code });
       navigate(homeForRole(user?.role), { replace: true });
     } catch (err) {
       setError(err.message);
@@ -60,292 +225,314 @@ export function AuthPage() {
   };
 
   const prefillDemo = (acct) => {
-    const pwMap = {
-      farmer: 'Farmer@123',
-      trader: 'Trader@123',
-      admin: 'Admin@123',
-    };
-    setTab('login');
-    setEmail(acct.email);
-    setPassword(pwMap[acct.role] || '');
+    const num = acct.phone || DEMO_META[acct.role]?.phone || '';
+    setStep('phone');
+    setPhoneDigits(num.replace(/\D/g, '').slice(-10));
+    setFilledRole(acct.role);
     setError('');
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-surface-container p-0 sm:p-4">
-      <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-surface sm:min-h-0 sm:rounded-[28px] sm:border sm:border-white/90 sm:shadow-[0_24px_60px_-20px_rgba(24,57,40,0.22)] lg:min-h-[min(860px,calc(100dvh-2rem))] lg:max-h-[calc(100dvh-2rem)] lg:max-w-6xl lg:flex-row lg:rounded-[32px]">
-        {/* Sunlit Wheat Hero Header */}
-        <div className="relative h-[276px] w-full shrink-0 overflow-hidden bg-[#DCEAF0] lg:h-auto lg:w-[40%] lg:min-h-full">
-          <div className="absolute inset-0">
-            <HeroFieldArtwork />
-          </div>
-          <div className="absolute inset-0 hero-sky-scrim pointer-events-none" />
+    <div className="login-font-body min-h-dvh lg:h-dvh lg:overflow-hidden bg-white text-[#1A1C1A]">
+      <main className="w-full min-h-dvh lg:h-full bg-white grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Editorial Showcase Panel */}
+        <section className="lg:col-span-5 relative min-h-[340px] sm:min-h-[380px] lg:min-h-0 lg:h-full flex flex-col justify-between p-6 lg:p-10 bg-[#002717] overflow-hidden">
+          <img
+            src={loginFarmlandImg}
+            alt="Lush Indian agricultural farmland at morning sunrise"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(0,39,23,0.80) 0%, rgba(0,39,23,0.25) 48%, rgba(0,39,23,0.95) 100%)',
+            }}
+          />
 
-          {/* Floating Brand Pill (wordmark-only, no logo icon) */}
-          <div className="relative z-20 px-3.5 pt-5">
-            <div className="glass-header-pill rounded-full min-h-[52px] pl-5 pr-2 py-1.5 flex items-center justify-between gap-3">
-              <span className="font-headline text-[18px] tracking-[-0.02em] leading-none truncate">
-                {lang === 'hi' ? (
-                  <span className="font-semibold text-[#183928]">{t.brand}</span>
-                ) : (
-                  <>
-                    <span className="font-semibold text-[#183928]">Krishi</span>
-                    <span className="font-normal text-[#4A8C3C]">Mulya</span>
-                  </>
-                )}
-              </span>
-
-              <div
-                role="group"
-                aria-label="Language switcher"
-                className="inline-flex items-center p-[3px] rounded-full bg-[#183928]/[0.055] border border-[#183928]/[0.05] shrink-0"
-              >
-                <button
-                  type="button"
-                  onClick={() => selectLang('en')}
-                  aria-pressed={lang === 'en'}
-                  className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
-                    lang === 'en'
-                      ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
-                      : 'text-[#536559] font-normal hover:text-[#183928]'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectLang('hi')}
-                  aria-pressed={lang === 'hi'}
-                  className={`h-[26px] px-2.5 rounded-full font-label text-[11px] leading-none transition-all ${
-                    lang === 'hi'
-                      ? 'bg-white text-[#183928] font-medium shadow-[0_1px_4px_rgba(24,57,40,0.14)]'
-                      : 'text-[#536559] font-normal hover:text-[#183928]'
-                  }`}
-                >
-                  हिं
-                </button>
+          {/* Top Brand & Language Bar */}
+          <header className="relative z-10 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-[8px] bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center text-white shrink-0">
+                <Icon name="eco" className="text-[20px]" />
               </div>
+              <span className="login-font-display text-[18px] leading-none font-semibold text-white tracking-tight">
+                {isHi ? 'कृषिमूल्य' : 'KrishiMulya'}
+              </span>
             </div>
-          </div>
 
-          <div className="relative z-10 px-5 pt-3.5 lg:px-9 lg:pt-12">
-            <h1 className="font-headline text-[clamp(1.6rem,3vw,2.25rem)] leading-[1.1] font-semibold tracking-[-0.025em] text-[#183928]">
-              {t.greetingTitle}
-            </h1>
-            <p className="mt-1.5 max-w-[280px] font-body text-[14px] leading-[1.4] font-normal text-[#2A4738] lg:text-[16px]">
-              {t.greetingSub}
-            </p>
-            <BrushUnderline className="w-[96px] h-[10px] mt-1" />
-          </div>
-
-          <svg
-            viewBox="0 0 430 56"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            preserveAspectRatio="none"
-            className="absolute bottom-0 left-0 right-0 w-full h-[54px] pointer-events-none"
-            aria-hidden="true"
-          >
-            <path
-              d="M0 16C64 8 118 26 178 38C250 52 326 42 390 12C406 6 420 2 430 2V56H0V16Z"
-              fill="#CEDBC4"
-              fillOpacity="0.62"
-            />
-            <path
-              d="M0 14C66 8 122 28 184 42C256 56 334 46 400 18C412 13 422 10 430 9V56H0V14Z"
-              fill="#F6F7F1"
-            />
-          </svg>
-        </div>
-
-        {/* Form Body */}
-        <div className="relative z-10 flex flex-1 flex-col gap-4 px-5 pb-6 pt-1 lg:min-w-0 lg:overflow-y-auto lg:px-8 lg:pb-8 lg:pt-8">
-          {/* Tab Switcher */}
-          <div className="grid grid-cols-2 p-1 rounded-full bg-white border border-primary/10 shadow-card-soft">
-            <button
-              type="button"
-              onClick={() => {
-                setTab('login');
-                setError('');
-              }}
-              className={`min-h-[40px] rounded-full font-label text-label-lg transition-all ${
-                tab === 'login' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
-              }`}
+            <div
+              role="group"
+              aria-label="Language selection"
+              className="inline-flex items-center p-0.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-sm shrink-0"
             >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab('signup');
-                setError('');
-              }}
-              className={`min-h-[40px] rounded-full font-label text-label-lg transition-all ${
-                tab === 'signup' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
-              }`}
-            >
-              Create Account
-            </button>
-          </div>
-
-          {error && (
-            <div className="p-3 rounded-[14px] bg-error-container text-on-error-container font-body text-body-md">
-              {error}
+              <button
+                type="button"
+                onClick={() => selectLang('en')}
+                aria-pressed={!isHi}
+                className={`px-3 py-1 rounded-full text-[12px] leading-4 font-semibold transition-colors ${
+                  !isHi ? 'bg-white text-[#002717]' : 'text-white hover:bg-white/10'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => selectLang('hi')}
+                aria-pressed={isHi}
+                className={`px-3 py-1 rounded-full text-[12px] leading-4 font-semibold transition-colors ${
+                  isHi ? 'bg-white text-[#002717]' : 'text-white hover:bg-white/10'
+                }`}
+              >
+                हिं
+              </button>
             </div>
-          )}
+          </header>
 
-          {/* Auth Form */}
-          <form onSubmit={handleSubmit} className="soft-surface-card rounded-[22px] p-4 flex flex-col gap-3">
-            {tab === 'signup' && (
-              <>
-                <div className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] text-on-surface-variant">Account Role</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setRole('farmer')}
-                      className={`min-h-[42px] rounded-[14px] font-label text-label-lg border transition-all ${
-                        role === 'farmer'
-                          ? 'bg-primary text-on-primary border-primary shadow-sm'
-                          : 'bg-surface-container-low text-primary border-outline-variant'
-                      }`}
-                    >
-                      Farmer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRole('trader')}
-                      className={`min-h-[42px] rounded-[14px] font-label text-label-lg border transition-all ${
-                        role === 'trader'
-                          ? 'bg-primary text-on-primary border-primary shadow-sm'
-                          : 'bg-surface-container-low text-primary border-outline-variant'
-                      }`}
-                    >
-                      Trader / FPO
-                    </button>
-                  </div>
-                </div>
+          {/* Bottom Editorial Copy & Trust Metrics */}
+          <div className="relative z-10 flex flex-col gap-6 pt-8">
+            <div className="flex flex-col gap-2">
+              <div className="inline-flex items-center gap-1.5 text-[#D8F3E3] text-[12px] leading-4 font-semibold tracking-[0.2px]">
+                <Icon name="verified" className="text-[16px]" />
+                <span>{c.heroBadge}</span>
+              </div>
+              <h1 className="login-font-display text-[32px] leading-[38px] lg:text-[44px] lg:leading-[50px] tracking-[-0.5px] lg:tracking-[-0.75px] font-bold text-white text-balance">
+                {c.heroTitle}
+              </h1>
+              <p className="text-[16px] leading-6 font-normal text-[#D8F3E3] text-pretty max-w-sm">
+                {c.heroSubtitle}
+              </p>
+              <div className="w-12 h-1 rounded-full bg-[#FEF3C7] mt-1" />
+            </div>
 
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-[12px] text-on-surface-variant">Full Name</span>
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Ramesh Yadav"
-                    className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-                  />
-                </label>
-
-                {role === 'trader' && (
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-[12px] text-on-surface-variant">
-                      FPO / Business Name
-                    </span>
-                    <input
-                      type="text"
-                      value={organizationName}
-                      onChange={(e) => setOrganizationName(e.target.value)}
-                      placeholder="e.g. Kanpur Kisan FPO"
-                      className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-                    />
-                  </label>
-                )}
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-[12px] text-on-surface-variant">Phone</span>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 98xxx"
-                      className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-label text-[12px] text-on-surface-variant">District</span>
-                    <input
-                      type="text"
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-                    />
-                  </label>
-                </div>
-              </>
-            )}
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Email Address</span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@krishimulya.in"
-                className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Password</span>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="min-h-[46px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="mt-1 w-full min-h-[50px] rounded-full bg-primary text-on-primary font-label text-label-lg shadow-pill hover:bg-primary-container disabled:opacity-60 transition"
-            >
-              {submitting
-                ? 'Please wait…'
-                : tab === 'login'
-                ? 'Sign In to KrishiMulya'
-                : 'Create Account'}
-            </button>
-          </form>
-
-          {/* Local Demo Credentials Helper */}
-          {mode === 'demo' && demoAccounts.length > 0 && (
-            <div className="rounded-[18px] p-3.5 bg-sprout/65 border border-leaf/15 flex flex-col gap-2">
-              <div className="flex items-center gap-1.5">
-                <Icon name="info" className="text-[16px] text-warning" />
-                <span className="font-label text-[12px] text-primary">
-                  Local Demo Mode (tap to autofill)
+            <div className="border-t border-white/20 pt-4 grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-0.5">
+                <span className="login-font-display text-[24px] leading-[30px] tracking-[-0.25px] font-semibold text-white tabular-nums">
+                  2,400+
+                </span>
+                <span className="text-[12px] leading-[14px] tracking-[0.3px] font-medium text-[#D8F3E3]">
+                  {c.statMandis}
                 </span>
               </div>
-              <div className="flex flex-col gap-1.5">
-                {demoAccounts.map((a) => (
-                  <button
-                    key={a.role}
-                    type="button"
-                    onClick={() => prefillDemo(a)}
-                    className="text-left px-3 py-2 rounded-[12px] bg-white/90 border border-primary/[0.08] hover:border-leaf flex items-center justify-between gap-2 transition"
-                  >
-                    <span className="font-label text-[12.5px] text-primary">{a.label}</span>
-                    <span className="font-mono text-[11px] font-semibold text-leaf">Autofill</span>
-                  </button>
-                ))}
+              <div className="flex flex-col gap-0.5">
+                <span className="login-font-display text-[24px] leading-[30px] tracking-[-0.25px] font-semibold text-white tabular-nums">
+                  0%
+                </span>
+                <span className="text-[12px] leading-[14px] tracking-[0.3px] font-medium text-[#D8F3E3]">
+                  {c.statMarkup}
+                </span>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        </section>
 
-        {/* Soft bottom decorative wave */}
-        <div className="pointer-events-none -mt-6 h-[60px] w-full overflow-hidden opacity-75 lg:hidden">
-          <BottomWaves className="w-full h-[68px]" />
-        </div>
-      </div>
+        {/* Right Phone OTP Authentication Panel */}
+        <section className="lg:col-span-7 lg:h-full lg:overflow-y-auto px-6 py-7 sm:px-10 sm:py-8 lg:px-14 lg:py-6 flex flex-col justify-center bg-white">
+          <div className="w-full max-w-[480px] mx-auto flex flex-col gap-5">
+            {/* Simple Pill Indicator */}
+            <div className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-[#D5E7DA]/65 text-[#14532D] text-[12px] font-medium">
+              <Icon name="phone_android" className="text-[15px]" />
+              <span>{c.noEmailNote}</span>
+            </div>
+
+            {/* Heading */}
+            <div className="flex flex-col gap-1.5">
+              <h2 className="login-font-display text-[26px] leading-[32px] tracking-[-0.25px] font-semibold text-[#1A1C1A]">
+                {step === 'phone' ? c.phoneHeading : c.otpHeading}
+              </h2>
+              {step === 'phone' ? (
+                <p className="text-[14.5px] leading-5 text-[#414943] text-pretty">
+                  {c.phoneSub}
+                </p>
+              ) : (
+                <p className="text-[14.5px] leading-5 text-[#414943] flex items-center gap-2 flex-wrap">
+                  <span>
+                    {c.otpSubPrefix}{' '}
+                    <strong className="font-semibold text-[#1A1C1A] tabular-nums">
+                      {displayPhone}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep('phone');
+                      setError('');
+                    }}
+                    className="text-[#002717] font-semibold underline hover:opacity-80"
+                  >
+                    {c.changeNumber}
+                  </button>
+                </p>
+              )}
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="p-3 rounded-[12px] bg-[#FFDAD6] text-[#93000A] text-[14px] leading-5"
+              >
+                {error}
+              </div>
+            )}
+
+            {step === 'phone' ? (
+              <form onSubmit={handleSendOtp} className="flex flex-col gap-4">
+                <label className="flex flex-col gap-1.5 w-full">
+                  <span className="text-[13px] leading-4 font-semibold text-[#1A1C1A]">
+                    {c.phoneLabel}
+                  </span>
+                  <div className="flex items-stretch rounded-[14px] bg-[#F3F4F0] border border-[#C1C8C2] focus-within:bg-white focus-within:border-[#002717] focus-within:ring-2 focus-within:ring-[#002717]/20 transition-all overflow-hidden">
+                    <span className="inline-flex items-center gap-1.5 px-4 border-r border-[#C1C8C2] text-[16px] font-semibold text-[#002717] bg-[#EEEEEB]/70 select-none shrink-0">
+                      <span>🇮🇳</span>
+                      <span>+91</span>
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      maxLength={10}
+                      required
+                      value={phoneDigits}
+                      onChange={handlePhoneChange}
+                      placeholder="98390 44556"
+                      className="flex-1 min-w-0 px-4 py-3.5 bg-transparent border-0 text-[20px] font-medium tracking-[0.08em] text-[#1A1C1A] placeholder:text-[#414943]/45 tabular-nums focus:ring-0 focus:outline-none"
+                    />
+                  </div>
+                  <span className="text-[12px] text-[#414943]">{c.phoneHint}</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[14px] bg-[#002717] text-white text-[15px] leading-5 font-semibold hover:bg-[#143D2B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002717] focus-visible:ring-offset-2 active:scale-[0.99] disabled:opacity-60 transition-all"
+                >
+                  <span>{submitting ? c.sending : c.sendOtp}</span>
+                  {!submitting && <Icon name="arrow_forward" className="text-[19px]" />}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4">
+                <div className="grid grid-cols-6 gap-2 sm:gap-3">
+                  {otpDigits.map((digit, idx) => (
+                    <input
+                      key={idx}
+                      ref={(el) => {
+                        otpRefs.current[idx] = el;
+                      }}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={digit}
+                      onChange={(e) => handleOtpChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                      aria-label={`OTP digit ${idx + 1}`}
+                      className="w-full aspect-square max-h-[60px] text-center rounded-[14px] bg-[#F3F4F0] border border-[#C1C8C2] text-[22px] font-semibold text-[#002717] tabular-nums focus:bg-white focus:border-[#002717] focus:ring-2 focus:ring-[#002717]/20 focus:outline-none transition-all"
+                    />
+                  ))}
+                </div>
+
+                {demoOtp && (
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[12px] bg-[#FEF3C7] border border-[#946308]/20 text-[#78350F] text-[13px]">
+                    <span className="truncate">
+                      {c.demoOtpPrefix}{' '}
+                      <strong className="font-mono font-semibold tracking-wider">{demoOtp}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={fillDemoOtp}
+                      className="px-3 py-1 rounded-[8px] bg-white text-[#78350F] border border-[#946308]/25 text-[12px] font-semibold shrink-0 hover:bg-[#FFFBEB]"
+                    >
+                      {c.tapFillOtp}
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[14px] bg-[#002717] text-white text-[15px] leading-5 font-semibold hover:bg-[#143D2B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002717] focus-visible:ring-offset-2 active:scale-[0.99] disabled:opacity-60 transition-all"
+                >
+                  <span>{submitting ? c.verifying : c.verifyBtn}</span>
+                  {!submitting && <Icon name="arrow_forward" className="text-[19px]" />}
+                </button>
+
+                <div className="flex items-center justify-center">
+                  {resendTimer > 0 ? (
+                    <span className="text-[13px] text-[#414943] tabular-nums">
+                      {c.resendIn} {resendTimer}s
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      className="text-[13px] font-semibold text-[#002717] hover:underline"
+                    >
+                      {c.resendOtp}
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+
+            {/* Quick Test Accounts Autofill Section (hidden in production) */}
+            {demoAccounts.length > 0 && (
+              <div className="flex flex-col gap-2 pt-3 border-t border-[#C1C8C2]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-[#414943]">
+                    <Icon name="info" className="text-[16px]" />
+                    <span className="text-[12px] leading-4 tracking-[0.2px] font-semibold">
+                      {c.demoHeading}
+                    </span>
+                  </div>
+                  {filledRole && (
+                    <span className="font-mono text-[12px] leading-4 font-medium text-[#166534]">
+                      {c.demoFilledStatus}
+                    </span>
+                  )}
+                </div>
+
+                <div className="rounded-[16px] bg-[#F3F4F0] border border-[#C1C8C2] p-1.5 flex flex-col gap-1.5">
+                  {demoAccounts.map((a) => {
+                    const meta = DEMO_META[a.role] || DEMO_META.farmer;
+                    const isFilled = filledRole === a.role;
+                    return (
+                      <article
+                        key={a.role}
+                        className="px-3.5 py-2 rounded-[12px] bg-white border border-[#C1C8C2] flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-[8px] bg-[#D5E7DA] text-[#1E2D24] flex items-center justify-center shrink-0">
+                            <Icon name={meta.icon} className="text-[18px]" />
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <h3 className="text-[14px] leading-5 font-semibold text-[#1A1C1A] truncate">
+                              {a.label}
+                            </h3>
+                            <p className="text-[12px] leading-[14px] tracking-[0.2px] font-medium text-[#414943] truncate tabular-nums">
+                              {isHi ? meta.subtitleHi : meta.subtitleEn}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => prefillDemo(a)}
+                          className={`px-4 py-1.5 rounded-[8px] text-[12px] leading-4 font-semibold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002717] ${
+                            isFilled
+                              ? 'bg-[#DCFCE7] text-[#14532D]'
+                              : 'bg-[#D5E7DA] text-[#1E2D24] hover:bg-[#DDE4DD]'
+                          }`}
+                        >
+                          {isFilled ? c.filled : c.autofill}
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

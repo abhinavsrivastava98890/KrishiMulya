@@ -84,10 +84,10 @@ export function ProfilePage() {
             <span className="inline-flex items-center gap-1.5 font-headline text-[14px] font-medium text-primary">
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
-                  mode === 'supabase' ? 'bg-leaf' : 'bg-warning'
+                  mode === 'postgres' || mode === 'supabase' ? 'bg-leaf' : 'bg-warning'
                 }`}
               />
-              {mode === 'supabase' ? 'Supabase Live' : 'Demo Fallback'}
+              {mode === 'postgres' || mode === 'supabase' ? 'PostgreSQL Live' : 'Demo Fallback'}
             </span>
           </div>
         </section>

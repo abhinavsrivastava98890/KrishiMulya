@@ -138,6 +138,14 @@
 .bg-oat-safe { background-color: #ECEED5; }
 .bg-sprout-safe { background-color: #E7F0DF; }
 
+/* Scoped typography helpers for the Stitch Login portal */
+.login-font-display {
+  font-family: 'Wix Madefor Display', 'Noto Sans Devanagari', sans-serif;
+}
+.login-font-body {
+  font-family: 'Instrument Sans', 'Noto Sans Devanagari', sans-serif;
+}
+
 /* Hide horizontal scrollbar on chip strips while preserving scrollability */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

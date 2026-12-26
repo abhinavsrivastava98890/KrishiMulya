@@ -68,6 +68,28 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const sendOtp = async ({ phone }) => {
+    const data = await apiRequest('/api/auth/otp/send', {
+      method: 'POST',
+      body: { phone },
+      token: '',
+    });
+    if (data.mode) setMode(data.mode);
+    return data;
+  };
+
+  const verifyOtp = async ({ phone, otp }) => {
+    const data = await apiRequest('/api/auth/otp/verify', {
+      method: 'POST',
+      body: { phone, otp },
+      token: '',
+    });
+    setStoredToken(data.token);
+    setUser(data.user);
+    if (data.mode) setMode(data.mode);
+    return data.user;
+  };
+
   const logout = () => {
     setStoredToken(null);
     setUser(null);
@@ -88,6 +110,8 @@ export function AuthProvider({ children }) {
         loading,
         login,
         signup,
+        sendOtp,
+        verifyOtp,
         logout,
         refreshProfile,
         updateProfile,
