@@ -17,6 +17,7 @@ export function MobileShell({
   heroContent = null,
 }) {
   const { user } = useAuth();
+  const farmerHeaderNavigation = dashboardHeader || user?.role === 'farmer';
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -64,6 +65,7 @@ export function MobileShell({
                 unreadCount={unreadCount}
                 floating
                 dashboard={dashboardHeader}
+                dashboardNavigation={farmerHeaderNavigation}
                 onOpenNotifications={() => {
                   loadNotifications();
                   setSheetOpen(true);
@@ -76,6 +78,7 @@ export function MobileShell({
             subtitle={subtitle}
             unreadCount={unreadCount}
             dashboard={dashboardHeader}
+            dashboardNavigation={farmerHeaderNavigation}
             onOpenNotifications={() => {
               loadNotifications();
               setSheetOpen(true);
@@ -84,7 +87,7 @@ export function MobileShell({
         )}
 
         <div className={`relative z-10 flex flex-1 ${dashboardHeader ? 'lg:px-4 xl:px-4' : 'lg:px-6 xl:px-8'} ${hideNav ? 'pb-8' : 'pb-28 lg:pb-10'}`}>
-          {!hideNav && !hideSideNav && <SideNav />}
+          {!hideNav && !hideSideNav && !farmerHeaderNavigation && <SideNav />}
           <main
             className={`mx-auto w-full min-w-0 flex-1 ${
               wide ? 'max-w-none' : 'max-w-[1200px]'
