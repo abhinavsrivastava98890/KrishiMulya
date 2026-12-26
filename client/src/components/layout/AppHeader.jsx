@@ -8,6 +8,7 @@ export function AppHeader({
   subtitle = null,
   floating = false,
   dashboard = false,
+  dashboardNavigation = dashboard,
 }) {
   const { lang, toggleLanguage, t } = useLanguage();
 
@@ -52,7 +53,7 @@ export function AppHeader({
           )}
         </Link>
 
-        {dashboard && (
+        {dashboardNavigation && (
           <nav aria-label="Dashboard navigation" className="hidden flex-1 items-center justify-center gap-6 lg:flex">
             <Link to="/farmer" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
               <Icon name="home" filled className="text-[19px]" />
