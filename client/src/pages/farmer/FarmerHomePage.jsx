@@ -2,40 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { MobileShell } from '../../components/layout/MobileShell';
-import { BrushUnderline, WheatBadgeIcon } from '../../components/ui/BrandMark';
+import { BrandMark } from '../../components/ui/BrandMark';
 import { HeroFieldArtwork } from '../../components/ui/HeroFieldArtwork';
 import { Icon } from '../../components/ui/Icon';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { formatFreshnessTimestamp, formatINR } from '../../utils/format';
-
-function getStateCode(stateOrDistrict = '') {
-  const s = stateOrDistrict.toLowerCase();
-  if (s.includes('uttar pradesh') || s.includes(', up') || s.endsWith(' up')) return 'UP';
-  if (s.includes('madhya pradesh') || s.includes(', mp')) return 'MP';
-  if (s.includes('punjab')) return 'PB';
-  if (s.includes('haryana')) return 'HR';
-  if (s.includes('rajasthan')) return 'RJ';
-  if (s.includes('maharashtra')) return 'MH';
-  if (s.includes('bihar')) return 'BR';
-  if (s.includes('gujarat')) return 'GJ';
-  return 'UP';
-}
+import { formatINR } from '../../utils/format';
 
 function PriceDelta({ delta, suffix = null, compact = false }) {
-  const n = Math.round(Number(delta) || 0);
-  const isUp = n > 0;
-  const isDown = n < 0;
+  const amount = Math.round(Number(delta) || 0);
+  const isUp = amount > 0;
+  const isDown = amount < 0;
   const color = isUp ? '#4A8C3C' : isDown ? '#B42318' : '#536559';
   const symbol = isUp ? '▲' : isDown ? '▼' : '•';
-  const formatted = n === 0 ? '0' : `${n > 0 ? '+' : '-'}${Math.abs(n).toLocaleString('en-IN')}`;
+  const formatted = amount === 0 ? '0' : `${amount > 0 ? '+' : '-'}${Math.abs(amount).toLocaleString('en-IN')}`;
 
   if (compact) {
     return (
-      <span
-        className="inline-flex items-center gap-1 font-medium text-[12.5px] tabular-nums"
-        style={{ color }}
-      >
+      <span className="inline-flex items-center gap-1 text-[12px] font-medium tabular-nums" style={{ color }}>
         <span className="text-[9px] leading-none">{symbol}</span>
         <span>{formatted}</span>
       </span>
@@ -43,18 +28,31 @@ function PriceDelta({ delta, suffix = null, compact = false }) {
   }
 
   return (
-    <div className="flex flex-col items-center justify-center shrink-0 min-w-[82px]">
-      <span
-        className="inline-flex items-center gap-1 font-semibold text-[16.5px] leading-tight tabular-nums"
-        style={{ color }}
-      >
-        <span className="text-[10.5px] leading-none">{symbol}</span>
-        <span>{formatted}</span>
-      </span>
-      {suffix && (
-        <span className="text-[11.5px] font-normal text-[#536559] mt-0.5 whitespace-nowrap">
-          {suffix}
-        </span>
+    <span className="inline-flex items-center gap-1 font-semibold leading-tight tabular-nums" style={{ color }}>
+      <span className="text-[10px] leading-none">{symbol}</span>
+      <span>{formatted}</span>
+      {suffix && <span className="ml-0.5 text-[11px] font-normal text-[#536559]">{suffix}</span>}
+    </span>
+  );
+}
+
+function SectionHeading({ icon, title, to, action }) {
+  return (
+    <div className="mb-2.5 flex items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <Icon name={icon} className="shrink-0 text-[20px] text-[#315C3D]" />
+        <h2 className="truncate font-headline text-[16px] font-semibold tracking-[-0.015em] text-[#183928]">
+          {title}
+        </h2>
+      </div>
+      {to && (
+        <Link
+          to={to}
+          className="inline-flex shrink-0 items-center gap-1 font-label text-[12px] font-semibold text-[#397A36] hover:underline"
+        >
+          {action}
+          <Icon name="arrow_forward" className="text-[15px]" />
+        </Link>
       )}
     </div>
   );
@@ -64,17 +62,26 @@ export function FarmerHomePage() {
   const { user } = useAuth();
   const { lang, t } = useLanguage();
   const [crops, setCrops] = useState([]);
+  const [cropsLoading, setCropsLoading] = useState(true);
+  const [cropsError, setCropsError] = useState('');
   const [selectedCrop, setSelectedCrop] = useState('wheat');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [watchlistData, setWatchlistData] = useState({});
+  const [watchlistLoading, setWatchlistLoading] = useState(true);
+  const [watchlistError, setWatchlistError] = useState('');
+  const [reports, setReports] = useState([]);
+  const [reportsLoading, setReportsLoading] = useState(true);
+  const [reportsError, setReportsError] = useState('');
   const pickerRef = useRef(null);
 
   useEffect(() => {
     apiRequest('/api/crops')
       .then((res) => setCrops(res.crops || []))
-      .catch(() => {});
+      .catch((err) => setCropsError(err.message))
+      .finally(() => setCropsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -100,9 +107,56 @@ export function FarmerHomePage() {
   }, [selectedCrop]);
 
   useEffect(() => {
-    if (!pickerOpen) return;
-    const handleOutside = (e) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target)) {
+    const watchlistCrops = crops.slice(0, 3);
+    if (!watchlistCrops.length) return undefined;
+
+    let active = true;
+    setWatchlistLoading(true);
+    setWatchlistError('');
+    Promise.all(
+      watchlistCrops.map(async (crop) => {
+        const params = new URLSearchParams({ crop: crop.slug, qty: '20', grade: 'A' });
+        const result = await apiRequest(`/api/prices/compare?${params.toString()}`);
+        return [crop.slug, result.bestMandi || null];
+      })
+    )
+      .then((entries) => {
+        if (active) setWatchlistData(Object.fromEntries(entries));
+      })
+      .catch((err) => {
+        if (active) setWatchlistError(err.message);
+      })
+      .finally(() => {
+        if (active) setWatchlistLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [crops]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest('/api/reports/mine')
+      .then((res) => {
+        if (active) setReports(res.reports || []);
+      })
+      .catch((err) => {
+        if (active) setReportsError(err.message);
+      })
+      .finally(() => {
+        if (active) setReportsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pickerOpen) return undefined;
+    const handleOutside = (event) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target)) {
         setPickerOpen(false);
       }
     };
@@ -115,259 +169,531 @@ export function FarmerHomePage() {
   }, [pickerOpen]);
 
   const best = data?.bestMandi || null;
-  const nearby = (data?.mandis || []).slice(1, 3);
-  const currentCrop = data?.crop || crops.find((c) => c.slug === selectedCrop);
+  const watchlistCrops = crops.slice(0, 3);
+  const currentCrop = data?.crop || crops.find((crop) => crop.slug === selectedCrop);
   const cropName = currentCrop
     ? lang === 'hi'
       ? currentCrop.name_hi
       : currentCrop.name_en
     : 'Wheat';
-  const regionCode = getStateCode(best?.state || user?.district || 'UP');
   const featuredDelta = best ? best.displayPrice - best.officialPrice : 0;
+  const nearbyMandis = [...(data?.mandis || [])]
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 3);
+  const nearestMandi = nearbyMandis[0] || null;
+  const visibleReports = reports.slice(0, 4);
+  const actionCards = [
+    {
+      to: `/farmer/compare?crop=${selectedCrop}&qty=20`,
+      icon: 'balance',
+      title: t.compareMandis,
+    },
+    {
+      to: `/farmer/calculator?crop=${selectedCrop}&mandi=${best?.slug || 'kanpur'}&qty=20`,
+      icon: 'calculate',
+      title: t.calculateProfit,
+    },
+    {
+      to: `/farmer/report?crop=${selectedCrop}`,
+      icon: 'post_add',
+      title: t.reportPrice,
+    },
+    {
+      to: `/farmer/compare?crop=${selectedCrop}&qty=20&sort=distance&maxKm=100`,
+      icon: 'location_on',
+      title: t.nearbyMandis,
+    },
+  ];
 
   const heroContent = (
-    <section className="relative h-[348px] w-full overflow-hidden bg-[#E5F1F5] sm:h-[390px] lg:h-[420px]">
+    <section className="relative h-[326px] w-full overflow-hidden bg-[#E5F1F5] sm:h-[340px] lg:h-[364px]">
       <div className="absolute inset-0">
-        <HeroFieldArtwork />
+        <img
+          src="/assets/hero-golden-sunrise.png"
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full select-none object-cover object-[center_38%] pointer-events-none"
+        />
       </div>
-      <div className="absolute inset-0 hero-sky-scrim pointer-events-none" />
+      <div className="hero-sky-scrim pointer-events-none absolute inset-0 lg:hidden" />
 
-      <div className="relative z-10 max-w-[1504px] px-5 pt-[92px] sm:px-8 sm:pt-[112px] lg:mx-auto lg:px-12 lg:pt-[132px]">
-        <h1 className="max-w-[620px] font-headline text-[clamp(1.75rem,4vw,3rem)] leading-[1.08] font-semibold tracking-[-0.025em] text-[#183928]">
-          {t.greetingTitle}
-        </h1>
-        <p className="mt-2 max-w-[360px] font-body text-[15.5px] leading-[1.4] font-normal text-[#2D4A3A] sm:text-[17px]">
-          {t.greetingSub}
-        </p>
-        <BrushUnderline className="mt-1.5 h-[11px] w-[116px]" />
+      <div className="relative z-10 mx-auto flex h-full max-w-[1504px] items-center justify-between gap-6 px-5 pt-[72px] sm:px-8 lg:px-12 lg:pt-[42px]">
+        <div className="max-w-[620px]">
+          <div className="relative mb-3 inline-block" ref={pickerRef}>
+            <button
+              type="button"
+              onClick={() => setPickerOpen((open) => !open)}
+              aria-expanded={pickerOpen}
+              aria-haspopup="listbox"
+              className="inline-flex items-center gap-2 rounded-full border border-white/75 bg-white/75 px-3 py-1.5 font-label text-[12px] font-semibold text-[#183928] shadow-sm backdrop-blur-md transition hover:bg-white"
+            >
+              <BrandMark className="h-[18px] w-[18px]" />
+              <span>{t.dashboardLabel}</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#58A84A]" />
+              <span className="hidden text-[#536559] sm:inline">{cropName}</span>
+              <Icon name="expand_more" className={`text-[17px] transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {pickerOpen && (
+              <div
+                role="listbox"
+                aria-label={t.selectCrop}
+                className="absolute left-0 z-40 mt-2 flex max-h-64 w-56 flex-col gap-0.5 overflow-y-auto rounded-[18px] border border-[#183928]/10 bg-white/95 p-1.5 shadow-[0_14px_36px_-10px_rgba(24,57,40,0.22)] backdrop-blur-xl"
+              >
+                {crops.map((crop) => {
+                  const activeCrop = crop.slug === selectedCrop;
+                  const name = lang === 'hi' ? crop.name_hi : crop.name_en;
+                  return (
+                    <button
+                      key={crop.slug}
+                      type="button"
+                      role="option"
+                      aria-selected={activeCrop}
+                      onClick={() => {
+                        setSelectedCrop(crop.slug);
+                        setPickerOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2.5 rounded-[13px] px-2.5 py-2 text-left transition-colors ${
+                        activeCrop
+                          ? 'bg-[#E7F0DF] font-medium text-[#183928]'
+                          : 'text-[#183928] hover:bg-[#F1F4EA]'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <img src={crop.icon_url} alt="" className="h-7 w-7 shrink-0 rounded-full bg-[#ECEED5] object-cover" />
+                        <span className="truncate text-[14px]">{name}</span>
+                      </span>
+                      {activeCrop && <Icon name="check" className="shrink-0 text-[18px] text-[#4A8C3C]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <h1 className="font-headline text-[clamp(1.8rem,4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.035em] text-[#10271A] drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)] sm:text-[#183928] sm:drop-shadow-none">
+            {t.dashboardWelcome}
+          </h1>
+          <p className="mt-2 font-body text-[15px] font-semibold text-[#10271A] drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)] sm:text-[17px] sm:font-medium sm:text-[#2D4A3A] sm:drop-shadow-none">
+            {t.dashboardSubheading}
+          </p>
+        </div>
+
       </div>
 
-      {/* Double-layered organic wave transition matching reference */}
       <svg
         viewBox="0 0 430 68"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 right-0 w-full h-[66px] pointer-events-none"
+        className="pointer-events-none absolute bottom-0 left-0 right-0 h-[48px] w-full lg:h-[42px]"
         aria-hidden="true"
       >
-        <path
-          d="M0 16C62 10 112 24 166 42C228 62 308 50 378 16C400 6 416 2 430 2V68H0V16Z"
-          fill="#CEDBC4"
-          fillOpacity="0.62"
-        />
-        <path
-          d="M0 14C64 8 118 28 176 46C240 66 322 54 394 22C408 16 420 12 430 10V68H0V14Z"
-          fill="#F6F7F1"
-        />
+        <path d="M0 16C62 10 112 24 166 42C228 62 308 50 378 16C400 6 416 2 430 2V68H0V16Z" fill="#CEDBC4" fillOpacity="0.62" />
+        <path d="M0 14C64 8 118 28 176 46C240 66 322 54 394 22C408 16 420 12 430 10V68H0V14Z" fill="#F6F7F1" />
       </svg>
     </section>
   );
 
   return (
-    <MobileShell heroMode heroContent={heroContent}>
-      <div className="grid grid-cols-1 gap-4 pb-2 lg:grid-cols-2 lg:gap-5 xl:gap-6">
-        {/* Overlapping Crop & Region Selector Pill */}
-        <div className="relative z-20 -mt-[54px] self-start lg:col-span-2 lg:-mt-[62px]" ref={pickerRef}>
-          <button
-            type="button"
-            onClick={() => setPickerOpen((o) => !o)}
-            aria-expanded={pickerOpen}
-            aria-haspopup="listbox"
-            className="inline-flex items-center gap-3 pl-2 pr-4 py-1.5 rounded-full bg-white border border-[#183928]/[0.05] hover:bg-[#FCFDF9] active:scale-[0.985] transition-all"
-            style={{
-              boxShadow:
-                '0 10px 24px -10px rgba(24, 57, 40, 0.18), 0 2px 4px rgba(24, 57, 40, 0.04)',
-            }}
-          >
-            <span className="bg-oat-safe w-10 h-10 rounded-full flex items-center justify-center overflow-hidden shrink-0">
-              {selectedCrop === 'wheat' || !currentCrop?.icon_url ? (
-                <WheatBadgeIcon className="w-[22px] h-[22px]" />
-              ) : (
-                <img
-                  src={currentCrop.icon_url}
-                  alt={cropName}
-                  className="w-full h-full object-cover"
-                />
-              )}
-            </span>
-            <span className="font-headline text-[15px] font-medium text-[#183928] tracking-[-0.005em] whitespace-nowrap flex items-center gap-1.5">
-              <span>{cropName}</span>
-              <span className="text-[8px] text-[#183928]/80 leading-none">▾</span>
-              <span>{regionCode}</span>
-            </span>
-            <Icon
-              name="expand_more"
-              className={`text-[21px] text-[#183928] transition-transform ${
-                pickerOpen ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {pickerOpen && (
-            <div
-              role="listbox"
-              aria-label={t.selectCrop}
-              className="absolute left-0 mt-2 w-56 bg-white/95 backdrop-blur-xl rounded-[20px] border border-[#183928]/10 p-1.5 flex flex-col gap-0.5 z-40"
-              style={{
-                boxShadow: '0 14px 36px -10px rgba(24, 57, 40, 0.22)',
-              }}
-            >
-              {crops.map((crop) => {
-                const isActive = crop.slug === selectedCrop;
-                return (
-                  <button
-                    key={crop.slug}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    onClick={() => {
-                      setSelectedCrop(crop.slug);
-                      setPickerOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-[14px] text-left transition-colors ${
-                      isActive ? 'bg-sprout-safe text-[#183928] font-medium' : 'hover:bg-[#F1F4EA] text-[#183928] font-normal'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={crop.icon_url}
-                        alt={crop.name_en}
-                        className="w-7 h-7 rounded-full object-cover bg-oat-safe shrink-0"
-                      />
-                      <span className="text-[14px] truncate">
-                        {lang === 'hi' ? crop.name_hi : crop.name_en}
-                      </span>
-                    </div>
-                    {isActive && <Icon name="check" className="text-[18px] text-leaf-safe shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Mandi Location & Freshness Meta Row */}
-        <div className="mt-1 flex items-center gap-3 px-1 lg:col-span-2 lg:mt-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Icon name="location_on" filled className="text-[19px] text-[#183928] shrink-0" />
-            <span className="font-headline text-[14.5px] font-medium text-[#183928] truncate">
-              {best?.name || (loading ? 'Loading mandi…' : 'Nearby Mandi')}
-            </span>
-          </div>
-          <span className="h-4 w-px bg-[#D4DCD0] shrink-0" />
-          <div className="flex items-center gap-1.5 text-[#536559] shrink-0">
-            <Icon name="schedule" className="text-[16px]" />
-            <span className="font-body text-[12.5px] font-normal tabular-nums whitespace-nowrap">
-              {formatFreshnessTimestamp(best?.latestUpdatedAt, t.todayLabel)}
-            </span>
-          </div>
-        </div>
-
+    <MobileShell
+      heroMode
+      heroContent={heroContent}
+      wide
+      hideSideNav
+      dashboardHeader
+    >
+      <div className="mx-auto grid w-full max-w-[1504px] gap-4 pb-3 lg:gap-5">
         {error && (
-          <div className="rounded-[14px] bg-[#FEE8E6] p-3 font-body text-body-md text-[#841C13] lg:col-span-2">
+          <div className="rounded-[14px] bg-[#FEE8E6] p-3 font-body text-[14px] text-[#841C13]" role="alert">
             {error}
           </div>
         )}
 
-        {/* Featured Luminous Glass Price Card (clean 1-row focus matching reference) */}
-        {loading && !best ? (
-          <div className="glass-price-card rounded-[26px] h-[104px] animate-pulse" />
-        ) : best ? (
-          <Link
-            to={`/farmer/calculator?crop=${selectedCrop}&mandi=${best.slug}&qty=20`}
-            className="glass-price-card flex items-center justify-between gap-3 rounded-[26px] px-5 py-6 transition-all hover:shadow-card-hover active:scale-[0.995] lg:min-h-[150px] lg:px-7"
-          >
-            <div className="flex items-baseline gap-1 min-w-0">
-              <span className="font-display text-[39px] leading-none font-semibold tracking-[-0.025em] text-[#183928] tabular-nums">
-                {formatINR(best.displayPrice)}
-              </span>
-              <span className="font-body text-[14px] font-normal text-[#536559] whitespace-nowrap">
-                {t.perQuintalShort}
-              </span>
-            </div>
-
-            <span className="h-11 w-px bg-[#183928]/10 shrink-0" />
-
-            <PriceDelta delta={featuredDelta} suffix={t.vsOfficial} />
-          </Link>
-        ) : (
-          <div className="soft-surface-card rounded-[22px] p-5 text-center text-[#536559] text-body-md">
-            No mandi rates available yet for this crop.
-          </div>
-        )}
-
-        {/* Two Side-by-Side Quick Action Cards */}
-        <section className="grid grid-cols-2 gap-3 mt-0.5">
-          <Link
-            to={`/farmer/compare?crop=${selectedCrop}&qty=20`}
-            className="soft-surface-card rounded-[20px] px-4 py-4 flex items-center justify-between gap-2 hover:shadow-card-hover active:scale-[0.99] transition-all"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Icon name="balance" className="text-[27px] text-[#183928] shrink-0" />
-              <span className="font-headline text-[14px] leading-[1.24] font-medium text-[#183928]">
-                {t.compareMandis}
-              </span>
-            </div>
-            <Icon name="chevron_right" className="text-[19px] text-[#183928]/60 shrink-0" />
-          </Link>
-
-          <Link
-            to={`/farmer/calculator?crop=${selectedCrop}&mandi=${best?.slug || 'kanpur'}&qty=20`}
-            className="soft-surface-card rounded-[20px] px-4 py-4 flex items-center justify-between gap-2 hover:shadow-card-hover active:scale-[0.99] transition-all"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Icon name="calculate" className="text-[27px] text-[#183928] shrink-0" />
-              <span className="font-headline text-[14px] leading-[1.24] font-medium text-[#183928]">
-                {t.calculateProfit}
-              </span>
-            </div>
-            <Icon name="chevron_right" className="text-[19px] text-[#183928]/60 shrink-0" />
-          </Link>
-        </section>
-
-        {/* Nearby Mandi Prices (sleek single-row cards like reference) */}
-        <section className="mt-2 flex flex-col gap-2.5 lg:col-span-2 lg:mt-1">
-          <div className="flex items-center justify-between px-0.5">
-            <div className="flex items-center gap-2">
-              <Icon name="bar_chart" className="text-[19px] text-[#183928]" />
-              <h2 className="font-headline text-[15px] font-medium text-[#183928] tracking-[-0.005em]">
-                {t.nearbyPulse}
-              </h2>
-            </div>
-            <Link
-              to={`/farmer/compare?crop=${selectedCrop}&qty=20`}
-              className="inline-flex items-center gap-1 font-label text-[13px] font-medium text-leaf-safe hover:underline"
-            >
-              <span>{t.viewAll}</span>
-              <Icon name="arrow_forward" className="text-[15px]" />
-            </Link>
-          </div>
-
-          <div className="flex flex-col gap-2.5">
-            {nearby.map((m) => {
-              const mDelta = m.displayPrice - m.officialPrice;
-              return (
+        <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+          <section id="market-rates" className="dashboard-card min-w-0 p-4">
+            <SectionHeading
+              icon="location_on"
+              title={t.nearestMandi}
+              to={`/farmer/compare?crop=${selectedCrop}&qty=20&sort=distance&maxKm=100`}
+              action={t.viewAll}
+            />
+            <div aria-busy={loading} className="min-h-[112px]">
+              {loading && !nearestMandi ? (
+                <div className="flex min-h-[112px] items-center gap-3" aria-hidden="true">
+                  <div className="h-12 w-12 shrink-0 animate-pulse rounded-[12px] bg-[#E9EDD9] sm:h-16 sm:w-16" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-28 animate-pulse rounded bg-[#E9EDD9]" />
+                    <div className="h-2.5 w-16 animate-pulse rounded bg-[#F0F1E8]" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-3 w-20 animate-pulse rounded bg-[#E9EDD9]" />
+                    <div className="ml-auto h-2.5 w-12 animate-pulse rounded bg-[#F0F1E8]" />
+                  </div>
+                </div>
+              ) : nearestMandi ? (
                 <Link
-                  key={m.mandiId}
-                  to={`/farmer/calculator?crop=${selectedCrop}&mandi=${m.slug}&qty=20`}
-                  className="soft-surface-card rounded-[18px] px-4 py-3.5 flex items-center justify-between gap-3 hover:shadow-card-hover active:scale-[0.995] transition-all"
+                  to={`/farmer/calculator?crop=${selectedCrop}&mandi=${nearestMandi.slug}&qty=20`}
+                  className="group flex min-h-[112px] min-w-0 items-center gap-2 rounded-[12px] px-1 py-2 transition-colors hover:bg-[#F8F9F3] sm:gap-3"
                 >
-                  <span className="font-headline text-[14.5px] font-medium text-[#183928] truncate">
-                    {m.name}
-                  </span>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-headline text-[15.5px] font-semibold text-[#183928] tabular-nums">
-                      {formatINR(m.displayPrice)}
-                    </span>
-                    <PriceDelta delta={mDelta} compact />
+                  <img
+                    src={nearestMandi.crop?.iconUrl}
+                    alt=""
+                    className="h-12 w-12 shrink-0 rounded-[12px] bg-[#E9EDD9] object-cover sm:h-16 sm:w-16"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-headline text-[14px] font-semibold text-[#202C24] sm:text-[15px]">
+                      {nearestMandi.name}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#536559] tabular-nums">
+                      {nearestMandi.distanceKm} km
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-2 text-[10px] leading-tight text-[#48564B]">
+                      <span>
+                        {t.minRate}{' '}
+                        <span className="whitespace-nowrap text-[11px] font-bold text-[#183928] tabular-nums">
+                          {nearestMandi.minPrice != null ? formatINR(nearestMandi.minPrice) : '—'}
+                        </span>
+                      </span>
+                      <span>
+                        {t.maxRate}{' '}
+                        <span className="whitespace-nowrap text-[11px] font-bold text-[#183928] tabular-nums">
+                          {nearestMandi.maxPrice != null ? formatINR(nearestMandi.maxPrice) : '—'}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="min-w-0 shrink-0 text-right">
+                    <p className="whitespace-nowrap font-display text-[15px] font-bold leading-tight text-[#183928] tabular-nums sm:text-[18px]">
+                      {formatINR(nearestMandi.displayPrice)}
+                      <span className="ml-1 text-[10px] font-normal text-[#536559]">/q</span>
+                    </p>
+                    {nearestMandi.officialPrice > 0 && (
+                      <div className="mt-1 flex justify-end">
+                        <PriceDelta
+                          delta={nearestMandi.displayPrice - nearestMandi.officialPrice}
+                          compact
+                        />
+                      </div>
+                    )}
                   </div>
                 </Link>
-              );
-            })}
+              ) : (
+                <p className="flex min-h-[112px] items-center rounded-xl bg-[#F8F9F3] p-4 text-[13px] text-[#536559]">
+                  {t.noRates}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section className="dashboard-card min-w-0 p-4">
+            <SectionHeading
+              icon="grass"
+              title={t.watchlist}
+              to="/farmer/compare"
+              action={t.viewAll}
+            />
+            {watchlistError && (
+              <p className="mb-2 text-[12px] text-[#841C13]" role="alert">
+                {t.rateLoadError}: {watchlistError}
+              </p>
+            )}
+            {watchlistCrops.length ? (
+              <div className="grid grid-cols-3 gap-2">
+                {watchlistCrops.map((crop) => {
+                  const market = watchlistData[crop.slug];
+                  const cropTitle = lang === 'hi' ? crop.name_hi : crop.name_en;
+                  return (
+                    <Link
+                      key={crop.slug}
+                      to={`/farmer/compare?crop=${crop.slug}&qty=20`}
+                      className="flex min-w-0 flex-col items-center rounded-[17px] border border-[#183928]/[0.045] bg-[#F8F9F3] px-1.5 py-1.5 text-center transition hover:bg-[#EFF4E7]"
+                    >
+                      <img
+                        src={crop.icon_url}
+                        alt=""
+                        className="mb-1 h-8 w-8 rounded-full bg-[#E9EDD9] object-cover"
+                      />
+                      <span className="max-w-full truncate text-[11px] font-medium text-[#314839]">
+                        {cropTitle}
+                      </span>
+                      <span className="mt-1 inline-flex max-w-full items-baseline gap-0.5 font-headline text-[14px] font-bold leading-none text-[#183928] tabular-nums">
+                        <span className="truncate">{market ? formatINR(market.displayPrice) : watchlistLoading ? '…' : '—'}</span>
+                        <span className="shrink-0 text-[9px] font-normal text-[#536559]">/q</span>
+                      </span>
+                      {market && <span className="mt-1"><PriceDelta delta={market.displayPrice - market.officialPrice} compact /></span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="rounded-xl bg-[#F8F9F3] p-4 text-[13px] text-[#536559]">
+                {cropsLoading || watchlistLoading ? t.loadingMarket : cropsError || t.noCrops}
+              </p>
+            )}
+          </section>
+
+        </div>
+
+        <div
+          role="group"
+          aria-label={t.quickActions}
+          className="grid w-full min-w-0 grid-cols-4 gap-1 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4"
+        >
+          {actionCards.map((action) => (
+            <Link
+              key={action.title}
+              to={action.to}
+              className="dashboard-action-card group flex h-[66px] min-w-0 flex-col items-center justify-center rounded-[12px] px-1 py-1 text-center transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A8C3C] sm:h-auto sm:min-h-[112px] sm:rounded-[16px] sm:px-3 sm:py-1.5 lg:min-h-[120px]"
+            >
+              <Icon
+                name={action.icon}
+                filled={action.icon === 'location_on'}
+                className="text-[20px] text-[#183928] transition-transform duration-200 group-hover:scale-105 sm:text-[32px] lg:text-[34px]"
+              />
+              <span className="mt-0.5 inline-flex max-w-full items-center justify-center gap-0.5 font-headline text-[10px] font-semibold leading-[1.05] text-[#183928] sm:mt-1.5 sm:gap-1 sm:text-[13px] sm:leading-tight">
+                <span className="max-w-[48px] sm:max-w-[90px]">{action.title}</span>
+                <Icon name="chevron_right" className="shrink-0 text-[12px] sm:text-[14px]" />
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <section className="dashboard-card min-w-0 p-4 sm:p-5">
+          <SectionHeading
+            icon="location_on"
+            title={t.nearbyMandis}
+            to={`/farmer/compare?crop=${selectedCrop}&qty=20&sort=distance&maxKm=100`}
+            action={t.viewAll}
+          />
+          <div aria-busy={loading} className="divide-y divide-[#183928]/[0.06]">
+            {loading && nearbyMandis.length === 0 ? (
+              [1, 2, 3].map((row) => (
+                <div key={row} className="flex items-center gap-3 py-2.5 sm:gap-4">
+                  <div className="h-12 w-12 shrink-0 animate-pulse rounded-[12px] bg-[#E9EDD9] sm:h-[60px] sm:w-[72px]" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-28 animate-pulse rounded bg-[#E9EDD9]" />
+                    <div className="h-2.5 w-16 animate-pulse rounded bg-[#F0F1E8]" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-3 w-20 animate-pulse rounded bg-[#E9EDD9]" />
+                    <div className="ml-auto h-2.5 w-12 animate-pulse rounded bg-[#F0F1E8]" />
+                  </div>
+                </div>
+              ))
+            ) : nearbyMandis.length ? (
+              nearbyMandis.map((mandi) => (
+                <Link
+                  key={mandi.mandiId}
+                  to={`/farmer/calculator?crop=${selectedCrop}&mandi=${mandi.slug}&qty=20`}
+                  className="group flex min-w-0 items-center gap-2 rounded-[12px] py-2.5 transition-colors hover:bg-[#F8F9F3] sm:gap-4 sm:px-2"
+                >
+                  <img
+                    src={mandi.crop?.iconUrl}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-[12px] bg-[#E9EDD9] object-cover sm:h-[60px] sm:w-[72px]"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4 sm:gap-y-1">
+                    <div className="min-w-0">
+                      <p className="truncate font-headline text-[13px] font-semibold text-[#202C24] sm:text-[15px]">
+                        {mandi.name}
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#536559] tabular-nums">
+                        {mandi.distanceKm} km
+                      </p>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] leading-tight text-[#48564B] sm:mx-auto sm:mt-0 sm:shrink-0 sm:gap-x-4 sm:text-[12px]">
+                      <span>
+                        {t.minRate}{' '}
+                        <span className="whitespace-nowrap font-bold tabular-nums text-[#183928] text-[11px] sm:text-[14px]">
+                          {mandi.minPrice != null ? formatINR(mandi.minPrice) : '—'}
+                        </span>
+                      </span>
+                      <span>
+                        {t.maxRate}{' '}
+                        <span className="whitespace-nowrap font-bold tabular-nums text-[#183928] text-[11px] sm:text-[14px]">
+                          {mandi.maxPrice != null ? formatINR(mandi.maxPrice) : '—'}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="min-w-0 shrink-0 text-right">
+                    <p className="whitespace-nowrap font-display text-[14px] font-bold leading-tight text-[#183928] tabular-nums sm:text-[18px]">
+                      {formatINR(mandi.displayPrice)}
+                      <span className="ml-1 text-[10px] font-normal text-[#536559] sm:text-[11px]">/q</span>
+                    </p>
+                    {mandi.officialPrice > 0 && (
+                      <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-1">
+                        <PriceDelta
+                          delta={mandi.displayPrice - mandi.officialPrice}
+                          compact
+                        />
+                        <span className="sr-only">{t.vsOfficial}</span>
+                        <span aria-hidden="true" className="hidden text-[10px] text-[#536559] sm:inline">
+                          {t.vsOfficial}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <Icon
+                    name="chevron_right"
+                    className="shrink-0 text-[16px] text-[#536559] transition-transform group-hover:translate-x-0.5 sm:text-[20px]"
+                  />
+                </Link>
+              ))
+            ) : (
+              <p className="py-5 text-center text-[13px] text-[#536559]">
+                {loading ? t.loadingMarket : t.noRates}
+              </p>
+            )}
           </div>
         </section>
+
+        <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_1.04fr]">
+          <section className="dashboard-card min-w-0 p-4">
+            <SectionHeading icon="account_balance" title={t.govtSchemes} />
+            <div className="flex items-center gap-4">
+              <img
+                src="/assets/farmer-avatar.webp"
+                alt=""
+                className="hidden h-[104px] w-[132px] shrink-0 rounded-[15px] object-cover sm:block"
+              />
+              <div className="min-w-0 flex-1">
+                <h3 className="font-headline text-[14px] font-semibold text-[#202C24]">
+                  {t.pmKisanTitle}
+                </h3>
+                <p className="mt-1 text-[12.5px] leading-[1.55] text-[#48564B]">
+                  {t.pmKisanDescription}
+                </p>
+                <Link
+                  to="/farmer/compare"
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#91B77E]/60 bg-[#F2F7EC] px-3 py-1.5 text-[11px] font-semibold text-[#397A36] transition hover:bg-[#E7F0DF]"
+                >
+                  {t.compareMandis}
+                  <Icon name="arrow_forward" className="text-[14px]" />
+                </Link>
+              </div>
+              <div className="hidden min-w-[118px] shrink-0 border-l border-[#183928]/10 pl-4 sm:block">
+                <p className="text-[11px] text-[#536559]">{t.officialRate}</p>
+                <p className="mt-1 font-display text-[22px] font-bold leading-none text-[#183928] tabular-nums">
+                  {best ? formatINR(best.officialPrice) : '—'}
+                </p>
+                <p className="mt-1 text-[10px] text-[#536559]">{cropName} · {t.perQuintalShort}</p>
+              </div>
+            </div>
+          </section>
+
+          <section className="dashboard-card min-w-0 p-4">
+            <SectionHeading icon="fact_check" title={t.myReports} to="/farmer/report" action={t.viewAll} />
+            {reportsError && (
+              <p className="mb-2 text-[12px] text-[#841C13]" role="alert">
+                {t.reportLoadError}: {reportsError}
+              </p>
+            )}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] border-separate border-spacing-0 text-left">
+                <thead>
+                  <tr className="bg-[#F3F4E9] text-[11px] font-semibold text-[#48564B]">
+                    <th className="rounded-l-[10px] px-2.5 py-1.5">{t.date}</th>
+                    <th className="px-2.5 py-1.5">{t.crop}</th>
+                    <th className="px-2.5 py-1.5">{t.quantity}</th>
+                    <th className="px-2.5 py-1.5">{t.mandi}</th>
+                    <th className="px-2.5 py-1.5">{t.rate}</th>
+                    <th className="rounded-r-[10px] px-2.5 py-1.5">{t.status}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleReports.map((report) => {
+                    const reportCrop =
+                      lang === 'hi'
+                        ? crops.find((crop) => crop.slug === report.cropSlug)?.name_hi || report.cropName
+                        : report.cropName;
+                    const reportDate = new Date(report.created_at).toLocaleDateString(
+                      lang === 'hi' ? 'hi-IN' : 'en-IN',
+                      { day: 'numeric', month: 'short' }
+                    );
+                    return (
+                      <tr key={report.id} className="text-[11.5px] text-[#26332A]">
+                        <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5">{reportDate}</td>
+                        <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5 font-medium">{reportCrop}</td>
+                        <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5 tabular-nums">{report.quantity_q} q</td>
+                        <td className="max-w-[125px] truncate border-b border-[#183928]/[0.055] px-2.5 py-1.5">{report.mandiName}</td>
+                        <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5 font-medium tabular-nums">{formatINR(report.price_per_q)}</td>
+                        <td className="border-b border-[#183928]/[0.055] px-2.5 py-1.5">
+                          <StatusBadge status={report.status} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {!reportsLoading && !reportsError && reports.length === 0 && (
+              <div className="py-5 text-center">
+                <p className="text-[13px] text-[#536559]">{t.noReports}</p>
+                <Link to="/farmer/report" className="mt-1 inline-block text-[12px] font-semibold text-[#397A36] hover:underline">
+                  {t.submitFirstReport}
+                </Link>
+              </div>
+            )}
+            {reportsLoading && <p className="py-4 text-center text-[12px] text-[#536559]">{t.loadingReports}</p>}
+          </section>
+        </div>
+
+        <div className="grid gap-4 lg:mt-1.5 lg:grid-cols-2">
+          <section className="relative flex min-h-[190px] items-center overflow-hidden rounded-[22px] border border-[#DCE5CC] bg-[#E9EEDC] px-5 py-5 sm:px-6 lg:min-h-[220px]">
+            <div className="pointer-events-none absolute inset-0 opacity-35">
+              <HeroFieldArtwork className="object-[center_72%] opacity-40" />
+            </div>
+            <div className="relative z-10 flex min-w-0 items-start gap-3">
+              <BrandMark className="mt-1 h-8 w-8 shrink-0" />
+              <div className="min-w-0">
+                <p className="font-headline text-[15px] font-semibold text-[#315C3D] sm:text-[16px]">
+                  {t.communityBanner}
+                </p>
+                <Link
+                  to="/farmer/report"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#234F37] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-[#183928]"
+                >
+                  {t.exploreMore}
+                  <Icon name="arrow_forward" className="text-[15px]" />
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          <section className="relative isolate flex min-h-[190px] items-center overflow-hidden rounded-[22px] border border-[#DCE5CC] bg-[#E9EEDC] lg:min-h-[220px]">
+            <img
+              src="/assets/hero-wheat.jpg"
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover object-[center_72%]"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#EEF1D9]/95 via-[#E9EEDC]/80 to-[#E9EEDC]/15" />
+            <Icon
+              name="eco"
+              className="absolute right-12 top-2 text-[42px] text-[#6E9B54]/60 sm:right-20 sm:text-[54px]"
+            />
+            <Icon
+              name="agriculture"
+              className="absolute bottom-0 right-3 text-[76px] text-[#234F37]/90 sm:right-5 sm:text-[100px] lg:right-7 lg:text-[116px]"
+            />
+            <div className="relative z-10 max-w-[340px] px-5 py-5 sm:px-6 sm:py-6 lg:max-w-[390px]">
+              <h2 className="font-headline text-[18px] font-bold leading-tight tracking-[-0.02em] text-[#183928] sm:text-[20px]">
+                {t.empoweringFarmersTitle}
+              </h2>
+              <p className="mt-2 font-body text-[13px] font-medium text-[#314839] sm:text-[14px]">
+                {t.empoweringFarmersSubtitle}
+              </p>
+              <Link
+                to={`/farmer/compare?crop=${selectedCrop}&qty=20`}
+                className="mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[#183928] px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-[#234F37]"
+              >
+                {t.knowMore}
+                <Icon name="arrow_forward" className="text-[15px]" />
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
     </MobileShell>
   );

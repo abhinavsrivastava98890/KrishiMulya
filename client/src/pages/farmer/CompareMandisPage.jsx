@@ -17,8 +17,12 @@ export function CompareMandisPage() {
   const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || 'wheat');
   const [qty, setQty] = useState(Number(searchParams.get('qty')) || 20);
   const [grade, setGrade] = useState('A');
-  const [maxKm, setMaxKm] = useState(null);
-  const [sortBy, setSortBy] = useState('net_return');
+  const [maxKm, setMaxKm] = useState(searchParams.get('maxKm') === '100' ? 100 : null);
+  const [sortBy, setSortBy] = useState(
+    ['net_return', 'trust', 'distance', 'price'].includes(searchParams.get('sort'))
+      ? searchParams.get('sort')
+      : 'net_return'
+  );
   const [view, setView] = useState('list');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,7 +59,12 @@ export function CompareMandisPage() {
 
   const handleCropChange = (slug) => {
     setCropSlug(slug);
-    setSearchParams({ crop: slug, qty: String(qty) });
+    setSearchParams((params) => {
+      const nextParams = new URLSearchParams(params);
+      nextParams.set('crop', slug);
+      nextParams.set('qty', String(qty));
+      return nextParams;
+    });
   };
 
   const mandis = data?.mandis || [];

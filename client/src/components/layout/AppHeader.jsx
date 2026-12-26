@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { BrandMark } from '../ui/BrandMark';
 import { Icon } from '../ui/Icon';
 
 export function AppHeader({
@@ -7,6 +8,7 @@ export function AppHeader({
   onOpenNotifications,
   subtitle = null,
   floating = false,
+  dashboard = false,
 }) {
   const { lang, toggleLanguage, t } = useLanguage();
 
@@ -26,7 +28,13 @@ export function AppHeader({
         className="glass-header-pill pointer-events-auto mx-auto flex min-h-[52px] w-full max-w-[1504px] items-center justify-between gap-3 rounded-full px-4 py-1.5 sm:px-5 lg:min-h-[60px] lg:px-6"
       >
         {/* Pure typographic wordmark (no logo icon) */}
-        <Link to="/" className="flex flex-col min-w-0 group focus:outline-none">
+        <Link
+          to={dashboard ? '/farmer' : '/'}
+          className={`flex min-w-0 group focus:outline-none ${
+            dashboard ? 'items-center gap-2.5' : 'flex-col'
+          }`}
+        >
+          {dashboard && <BrandMark className="h-8 w-8 shrink-0" />}
           <span className="font-headline text-[18px] tracking-[-0.02em] leading-none truncate">
             {lang === 'hi' ? (
               <span className="font-semibold text-[#183928]">{t.brand}</span>
@@ -45,6 +53,31 @@ export function AppHeader({
             </span>
           )}
         </Link>
+
+        {dashboard && (
+          <nav aria-label="Dashboard navigation" className="hidden flex-1 items-center justify-center gap-6 lg:flex">
+            <Link to="/farmer" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
+              <Icon name="home" filled className="text-[19px]" />
+              {t.navHome}
+            </Link>
+            <Link to="/farmer#market-rates" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
+              <Icon name="bar_chart" className="text-[19px]" />
+              {t.navRates}
+            </Link>
+            <Link to="/farmer/compare" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
+              <Icon name="balance" className="text-[19px]" />
+              {t.compare}
+            </Link>
+            <Link to="/farmer/report" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
+              <Icon name="fact_check" className="text-[19px]" />
+              {t.navReport}
+            </Link>
+            <Link to="/profile" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
+              <Icon name="person" className="text-[19px]" />
+              {t.navProfile}
+            </Link>
+          </nav>
+        )}
 
         {/* Segmented language control + tactile notification button */}
         <div className="flex items-center gap-2 shrink-0">

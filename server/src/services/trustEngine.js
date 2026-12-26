@@ -13,15 +13,26 @@ export function computeReportTrustPoints({ hasReceipt }) {
  */
 export function computeBlendedPrice({ officialPrice, verifiedReports }) {
   const now = Date.now();
+  const official = Number(officialPrice || 0);
   const recent = (verifiedReports || []).filter((r) => {
     const ageHours = (now - new Date(r.captured_at || r.created_at).getTime()) / MS_PER_HOUR;
     return ageHours <= 72;
   });
+  const observedPrices = [
+    ...(official > 0 ? [official] : []),
+    ...recent
+      .map((report) => Number(report.price_per_q))
+      .filter((price) => Number.isFinite(price) && price > 0),
+  ];
+  const minPrice = observedPrices.length ? Math.round(Math.min(...observedPrices)) : null;
+  const maxPrice = observedPrices.length ? Math.round(Math.max(...observedPrices)) : null;
 
   if (recent.length === 0) {
     return {
       effectivePrice: Math.round(Number(officialPrice || 0)),
       communityPrice: null,
+      minPrice,
+      maxPrice,
       verifiedCount: 0,
       receiptVerifiedCount: 0,
       latestUpdatedAt: null,
@@ -51,7 +62,6 @@ export function computeBlendedPrice({ officialPrice, verifiedReports }) {
   }
 
   const communityPrice = Math.round(weightedSum / weightTotal);
-  const official = Number(officialPrice || 0);
 
   // Blend 35% official Agmarknet anchor + 65% verified community pulse
   const effectivePrice =
@@ -60,6 +70,8 @@ export function computeBlendedPrice({ officialPrice, verifiedReports }) {
   return {
     effectivePrice,
     communityPrice,
+    minPrice,
+    maxPrice,
     verifiedCount: recent.length,
     receiptVerifiedCount,
     latestUpdatedAt: latestTs ? new Date(latestTs).toISOString() : null,
