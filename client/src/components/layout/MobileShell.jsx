@@ -52,7 +52,13 @@ export function MobileShell({
         {heroMode ? (
           <div className="relative">
             {heroContent}
-            <div className="absolute top-0 left-0 right-0 z-30">
+            <div
+              className={
+                dashboardHeader
+                  ? 'fixed inset-x-0 top-0 z-30 mx-auto w-full max-w-[1600px]'
+                  : 'absolute top-0 left-0 right-0 z-30'
+              }
+            >
               <AppHeader
                 subtitle={subtitle}
                 unreadCount={unreadCount}

@@ -40,7 +40,7 @@ function SectionHeading({ icon, title, to, action }) {
   return (
     <div className="mb-2.5 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2">
-        <Icon name={icon} className="shrink-0 text-[20px] text-[#315C3D]" />
+        {icon && <Icon name={icon} className="shrink-0 text-[20px] text-[#315C3D]" />}
         <h2 className="truncate font-headline text-[16px] font-semibold tracking-[-0.015em] text-[#183928]">
           {title}
         </h2>
@@ -388,7 +388,6 @@ export function FarmerHomePage() {
 
           <section className="dashboard-card min-w-0 p-4">
             <SectionHeading
-              icon="grass"
               title={t.watchlist}
               to="/farmer/compare"
               action={t.viewAll}

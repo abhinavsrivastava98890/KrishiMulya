@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
-import { BrandMark } from '../ui/BrandMark';
 import { Icon } from '../ui/Icon';
 
 export function AppHeader({
@@ -34,7 +33,6 @@ export function AppHeader({
             dashboard ? 'items-center gap-2.5' : 'flex-col'
           }`}
         >
-          {dashboard && <BrandMark className="h-8 w-8 shrink-0" />}
           <span className="font-headline text-[18px] tracking-[-0.02em] leading-none truncate">
             {lang === 'hi' ? (
               <span className="font-semibold text-[#183928]">{t.brand}</span>
