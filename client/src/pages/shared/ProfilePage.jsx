@@ -50,10 +50,10 @@ export function ProfilePage() {
   };
 
   return (
-    <MobileShell>
-      <div className="flex flex-col gap-4">
+    <MobileShell wide>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         {/* Identity Card */}
-        <section className="glass-price-card rounded-[24px] p-5 flex items-center gap-4">
+        <section className="glass-price-card flex items-center gap-4 rounded-[24px] p-5 lg:col-start-1 lg:row-start-1">
           <img
             src={user?.avatar_url || '/assets/farmer-avatar.webp'}
             alt={user?.full_name}
@@ -71,7 +71,7 @@ export function ProfilePage() {
         </section>
 
         {/* Trust Score & Backend Status */}
-        <section className="grid grid-cols-2 gap-3">
+        <section className="grid grid-cols-2 gap-3 lg:col-start-1 lg:row-start-2">
           <div className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
             <span className="font-label text-[12px] text-on-surface-variant">Account Trust</span>
             <div>
@@ -93,7 +93,7 @@ export function ProfilePage() {
         </section>
 
         {/* Edit Profile Form */}
-        <form onSubmit={handleSave} className="soft-surface-card rounded-[22px] p-4 flex flex-col gap-3">
+        <form onSubmit={handleSave} className="soft-surface-card flex flex-col gap-3 rounded-[22px] p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-6">
           <h2 className="font-headline text-title-md text-primary">Account Details</h2>
           {msg && (
             <div className="px-3 py-2 rounded-[12px] bg-sprout text-on-secondary-container font-label text-label-sm">
@@ -151,7 +151,7 @@ export function ProfilePage() {
         </form>
 
         {/* Language & Logout */}
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 lg:col-start-1 lg:row-start-3">
           <button
             type="button"
             onClick={toggleLanguage}

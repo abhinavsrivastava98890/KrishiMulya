@@ -2,6 +2,8 @@
 
 Mobile-first mandi price discovery and net-profit calculator for farmers, traders/FPOs, and admins. Compares official Agmarknet rates with verified community reports and buying offers after factoring in transport and mandi fees.
 
+The interface adapts across phone, tablet, and desktop layouts, with bottom navigation on smaller screens and role-based side navigation on desktop.
+
 ## Modules
 - **Farmer Panel**
   - Home dashboard with search, crop filter chips, best net-return card, quick actions, and nearby mandi rates

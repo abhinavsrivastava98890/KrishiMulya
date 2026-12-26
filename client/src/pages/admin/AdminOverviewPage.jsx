@@ -36,7 +36,7 @@ export function AdminOverviewPage() {
 
   return (
     <MobileShell wide subtitle="Admin Moderation Desk">
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 lg:gap-7">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h1 className="font-headline text-headline-lg text-primary">Admin Overview</h1>
@@ -60,7 +60,7 @@ export function AdminOverviewPage() {
         )}
 
         {/* KPI Cards */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           <Link
             to="/admin/queue"
             className="soft-surface-card rounded-[20px] p-4 hover:shadow-card-hover transition"
@@ -109,7 +109,7 @@ export function AdminOverviewPage() {
         </section>
 
         {/* Chart + Quick Links */}
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-5">
           <div className="lg:col-span-2 soft-surface-card rounded-[22px] p-4 flex flex-col gap-3">
             <h2 className="font-headline text-title-md text-primary">
               Submission Health by Mandi

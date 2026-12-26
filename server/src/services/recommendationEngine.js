@@ -172,6 +172,8 @@ export function buildMandiComparisons({
       grade,
       quantityQ: Number(quantityQ),
       officialPrice: Math.round(officialPrice),
+      minPrice: blend.minPrice,
+      maxPrice: blend.maxPrice,
       communityPrice: blend.communityPrice,
       effectivePrice: blend.effectivePrice,
       displayPrice: Math.round(pricingRate),

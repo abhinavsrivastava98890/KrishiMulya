@@ -70,7 +70,7 @@ export function TraderDashboardPage() {
   const activeCount = offers.filter((o) => o.is_active).length;
 
   return (
-    <MobileShell subtitle={user?.organization_name || 'Trader / FPO Portal'}>
+    <MobileShell wide subtitle={user?.organization_name || 'Trader / FPO Portal'}>
       <div className="flex flex-col gap-4">
         <section className="flex items-start justify-between gap-3">
           <div>
@@ -127,7 +127,7 @@ export function TraderDashboardPage() {
             </Link>
           </div>
         ) : (
-          <section className="flex flex-col gap-3">
+          <section className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
             {offers.map((offer) => (
               <article
                 key={offer.id}

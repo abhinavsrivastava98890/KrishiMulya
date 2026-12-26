@@ -32,7 +32,7 @@ function createOriginIcon() {
   });
 }
 
-export function MandiMapView({ mandis, origin, cropSlug, quantityQ }) {
+export function MandiMapView({ mandis, origin, cropSlug, quantityQ, className = '' }) {
   const center = useMemo(() => {
     if (origin?.lat && origin?.lng) return [origin.lat, origin.lng];
     if (mandis.length > 0) return [mandis[0].lat, mandis[0].lng];
@@ -42,8 +42,8 @@ export function MandiMapView({ mandis, origin, cropSlug, quantityQ }) {
   const originIcon = useMemo(() => createOriginIcon(), []);
 
   return (
-    <div className="soft-surface-card rounded-[22px] overflow-hidden">
-      <div className="h-[380px] w-full relative">
+    <div className={`soft-surface-card overflow-hidden rounded-[22px] ${className}`}>
+      <div className="relative h-[min(65vh,560px)] min-h-[320px] w-full">
         <MapContainer center={center} zoom={8} scrollWheelZoom={false} className="h-full w-full">
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

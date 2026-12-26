@@ -3,12 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../ui/Icon';
 
-export function BottomNav({ wide = false }) {
-  const { user } = useAuth();
-  const { t } = useLanguage();
-
-  const role = user?.role || 'farmer';
-
+function navigationItems(role, t) {
   const farmerItems = [
     { to: '/farmer', icon: 'home', label: t.navHome, end: true },
     { to: '/farmer/compare', icon: 'bar_chart', label: t.navRates },
@@ -32,51 +27,84 @@ export function BottomNav({ wide = false }) {
     { to: '/profile', icon: 'person', label: t.navProfile },
   ];
 
-  const items = role === 'admin' ? adminItems : role === 'trader' ? traderItems : farmerItems;
+  return role === 'admin' ? adminItems : role === 'trader' ? traderItems : farmerItems;
+}
+
+function useNavigation() {
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  const role = user?.role || 'farmer';
+
+  return navigationItems(role, t);
+}
+
+function NavigationLink({ item, desktop = false }) {
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      className={({ isActive }) =>
+        desktop
+          ? `group flex items-center gap-3 rounded-2xl px-3.5 py-3 font-label text-[13px] transition-colors ${
+              isActive
+                ? 'bg-sprout text-primary font-semibold shadow-sm'
+                : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
+            }`
+          : `relative flex min-h-[48px] flex-col items-center justify-center rounded-2xl py-0.5 font-label text-[11px] transition-colors ${
+              isActive ? 'text-[#183928] font-medium' : 'text-[#536559] font-normal hover:text-[#183928]'
+            }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <Icon
+            name={item.icon}
+            filled={isActive}
+            className={desktop ? 'text-[21px]' : `text-[23px] transition-transform ${isActive ? 'scale-105' : ''}`}
+          />
+          <span className={desktop ? 'min-w-0 truncate' : 'mt-0.5 truncate max-w-full leading-tight'}>
+            {item.label}
+          </span>
+          {!desktop && (
+            <span
+              className="mt-1 h-[3px] w-8 rounded-full transition-all"
+              style={{ backgroundColor: isActive ? '#4A8C3C' : 'transparent' }}
+            />
+          )}
+        </>
+      )}
+    </NavLink>
+  );
+}
+
+export function BottomNav() {
+  const items = useNavigation();
   const cols = items.length === 4 ? 'grid-cols-4' : 'grid-cols-5';
 
   return (
-    <div
-      className={`fixed bottom-3 left-1/2 -translate-x-1/2 w-full z-30 px-3 pointer-events-none ${
-        wide ? 'max-w-6xl' : 'max-w-[430px]'
-      }`}
-    >
+    <div className="pointer-events-none fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
       <nav
         aria-label="Primary navigation"
         className="glass-nav-pill pointer-events-auto rounded-[28px] px-2 pt-2 pb-1.5"
       >
         <div className={`grid ${cols}`}>
-          {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center py-0.5 rounded-2xl font-label text-[11px] transition-colors ${
-                  isActive ? 'text-[#183928] font-medium' : 'text-[#536559] font-normal hover:text-[#183928]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    name={item.icon}
-                    filled={isActive}
-                    className={`text-[23px] transition-transform ${isActive ? 'scale-105' : ''}`}
-                  />
-                  <span className="mt-0.5 truncate max-w-full leading-tight">{item.label}</span>
-                  <span
-                    className="mt-1 h-[3px] w-8 rounded-full transition-all"
-                    style={{
-                      backgroundColor: isActive ? '#4A8C3C' : 'transparent',
-                    }}
-                  />
-                </>
-              )}
-            </NavLink>
-          ))}
+          {items.map((item) => <NavigationLink key={item.to} item={item} />)}
         </div>
       </nav>
     </div>
+  );
+}
+
+export function SideNav() {
+  const items = useNavigation();
+
+  return (
+    <aside className="hidden w-[230px] shrink-0 border-r border-outline-variant/70 bg-white/55 px-4 py-7 lg:block">
+      <nav aria-label="Primary navigation" className="sticky top-28 flex flex-col gap-1.5">
+        {items.map((item) => (
+          <NavigationLink key={item.to} item={item} desktop />
+        ))}
+      </nav>
+    </aside>
   );
 }

@@ -240,7 +240,7 @@ export function AdminReportsPage({ initialTab = 'pending' }) {
           onClick={() => setPreviewReport(null)}
         >
           <div
-            className="w-full max-w-lg bg-surface rounded-[24px] border border-white/80 shadow-nav overflow-hidden"
+            className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[24px] border border-white/80 bg-surface shadow-nav"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between bg-white">
