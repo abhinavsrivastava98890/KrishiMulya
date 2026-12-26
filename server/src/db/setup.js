@@ -29,7 +29,7 @@ async function runSetup() {
     await client.query(schemaSql);
     console.log('[KrishiMulya DB Setup] Schema applied.');
 
-    const seedSql = await fs.readFile(path.resolve(__dirname, '../../../supabase/seed.sql'), 'utf8');
+    const seedSql = await fs.readFile(path.join(__dirname, 'seed.sql'), 'utf8');
     await client.query(seedSql);
     console.log('[KrishiMulya DB Setup] Market data seeded (crops, mandis, prices, reports, offers).');
 
