@@ -13,24 +13,26 @@ const reportReasons = [
 
 function SummaryCard({ title, icon, value, detail, pill, gold = false }) {
   return (
-    <article className="soft-surface-card min-w-0 rounded-[18px] p-4">
-      <div className="flex items-start gap-2.5">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${gold ? 'bg-[#D49B35]/15 text-[#A87519]' : 'bg-sprout text-leaf'}`}>
+    <article className="soft-surface-card min-w-0 rounded-[14px] p-2.5 sm:rounded-[18px] sm:p-4">
+      <div className="flex items-start gap-1 sm:gap-2.5">
+        <span className={`hidden h-5 w-5 shrink-0 place-items-center rounded-md sm:grid sm:h-9 sm:w-9 sm:rounded-xl ${gold ? 'bg-[#D49B35]/15 text-[#A87519]' : 'bg-sprout text-leaf'}`}>
           <Icon name={icon} className="text-[19px]" />
         </span>
         <div className="min-w-0">
-          <p className="font-label text-[12px] font-medium text-on-surface-variant">{title}</p>
-          <p className="mt-1 break-words font-display text-[25px] font-semibold leading-tight text-primary tabular-nums">
+          <p className="min-h-[22px] font-label text-[9px] font-semibold leading-tight text-on-surface-variant sm:min-h-0 sm:text-[12px] sm:font-medium sm:leading-normal">
+            {title}
+          </p>
+          <p className="mt-1 break-words font-display text-[14px] font-semibold leading-tight text-primary tabular-nums sm:text-[25px]">
             {value}
           </p>
         </div>
       </div>
       {pill && (
-        <span className={`mt-2 inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold ${gold ? 'bg-[#D49B35]/15 text-[#895D12]' : 'bg-sprout text-leaf'}`}>
+        <span className={`mt-1 block break-words text-[9px] font-semibold leading-tight sm:mt-2 sm:inline-flex sm:max-w-full sm:rounded-full sm:px-2.5 sm:py-1 sm:text-[10px] ${gold ? 'text-[#895D12] sm:bg-[#D49B35]/15' : 'text-leaf sm:bg-sprout'}`}>
           {pill}
         </span>
       )}
-      {detail && <p className="mt-1.5 text-[11px] leading-4 text-on-surface-variant">{detail}</p>}
+      {detail && <p className="mt-1 text-[9px] leading-[1.3] text-on-surface-variant sm:mt-1.5 sm:text-[11px] sm:leading-4">{detail}</p>}
     </article>
   );
 }
@@ -266,7 +268,7 @@ export function MandiTradersPage() {
           </>
         ) : detail ? (
           <>
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <section className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
               <SummaryCard
                 title="Modal / Avg Rate"
                 icon="trending_up"
