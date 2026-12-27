@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { CropChips } from '../../components/features/CropChips';
 import { MandiMapView } from '../../components/features/MandiMapView';
+import { PriceTrendChart } from '../../components/features/PriceTrendChart';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
 import { TrustBadge } from '../../components/ui/TrustBadge';
@@ -16,7 +17,11 @@ export function CompareMandisPage() {
   const [crops, setCrops] = useState([]);
   const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || 'wheat');
   const [qty, setQty] = useState(Number(searchParams.get('qty')) || 20);
-  const [grade, setGrade] = useState('A');
+  const [grade, setGrade] = useState(
+    ['A', 'B', 'C'].includes((searchParams.get('grade') || '').toUpperCase())
+      ? searchParams.get('grade').toUpperCase()
+      : 'A'
+  );
   const [maxKm, setMaxKm] = useState(searchParams.get('maxKm') === '100' ? 100 : null);
   const [sortBy, setSortBy] = useState(
     ['net_return', 'trust', 'distance', 'price'].includes(searchParams.get('sort'))
@@ -25,7 +30,9 @@ export function CompareMandisPage() {
   );
   const [view, setView] = useState('list');
   const [data, setData] = useState(null);
+  const [demands, setDemands] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     apiRequest('/api/crops')
@@ -46,10 +53,24 @@ export function CompareMandisPage() {
 
     apiRequest(`/api/prices/compare?${params.toString()}`)
       .then((res) => {
-        if (active) setData(res);
+        if (active) {
+          setData(res);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Could not load mandi rates.');
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+
+    apiRequest(`/api/demands?crop=${encodeURIComponent(cropSlug)}`)
+      .then((res) => {
+        if (active) setDemands(res.demands || []);
+      })
+      .catch(() => {
+        if (active) setDemands([]);
       });
 
     return () => {
@@ -57,14 +78,18 @@ export function CompareMandisPage() {
     };
   }, [cropSlug, qty, grade, maxKm, sortBy]);
 
+  useEffect(() => {
+    const next = new URLSearchParams();
+    next.set('crop', cropSlug);
+    next.set('qty', String(qty));
+    next.set('grade', grade);
+    next.set('sort', sortBy);
+    if (maxKm) next.set('maxKm', String(maxKm));
+    setSearchParams(next, { replace: true });
+  }, [cropSlug, qty, grade, sortBy, maxKm, setSearchParams]);
+
   const handleCropChange = (slug) => {
     setCropSlug(slug);
-    setSearchParams((params) => {
-      const nextParams = new URLSearchParams(params);
-      nextParams.set('crop', slug);
-      nextParams.set('qty', String(qty));
-      return nextParams;
-    });
   };
 
   const mandis = data?.mandis || [];
@@ -186,6 +211,52 @@ export function CompareMandisPage() {
           </div>
         </div>
 
+        {error && (
+          <div role="alert" className="rounded-[14px] bg-error-container p-3 font-body text-[13.5px] text-on-error-container lg:col-span-2">
+            {error}
+          </div>
+        )}
+
+        {/* Active Trader Demand Strip */}
+        {demands.length > 0 && (
+          <section className="rounded-[18px] border border-leaf/20 bg-sprout/55 px-4 py-3 flex flex-col gap-2 lg:col-span-2">
+            <div className="flex items-center gap-1.5 font-label text-[12px] font-medium text-primary">
+              <Icon name="campaign" className="text-[17px] text-leaf" />
+              <span>{t.activeDemand || 'Active Trader Demand'}</span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+              {demands.slice(0, 4).map((d) => (
+                <div
+                  key={d.id}
+                  className="shrink-0 rounded-[14px] bg-white/90 border border-primary/[0.07] px-3 py-2 flex items-center gap-2.5 text-[12px]"
+                >
+                  <span className="font-medium text-primary">{d.mandiName}</span>
+                  <span className="text-on-surface-variant tabular-nums">{d.needed_qty_q}q</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full font-label text-[10px] uppercase ${
+                      d.urgency === 'high'
+                        ? 'bg-error-container text-on-error-container'
+                        : 'bg-warning-container text-on-warning-container'
+                    }`}
+                  >
+                    {d.urgency}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Multi-day Price Trend Chart */}
+        {mandis.length > 0 && (
+          <PriceTrendChart
+            cropSlug={cropSlug}
+            mandiSlug={mandis[0]?.slug}
+            grade={grade}
+            mandis={mandis}
+          />
+        )}
+
         {/* LIST vs MAP */}
         {loading && mandis.length === 0 ? (
           <div className="grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
@@ -275,7 +346,15 @@ export function CompareMandisPage() {
                 {/* Trust & Receipt Badges */}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <TrustBadge score={m.trustScore} />
-                  {m.receiptVerifiedCount > 0 ? (
+                  {m.consensusVerifiedCount > 0 ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sprout text-primary font-label text-[11.5px] border border-leaf/20">
+                      <Icon name="how_to_vote" filled className="text-[14px] text-leaf" />
+                      <span>
+                        {t.consensusVerified || 'Consensus Verified'}
+                        {m.totalVotesCount > 0 ? ` (${m.totalVotesCount})` : ''}
+                      </span>
+                    </span>
+                  ) : m.receiptVerifiedCount > 0 ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-primary font-label text-[11.5px] border border-primary/[0.06]">
                       <Icon name="receipt_long" filled className="text-[14px] text-leaf" />
                       <span>Receipt Verified ({m.receiptVerifiedCount})</span>

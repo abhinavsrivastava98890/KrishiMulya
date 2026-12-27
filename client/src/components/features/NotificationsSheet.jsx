@@ -1,8 +1,9 @@
 import { timeAgo } from '../../utils/format';
 import { Icon } from '../ui/Icon';
 
-export function NotificationsSheet({ open, notifications, onClose, onMarkRead }) {
+export function NotificationsSheet({ open, notifications, onClose, onMarkRead, onMarkAllRead }) {
   if (!open) return null;
+  const hasUnread = notifications.some((n) => !n.is_read);
 
   const iconFor = (type) => {
     if (type === 'verified') return { name: 'verified', cls: 'bg-secondary-container text-on-secondary-container' };
@@ -20,16 +21,27 @@ export function NotificationsSheet({ open, notifications, onClose, onMarkRead })
         className="flex max-h-[80dvh] w-full max-w-[430px] flex-col overflow-hidden rounded-t-[28px] border border-white/80 bg-surface shadow-nav sm:rounded-[24px] lg:max-h-[min(80dvh,720px)] lg:max-w-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 border-b border-outline-variant/60 flex items-center justify-between bg-white/90">
+        <div className="px-5 py-3.5 border-b border-outline-variant/60 flex items-center justify-between bg-white/90 gap-2">
           <h2 className="font-headline text-title-md text-primary">Notifications</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant"
-            aria-label="Close notifications"
-          >
-            <Icon name="close" className="text-[20px]" />
-          </button>
+          <div className="flex items-center gap-2">
+            {hasUnread && onMarkAllRead && (
+              <button
+                type="button"
+                onClick={onMarkAllRead}
+                className="font-label text-[12px] text-leaf hover:underline"
+              >
+                Mark all read
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant"
+              aria-label="Close notifications"
+            >
+              <Icon name="close" className="text-[20px]" />
+            </button>
+          </div>
         </div>
 
         <div className="p-4 flex flex-col gap-2.5 overflow-y-auto">

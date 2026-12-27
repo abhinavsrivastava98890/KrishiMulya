@@ -5,14 +5,26 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthPage, homeForRole } from './pages/shared/AuthPage';
 
-const AdminOfficialRatesPage = lazy(() =>
-  import('./pages/admin/AdminOfficialRatesPage').then((m) => ({ default: m.AdminOfficialRatesPage }))
+const AdminAuditPage = lazy(() =>
+  import('./pages/admin/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage }))
+);
+const AdminCatalogPage = lazy(() =>
+  import('./pages/admin/AdminCatalogPage').then((m) => ({ default: m.AdminCatalogPage }))
 );
 const AdminOverviewPage = lazy(() =>
   import('./pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage }))
 );
-const AdminReportsPage = lazy(() =>
-  import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage }))
+const AdminSyncPage = lazy(() =>
+  import('./pages/admin/AdminSyncPage').then((m) => ({ default: m.AdminSyncPage }))
+);
+const AdminUsersPage = lazy(() =>
+  import('./pages/admin/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))
+);
+const VerifierHistoryPage = lazy(() =>
+  import('./pages/verifier/VerifierHistoryPage').then((m) => ({ default: m.VerifierHistoryPage }))
+);
+const VerifierQueuePage = lazy(() =>
+  import('./pages/verifier/VerifierQueuePage').then((m) => ({ default: m.VerifierQueuePage }))
 );
 const CompareMandisPage = lazy(() =>
   import('./pages/farmer/CompareMandisPage').then((m) => ({ default: m.CompareMandisPage }))
@@ -83,11 +95,11 @@ function AppRoutes() {
         element={user ? <Navigate to={homeForRole(user.role)} replace /> : <AuthPage />}
       />
 
-      {/* Farmer Panel (Traders/Admins can also inspect market comparison) */}
+      {/* Farmer Panel (Verifiers are trusted farmers who keep Farmer access) */}
       <Route
         path="/farmer"
         element={
-          <RequireRole roles={['farmer', 'admin']}>
+          <RequireRole roles={['farmer', 'verifier']}>
             <FarmerHomePage />
           </RequireRole>
         }
@@ -111,17 +123,35 @@ function AppRoutes() {
       <Route
         path="/farmer/report"
         element={
-          <RequireRole roles={['farmer', 'admin']}>
+          <RequireRole roles={['farmer', 'verifier']}>
             <ReportPricePage />
           </RequireRole>
         }
       />
 
-      {/* Trader / FPO Panel */}
+      {/* Community Verifier Panel (also accessible to trust>=80 farmers & traders) */}
+      <Route
+        path="/verifier"
+        element={
+          <RequireAuth>
+            <VerifierQueuePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/verifier/history"
+        element={
+          <RequireAuth>
+            <VerifierHistoryPage />
+          </RequireAuth>
+        }
+      />
+
+      {/* Trader / FPO Panel (commercial — Admin locked out) */}
       <Route
         path="/trader"
         element={
-          <RequireRole roles={['trader', 'admin']}>
+          <RequireRole roles={['trader']}>
             <TraderDashboardPage />
           </RequireRole>
         }
@@ -129,13 +159,13 @@ function AppRoutes() {
       <Route
         path="/trader/new"
         element={
-          <RequireRole roles={['trader', 'admin']}>
+          <RequireRole roles={['trader']}>
             <TraderOfferFormPage />
           </RequireRole>
         }
       />
 
-      {/* Admin Panel */}
+      {/* Minimal System Admin Governance Panel (no price edit / report review) */}
       <Route
         path="/admin"
         element={
@@ -145,26 +175,35 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/admin/queue"
+        path="/admin/sync"
         element={
           <RequireRole roles={['admin']}>
-            <AdminReportsPage initialTab="pending" />
+            <AdminSyncPage />
+          </RequireRole>
+        }
+      />
+      <Route path="/admin/rates" element={<Navigate to="/admin/sync" replace />} />
+      <Route
+        path="/admin/catalog"
+        element={
+          <RequireRole roles={['admin']}>
+            <AdminCatalogPage />
           </RequireRole>
         }
       />
       <Route
-        path="/admin/flagged"
+        path="/admin/users"
         element={
           <RequireRole roles={['admin']}>
-            <AdminReportsPage initialTab="flagged" />
+            <AdminUsersPage />
           </RequireRole>
         }
       />
       <Route
-        path="/admin/rates"
+        path="/admin/audit"
         element={
           <RequireRole roles={['admin']}>
-            <AdminOfficialRatesPage />
+            <AdminAuditPage />
           </RequireRole>
         }
       />

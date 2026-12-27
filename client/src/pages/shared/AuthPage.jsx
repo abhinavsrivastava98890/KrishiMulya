@@ -10,6 +10,7 @@ const LOGIN_FARMLAND_URL =
 
 export function homeForRole(role) {
   if (role === 'admin') return '/admin';
+  if (role === 'verifier') return '/verifier';
   if (role === 'trader') return '/trader';
   return '/farmer';
 }
@@ -26,6 +27,12 @@ const DEMO_META = {
     phone: '9839011220',
     subtitleEn: 'Trader/FPO · +91 98390 11220',
     subtitleHi: 'व्यापारी/FPO · +91 98390 11220',
+  },
+  verifier: {
+    icon: 'verified_user',
+    phone: '9839077889',
+    subtitleEn: 'Verifier · +91 98390 77889',
+    subtitleHi: 'सत्यापनकर्ता · +91 98390 77889',
   },
   admin: {
     icon: 'shield_person',
@@ -99,7 +106,7 @@ function formatDisplayPhone(digits) {
 }
 
 export function AuthPage() {
-  const { sendOtp, verifyOtp, mode, demoAccounts } = useAuth();
+  const { sendOtp, verifyOtp, mode, demoAccounts, blockedMessage, clearBlockedMessage } = useAuth();
   const { lang, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
 
@@ -376,12 +383,21 @@ export function AuthPage() {
               )}
             </div>
 
-            {error && (
+            {(error || blockedMessage) && (
               <div
                 role="alert"
-                className="p-3 rounded-[12px] bg-[#FFDAD6] text-[#93000A] text-[14px] leading-5"
+                className="p-3 rounded-[12px] bg-[#FFDAD6] text-[#93000A] text-[14px] leading-5 flex items-start justify-between gap-2"
               >
-                {error}
+                <span>{error || blockedMessage}</span>
+                {blockedMessage && !error && (
+                  <button
+                    type="button"
+                    onClick={clearBlockedMessage}
+                    className="text-xs underline shrink-0"
+                  >
+                    Dismiss
+                  </button>
+                )}
               </div>
             )}
 
@@ -501,24 +517,24 @@ export function AuthPage() {
                   )}
                 </div>
 
-                <div className="rounded-[16px] bg-[#F3F4F0] border border-[#C1C8C2] p-1.5 flex flex-col gap-1.5">
+                <div className="rounded-[16px] bg-[#F3F4F0] border border-[#C1C8C2] p-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {demoAccounts.map((a) => {
                     const meta = DEMO_META[a.role] || DEMO_META.farmer;
                     const isFilled = filledRole === a.role;
                     return (
                       <article
                         key={a.role}
-                        className="px-3.5 py-2 rounded-[12px] bg-white border border-[#C1C8C2] flex items-center justify-between gap-3"
+                        className="px-3 py-2 rounded-[12px] bg-white border border-[#C1C8C2] flex items-center justify-between gap-2"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <div className="w-8 h-8 rounded-[8px] bg-[#D5E7DA] text-[#1E2D24] flex items-center justify-center shrink-0">
-                            <Icon name={meta.icon} className="text-[18px]" />
+                            <Icon name={meta.icon} className="text-[17px]" />
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <h3 className="text-[14px] leading-5 font-semibold text-[#1A1C1A] truncate">
-                              {a.label}
+                            <h3 className="text-[13px] leading-4 font-semibold text-[#1A1C1A] truncate">
+                              {a.label.split(' (')[0]}
                             </h3>
-                            <p className="text-[12px] leading-[14px] tracking-[0.2px] font-medium text-[#414943] truncate tabular-nums">
+                            <p className="text-[11px] leading-[14px] font-medium text-[#414943] truncate tabular-nums">
                               {isHi ? meta.subtitleHi : meta.subtitleEn}
                             </p>
                           </div>
@@ -526,7 +542,7 @@ export function AuthPage() {
                         <button
                           type="button"
                           onClick={() => prefillDemo(a)}
-                          className={`px-4 py-1.5 rounded-[8px] text-[12px] leading-4 font-semibold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002717] ${
+                          className={`px-2.5 py-1.5 rounded-[8px] text-[11.5px] leading-4 font-semibold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#002717] ${
                             isFilled
                               ? 'bg-[#DCFCE7] text-[#14532D]'
                               : 'bg-[#D5E7DA] text-[#1E2D24] hover:bg-[#DDE4DD]'

@@ -71,6 +71,12 @@ export function ReportPricePage() {
     if (m) setGps((prev) => ({ ...prev, label: m.gate_label || m.name }));
   };
 
+  useEffect(() => {
+    return () => {
+      if (receiptPreview) URL.revokeObjectURL(receiptPreview);
+    };
+  }, [receiptPreview]);
+
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -81,9 +87,15 @@ export function ReportPricePage() {
     setError('');
     setReceiptFile(file);
     if (file.type.startsWith('image/')) {
-      setReceiptPreview(URL.createObjectURL(file));
+      setReceiptPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(file);
+      });
     } else {
-      setReceiptPreview(null);
+      setReceiptPreview((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
     }
   };
 
@@ -328,7 +340,9 @@ export function ReportPricePage() {
               <div className="flex items-center justify-between gap-2 bg-sprout/55 rounded-[12px] px-3 py-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Icon name="gps_fixed" className="text-[16px] text-leaf shrink-0" />
-                  <span className="font-label text-[12px] text-primary truncate">{gps.label}</span>
+                  <span className="font-label text-[12px] text-primary truncate">
+                    {gps.label || 'Selecting mandi location…'}
+                  </span>
                 </div>
                 <span className="font-mono text-[11px] text-on-surface-variant tabular-nums shrink-0">
                   {formatShortDateTime()}
@@ -338,7 +352,7 @@ export function ReportPricePage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !cropSlug || !mandiSlug}
               className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] px-6 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg shadow-pill hover:bg-primary-container disabled:opacity-60 transition"
             >
               <Icon name="check_circle" className="text-[20px]" />

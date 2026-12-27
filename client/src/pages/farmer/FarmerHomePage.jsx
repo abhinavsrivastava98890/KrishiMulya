@@ -166,6 +166,7 @@ export function FarmerHomePage() {
   const best = data?.bestMandi || null;
   const watchlistCrops = crops.slice(0, 3);
   const currentCrop = data?.crop || crops.find((crop) => crop.slug === selectedCrop);
+  const effectiveCropSlug = currentCrop?.slug || selectedCrop;
   const cropName = currentCrop
     ? lang === 'hi'
       ? currentCrop.name_hi
@@ -179,22 +180,22 @@ export function FarmerHomePage() {
   const visibleReports = reports.slice(0, 4);
   const actionCards = [
     {
-      to: `/farmer/compare?crop=${selectedCrop}&qty=20`,
+      to: `/farmer/compare?crop=${effectiveCropSlug}&qty=20`,
       icon: 'balance',
       title: t.compareMandis,
     },
     {
-      to: `/farmer/calculator?crop=${selectedCrop}&mandi=${best?.slug || 'kanpur'}&qty=20`,
+      to: `/farmer/calculator?crop=${effectiveCropSlug}&mandi=${best?.slug || ''}&qty=20`,
       icon: 'calculate',
       title: t.calculateProfit,
     },
     {
-      to: `/farmer/report?crop=${selectedCrop}`,
+      to: `/farmer/report?crop=${effectiveCropSlug}`,
       icon: 'post_add',
       title: t.reportPrice,
     },
     {
-      to: `/farmer/compare?crop=${selectedCrop}&qty=20&sort=distance&maxKm=100`,
+      to: `/farmer/compare?crop=${effectiveCropSlug}&qty=20&sort=distance&maxKm=100`,
       icon: 'location_on',
       title: t.nearbyMandis,
     },
@@ -266,7 +267,7 @@ export function FarmerHomePage() {
             )}
           </div>
 
-          <h1 className="font-headline text-[clamp(1.8rem,4vw,2.65rem)] font-bold leading-[1.08] tracking-[-0.035em] text-[#10271A] drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)] sm:text-[#183928] sm:drop-shadow-none">
+          <h1 className="font-headline text-[clamp(1.8rem,4vw,2.65rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#10271A] drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)] sm:text-[#183928] sm:drop-shadow-none">
             {t.dashboardWelcome}
           </h1>
           <p className="mt-2 font-body text-[15px] font-semibold text-[#10271A] drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)] sm:text-[17px] sm:font-medium sm:text-[#2D4A3A] sm:drop-shadow-none">
@@ -295,7 +296,6 @@ export function FarmerHomePage() {
       heroMode
       heroContent={heroContent}
       wide
-      hideSideNav
       dashboardHeader
     >
       <div className="mx-auto grid w-full max-w-[1504px] gap-4 pb-3 lg:gap-5">
@@ -303,6 +303,29 @@ export function FarmerHomePage() {
           <div className="rounded-[14px] bg-[#FEE8E6] p-3 font-body text-[14px] text-[#841C13]" role="alert">
             {error}
           </div>
+        )}
+
+        {/* Contextual Validator CTA (keeps BottomNav strictly at 5 items) */}
+        {(user?.role === 'verifier' || (user?.role === 'farmer' && Number(user?.trust_score || 0) >= 80)) && (
+          <Link
+            to="/verifier"
+            className="flex items-center justify-between gap-3 rounded-[18px] border border-[#4A8C3C]/25 bg-[#E7F0DF]/75 px-4 py-3 text-[#183928] transition hover:bg-[#E7F0DF]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#4A8C3C] shadow-sm">
+                <Icon name="verified_user" filled className="text-[20px]" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-headline text-[14px] font-medium truncate">
+                  {t.verifierQueueTitle || 'Community Verification Queue'}
+                </p>
+                <p className="font-body text-[12px] text-[#3B5446] truncate">
+                  Trust {user?.trust_score}/100 · Help verify outlier mandi rates (weight 2.0)
+                </p>
+              </div>
+            </div>
+            <Icon name="arrow_forward" className="shrink-0 text-[18px] text-[#397A36]" />
+          </Link>
         )}
 
         <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
@@ -346,20 +369,20 @@ export function FarmerHomePage() {
                     <div className="mt-2 flex flex-wrap gap-x-2 text-[10px] leading-tight text-[#48564B]">
                       <span>
                         {t.minRate}{' '}
-                        <span className="whitespace-nowrap text-[11px] font-bold text-[#183928] tabular-nums">
+                        <span className="whitespace-nowrap text-[11px] font-semibold text-[#183928] tabular-nums">
                           {nearestMandi.minPrice != null ? formatINR(nearestMandi.minPrice) : '—'}
                         </span>
                       </span>
                       <span>
                         {t.maxRate}{' '}
-                        <span className="whitespace-nowrap text-[11px] font-bold text-[#183928] tabular-nums">
+                        <span className="whitespace-nowrap text-[11px] font-semibold text-[#183928] tabular-nums">
                           {nearestMandi.maxPrice != null ? formatINR(nearestMandi.maxPrice) : '—'}
                         </span>
                       </span>
                     </div>
                   </div>
                   <div className="min-w-0 shrink-0 text-right">
-                    <p className="whitespace-nowrap font-display text-[15px] font-bold leading-tight text-[#183928] tabular-nums sm:text-[18px]">
+                    <p className="whitespace-nowrap font-display text-[15px] font-semibold leading-tight text-[#183928] tabular-nums sm:text-[18px]">
                       {formatINR(nearestMandi.displayPrice)}
                       <span className="ml-1 text-[10px] font-normal text-[#536559]">/q</span>
                     </p>
@@ -411,7 +434,7 @@ export function FarmerHomePage() {
                       <span className="max-w-full truncate text-[11px] font-medium text-[#314839]">
                         {cropTitle}
                       </span>
-                      <span className="mt-1 inline-flex max-w-full items-baseline gap-0.5 font-headline text-[14px] font-bold leading-none text-[#183928] tabular-nums">
+                      <span className="mt-1 inline-flex max-w-full items-baseline gap-0.5 font-headline text-[14px] font-semibold leading-none text-[#183928] tabular-nums">
                         <span className="truncate">{market ? formatINR(market.displayPrice) : watchlistLoading ? '…' : '—'}</span>
                         <span className="shrink-0 text-[9px] font-normal text-[#536559]">/q</span>
                       </span>
@@ -432,22 +455,22 @@ export function FarmerHomePage() {
         <div
           role="group"
           aria-label={t.quickActions}
-          className="grid w-full min-w-0 grid-cols-4 gap-1 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4"
+          className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4"
         >
           {actionCards.map((action) => (
             <Link
               key={action.title}
               to={action.to}
-              className="dashboard-action-card group flex h-[66px] min-w-0 flex-col items-center justify-center rounded-[12px] px-1 py-1 text-center transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A8C3C] sm:h-auto sm:min-h-[112px] sm:rounded-[16px] sm:px-3 sm:py-1.5 lg:min-h-[120px]"
+              className="dashboard-action-card group flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] px-2.5 py-2 text-center transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A8C3C] sm:min-h-[112px] sm:px-3 sm:py-1.5 lg:min-h-[120px]"
             >
               <Icon
                 name={action.icon}
                 filled={action.icon === 'location_on'}
-                className="text-[20px] text-[#183928] transition-transform duration-200 group-hover:scale-105 sm:text-[32px] lg:text-[34px]"
+                className="text-[26px] text-[#183928] transition-transform duration-200 group-hover:scale-105 sm:text-[32px] lg:text-[34px]"
               />
-              <span className="mt-0.5 inline-flex max-w-full items-center justify-center gap-0.5 font-headline text-[10px] font-semibold leading-[1.05] text-[#183928] sm:mt-1.5 sm:gap-1 sm:text-[13px] sm:leading-tight">
-                <span className="max-w-[48px] sm:max-w-[90px]">{action.title}</span>
-                <Icon name="chevron_right" className="shrink-0 text-[12px] sm:text-[14px]" />
+              <span className="mt-1 inline-flex max-w-full items-center justify-center gap-0.5 font-headline text-[12px] font-semibold leading-tight text-[#183928] sm:mt-1.5 sm:gap-1 sm:text-[13px]">
+                <span className="truncate">{action.title}</span>
+                <Icon name="chevron_right" className="hidden shrink-0 text-[14px] sm:inline-block" />
               </span>
             </Link>
           ))}
@@ -499,20 +522,20 @@ export function FarmerHomePage() {
                     <div className="mt-1 flex flex-wrap gap-x-2 text-[10px] leading-tight text-[#48564B] sm:mx-auto sm:mt-0 sm:shrink-0 sm:gap-x-4 sm:text-[12px]">
                       <span>
                         {t.minRate}{' '}
-                        <span className="whitespace-nowrap font-bold tabular-nums text-[#183928] text-[11px] sm:text-[14px]">
+                        <span className="whitespace-nowrap font-semibold tabular-nums text-[#183928] text-[11px] sm:text-[14px]">
                           {mandi.minPrice != null ? formatINR(mandi.minPrice) : '—'}
                         </span>
                       </span>
                       <span>
                         {t.maxRate}{' '}
-                        <span className="whitespace-nowrap font-bold tabular-nums text-[#183928] text-[11px] sm:text-[14px]">
+                        <span className="whitespace-nowrap font-semibold tabular-nums text-[#183928] text-[11px] sm:text-[14px]">
                           {mandi.maxPrice != null ? formatINR(mandi.maxPrice) : '—'}
                         </span>
                       </span>
                     </div>
                   </div>
                   <div className="min-w-0 shrink-0 text-right">
-                    <p className="whitespace-nowrap font-display text-[14px] font-bold leading-tight text-[#183928] tabular-nums sm:text-[18px]">
+                    <p className="whitespace-nowrap font-display text-[14px] font-semibold leading-tight text-[#183928] tabular-nums sm:text-[18px]">
                       {formatINR(mandi.displayPrice)}
                       <span className="ml-1 text-[10px] font-normal text-[#536559] sm:text-[11px]">/q</span>
                     </p>
@@ -547,14 +570,9 @@ export function FarmerHomePage() {
           <section className="dashboard-card min-w-0 p-4">
             <SectionHeading icon="account_balance" title={t.govtSchemes} />
             <div className="flex items-center gap-4">
-              <img
-                src={
-                  user?.avatar_url ||
-                  'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp'
-                }
-                alt={user?.full_name || ''}
-                className="hidden h-[104px] w-[132px] shrink-0 rounded-[15px] object-cover sm:block"
-              />
+              <div className="hidden h-[104px] w-[132px] shrink-0 items-center justify-center rounded-[15px] border border-[#DCE5CC] bg-[#E9EEDC] text-[#234F37] sm:flex">
+                <Icon name="account_balance" className="text-[48px]" />
+              </div>
               <div className="min-w-0 flex-1">
                 <h3 className="font-headline text-[14px] font-semibold text-[#202C24]">
                   {t.pmKisanTitle}
@@ -572,7 +590,7 @@ export function FarmerHomePage() {
               </div>
               <div className="hidden min-w-[118px] shrink-0 border-l border-[#183928]/10 pl-4 sm:block">
                 <p className="text-[11px] text-[#536559]">{t.officialRate}</p>
-                <p className="mt-1 font-display text-[22px] font-bold leading-none text-[#183928] tabular-nums">
+                <p className="mt-1 font-display text-[22px] font-semibold leading-none text-[#183928] tabular-nums">
                   {best ? formatINR(best.officialPrice) : '—'}
                 </p>
                 <p className="mt-1 text-[10px] text-[#536559]">{cropName} · {t.perQuintalShort}</p>
@@ -675,7 +693,7 @@ export function FarmerHomePage() {
               className="absolute bottom-0 right-3 text-[76px] text-[#234F37]/90 sm:right-5 sm:text-[100px] lg:right-7 lg:text-[116px]"
             />
             <div className="relative z-10 max-w-[340px] px-5 py-5 sm:px-6 sm:py-6 lg:max-w-[390px]">
-              <h2 className="font-headline text-[18px] font-bold leading-tight tracking-[-0.02em] text-[#183928] sm:text-[20px]">
+              <h2 className="font-headline text-[18px] font-semibold leading-tight tracking-[-0.02em] text-[#183928] sm:text-[20px]">
                 {t.empoweringFarmersTitle}
               </h2>
               <p className="mt-2 font-body text-[13px] font-medium text-[#314839] sm:text-[14px]">

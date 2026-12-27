@@ -19,15 +19,27 @@ function navigationItems(role, t) {
     { to: '/profile', icon: 'person', label: t.navProfile },
   ];
 
-  const adminItems = [
-    { to: '/admin', icon: 'dashboard', label: t.navAdmin, end: true },
-    { to: '/admin/queue', icon: 'fact_check', label: t.navQueue },
-    { to: '/admin/flagged', icon: 'flag', label: t.navFlagged },
-    { to: '/admin/rates', icon: 'price_change', label: t.navAll },
+  const verifierItems = [
+    { to: '/verifier', icon: 'fact_check', label: t.navQueue || 'Queue', end: true },
+    { to: '/verifier/history', icon: 'history', label: t.navHistory || 'History' },
+    { to: '/farmer/compare', icon: 'bar_chart', label: t.navRates },
+    { to: '/farmer/report', icon: 'add_a_photo', label: t.navReport },
     { to: '/profile', icon: 'person', label: t.navProfile },
   ];
 
-  return role === 'admin' ? adminItems : role === 'trader' ? traderItems : farmerItems;
+  // Kept strictly at 5 items so mobile BottomNav grid-cols-5 stays crisp
+  const adminItems = [
+    { to: '/admin', icon: 'dashboard', label: t.navAdmin, end: true },
+    { to: '/admin/sync', icon: 'sync', label: t.navSync || 'Sync' },
+    { to: '/admin/catalog', icon: 'store', label: t.navCatalog || 'Catalog' },
+    { to: '/admin/users', icon: 'manage_accounts', label: t.navUsers || 'Users' },
+    { to: '/profile', icon: 'person', label: t.navProfile },
+  ];
+
+  if (role === 'admin') return adminItems;
+  if (role === 'verifier') return verifierItems;
+  if (role === 'trader') return traderItems;
+  return farmerItems;
 }
 
 export function useNavigation() {
@@ -82,7 +94,7 @@ export function BottomNav() {
   const cols = items.length === 4 ? 'grid-cols-4' : 'grid-cols-5';
 
   return (
-    <div className="pointer-events-none fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] -translate-x-1/2 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
+    <div className="pointer-events-none fixed bottom-0 left-1/2 z-30 w-full max-w-[430px] sm:max-w-[540px] -translate-x-1/2 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
       <nav
         aria-label="Primary navigation"
         className="glass-nav-pill pointer-events-auto rounded-[28px] px-2 pt-2 pb-1.5"
@@ -92,19 +104,5 @@ export function BottomNav() {
         </div>
       </nav>
     </div>
-  );
-}
-
-export function SideNav() {
-  const items = useNavigation();
-
-  return (
-    <aside className="hidden w-[230px] shrink-0 border-r border-outline-variant/70 bg-white/55 px-4 py-7 lg:block">
-      <nav aria-label="Primary navigation" className="sticky top-28 flex flex-col gap-1.5">
-        {items.map((item) => (
-          <NavigationLink key={item.to} item={item} desktop />
-        ))}
-      </nav>
-    </aside>
   );
 }

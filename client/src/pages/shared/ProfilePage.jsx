@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
 import { TrustBadge } from '../../components/ui/TrustBadge';
@@ -46,7 +46,8 @@ export function ProfilePage() {
   const roleLabels = {
     farmer: 'Farmer Panel',
     trader: 'Trader / FPO Panel',
-    admin: 'Admin Moderation Panel',
+    verifier: 'Community Verifier Panel',
+    admin: 'System Admin Governance Desk',
   };
 
   return (
@@ -69,7 +70,9 @@ export function ProfilePage() {
             <h1 className="font-headline text-headline-md text-primary mt-1 truncate">
               {user?.full_name}
             </h1>
-            <p className="font-mono text-[11px] text-on-surface-variant truncate">{user?.email}</p>
+            <p className="font-mono text-[11px] text-on-surface-variant truncate">
+              {user?.email || user?.phone || '—'}
+            </p>
           </div>
         </section>
 
@@ -153,8 +156,18 @@ export function ProfilePage() {
           </button>
         </form>
 
-        {/* Language & Logout */}
+        {/* Language, Validator Shortcut & Logout */}
         <div className="flex flex-col gap-2.5 lg:col-start-1 lg:row-start-3">
+          {(user?.role === 'verifier' ||
+            ((user?.role === 'farmer' || user?.role === 'trader') && Number(user?.trust_score || 0) >= 80)) && (
+            <Link
+              to="/verifier"
+              className="min-h-[48px] px-4 rounded-full bg-sprout border border-leaf/25 font-label text-label-lg text-primary flex items-center justify-center gap-2 hover:brightness-95 transition"
+            >
+              <Icon name="verified_user" filled className="text-[18px] text-leaf" />
+              <span>Open Community Verifier Queue</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={toggleLanguage}
