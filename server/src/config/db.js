@@ -35,6 +35,35 @@ export async function query(text, params = []) {
   return pool.query(text, params);
 }
 
+/**
+ * Runs fn(client) inside a single PostgreSQL transaction on a dedicated client.
+ * Safe with PgBouncer transaction pooling (:6543) as long as all queries inside
+ * fn use the provided client rather than pool.query().
+ */
+export async function withTransaction(fn) {
+  if (!pool) {
+    const err = new Error('DATABASE_URL is not configured.');
+    err.status = 500;
+    throw err;
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const result = await fn(client);
+    await client.query('commit');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('rollback');
+    } catch {
+      // Ignore rollback errors if connection was already dropped
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export async function checkDatabaseConnection() {
   if (!pool) return false;
   await pool.query('select 1');

@@ -11,11 +11,16 @@ create table if not exists public.profiles (
   phone text unique,
   password_hash text,
   full_name text not null,
-  role text not null default 'farmer' check (role in ('farmer', 'trader', 'admin')),
+  role text not null default 'farmer' check (role in ('farmer', 'trader', 'verifier', 'admin')),
   district text default 'Kanpur Dehat, UP',
   lat double precision default 26.4070,
   lng double precision default 80.0256,
   trust_score integer not null default 60 check (trust_score between 0 and 100),
+  is_blocked boolean not null default false,
+  blocked_reason text,
+  blocked_at timestamptz,
+  votes_cast integer not null default 0,
+  accurate_votes integer not null default 0,
   language text not null default 'en' check (language in ('en', 'hi')),
   organization_name text,
   avatar_url text default 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp',
@@ -29,6 +34,16 @@ alter table public.profiles add column if not exists password_hash text;
 alter table public.profiles alter column id set default gen_random_uuid();
 alter table public.profiles alter column email drop not null;
 alter table public.profiles drop constraint if exists profiles_id_fkey;
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('farmer', 'trader', 'verifier', 'admin'));
+alter table public.profiles add column if not exists is_blocked boolean not null default false;
+alter table public.profiles add column if not exists blocked_reason text;
+alter table public.profiles add column if not exists blocked_at timestamptz;
+alter table public.profiles add column if not exists votes_cast integer not null default 0;
+alter table public.profiles add column if not exists accurate_votes integer not null default 0;
+create index if not exists idx_profiles_role_blocked
+  on public.profiles (role, is_blocked);
 create unique index if not exists idx_profiles_phone_unique
   on public.profiles (phone) where phone is not null;
 
@@ -93,6 +108,19 @@ create table if not exists public.official_prices (
 create index if not exists idx_official_prices_lookup
   on public.official_prices (mandi_id, crop_id, grade, recorded_date desc, created_at desc);
 
+-- Deduplicate any existing rows before creating the unique index (keeps newest row)
+delete from public.official_prices a
+using public.official_prices b
+where a.id < b.id
+  and a.mandi_id = b.mandi_id
+  and a.crop_id = b.crop_id
+  and a.grade = b.grade
+  and a.recorded_date = b.recorded_date
+  and a.source = b.source;
+
+create unique index if not exists idx_official_prices_unique
+  on public.official_prices (mandi_id, crop_id, grade, recorded_date, source);
+
 -- ---------------------------------------------------------------------------
 -- 5. Community Price Reports
 -- ---------------------------------------------------------------------------
@@ -119,8 +147,20 @@ create table if not exists public.price_reports (
   reviewed_by uuid references public.profiles(id) on delete set null,
   admin_notes text,
   reviewed_at timestamptz,
+  upvotes_weight numeric(6,2) not null default 0,
+  downvotes_weight numeric(6,2) not null default 0,
+  votes_count integer not null default 0,
+  verified_by_consensus boolean not null default false,
+  consensus_resolved_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- Idempotent column upgrades for existing live price_reports tables
+alter table public.price_reports add column if not exists upvotes_weight numeric(6,2) not null default 0;
+alter table public.price_reports add column if not exists downvotes_weight numeric(6,2) not null default 0;
+alter table public.price_reports add column if not exists votes_count integer not null default 0;
+alter table public.price_reports add column if not exists verified_by_consensus boolean not null default false;
+alter table public.price_reports add column if not exists consensus_resolved_at timestamptz;
 
 create index if not exists idx_price_reports_status
   on public.price_reports (status, created_at desc);
@@ -128,6 +168,8 @@ create index if not exists idx_price_reports_lookup
   on public.price_reports (mandi_id, crop_id, grade, status, created_at desc);
 create index if not exists idx_price_reports_hash
   on public.price_reports (receipt_hash) where receipt_hash is not null;
+create index if not exists idx_price_reports_reporter
+  on public.price_reports (reporter_id, created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- 6. Trader / FPO Buying Offers
@@ -152,6 +194,8 @@ create table if not exists public.trader_offers (
 
 create index if not exists idx_trader_offers_active
   on public.trader_offers (is_active, crop_id, mandi_id, updated_at desc);
+create index if not exists idx_trader_offers_trader
+  on public.trader_offers (trader_id, updated_at desc);
 
 -- ---------------------------------------------------------------------------
 -- 7. Notifications & Admin Audit Logs
@@ -179,6 +223,62 @@ create table if not exists public.audit_logs (
   created_at timestamptz not null default now()
 );
 
+create index if not exists idx_audit_logs_created
+  on public.audit_logs (created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 8. Decentralised Governance: Consensus Votes, Crop Demands & Gov Sync Logs
+-- ---------------------------------------------------------------------------
+create table if not exists public.report_votes (
+  id uuid primary key default gen_random_uuid(),
+  report_id uuid not null references public.price_reports(id) on delete cascade,
+  voter_id uuid not null references public.profiles(id) on delete cascade,
+  vote text not null check (vote in ('up', 'down')),
+  voter_weight numeric(4,2) not null,
+  reason text,
+  created_at timestamptz not null default now(),
+  unique (report_id, voter_id)
+);
+
+create index if not exists idx_report_votes_report
+  on public.report_votes (report_id);
+create index if not exists idx_report_votes_voter
+  on public.report_votes (voter_id, created_at desc);
+
+create table if not exists public.crop_demands (
+  id uuid primary key default gen_random_uuid(),
+  trader_id uuid references public.profiles(id) on delete set null,
+  mandi_id uuid not null references public.mandis(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete cascade,
+  grade text not null default 'A' check (grade in ('A', 'B', 'C')),
+  needed_qty_q numeric(10,2) not null check (needed_qty_q > 0),
+  urgency text not null default 'medium' check (urgency in ('low', 'medium', 'high')),
+  notes text,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_crop_demands_active
+  on public.crop_demands (is_active, crop_id, mandi_id, updated_at desc);
+create index if not exists idx_crop_demands_trader
+  on public.crop_demands (trader_id, updated_at desc);
+
+create table if not exists public.sync_logs (
+  id uuid primary key default gen_random_uuid(),
+  source text not null default 'agmarknet',
+  status text not null check (status in ('ok', 'error', 'skipped')),
+  records_fetched integer not null default 0,
+  records_upserted integer not null default 0,
+  error_message text,
+  triggered_by uuid references public.profiles(id) on delete set null,
+  started_at timestamptz not null default now(),
+  finished_at timestamptz
+);
+
+create index if not exists idx_sync_logs_started
+  on public.sync_logs (started_at desc);
+
 -- Keep RLS enabled on all tables for defense-in-depth against direct anon REST access
 -- (our Express backend connects as the database owner via DATABASE_URL).
 alter table public.profiles enable row level security;
@@ -190,3 +290,6 @@ alter table public.price_reports enable row level security;
 alter table public.trader_offers enable row level security;
 alter table public.notifications enable row level security;
 alter table public.audit_logs enable row level security;
+alter table public.report_votes enable row level security;
+alter table public.crop_demands enable row level security;
+alter table public.sync_logs enable row level security;

@@ -17,6 +17,19 @@ export const isCloudinaryConfigured = Boolean(
   cloudinaryUrl || (cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret)
 );
 
+const rawJwtSecret = (process.env.JWT_SECRET || process.env.DEMO_SESSION_SECRET || '').trim();
+const DEFAULT_JWT_SECRET = 'krishimulya-local-demo-secret-change-me';
+export const isProduction = process.env.NODE_ENV === 'production';
+
+if (isProduction && (!rawJwtSecret || rawJwtSecret === DEFAULT_JWT_SECRET)) {
+  throw new Error(
+    '[KrishiMulya] Missing or default JWT_SECRET in production. Set a strong JWT_SECRET in server/.env.'
+  );
+}
+
+export const allowEmailAuth =
+  process.env.ALLOW_EMAIL_AUTH === 'true' || (!isProduction && process.env.ALLOW_EMAIL_AUTH !== 'false');
+
 export const env = {
   port: Number(process.env.PORT) || 5001,
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
@@ -27,15 +40,12 @@ export const env = {
   cloudinaryApiKey,
   cloudinaryApiSecret,
   cloudinaryFolder: (process.env.CLOUDINARY_FOLDER || 'krishimulya/receipts').trim(),
-  jwtSecret: (
-    process.env.JWT_SECRET ||
-    process.env.DEMO_SESSION_SECRET ||
-    'krishimulya-local-demo-secret-change-me'
+  dataGovApiKey: (process.env.DATA_GOV_API_KEY || '').trim(),
+  agmarknetResourceId: (
+    process.env.AGMARKNET_RESOURCE_ID || '9ef84268-d588-465a-a308-a864a43d0070'
   ).trim(),
-  demoSessionSecret: (
-    process.env.JWT_SECRET ||
-    process.env.DEMO_SESSION_SECRET ||
-    'krishimulya-local-demo-secret-change-me'
-  ).trim(),
+  agmarknetState: (process.env.AGMARKNET_STATE || 'Uttar Pradesh').trim(),
+  jwtSecret: rawJwtSecret || DEFAULT_JWT_SECRET,
+  demoSessionSecret: rawJwtSecret || DEFAULT_JWT_SECRET,
   uploadsDir: path.resolve(__dirname, '../../uploads'),
 };
