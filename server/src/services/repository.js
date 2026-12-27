@@ -158,7 +158,8 @@ export async function createProfile(record) {
         record.trust_score ?? 60,
         record.language || 'en',
         record.organization_name || null,
-        record.avatar_url || '/assets/farmer-avatar.webp',
+        record.avatar_url ||
+          'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp',
       ]
     );
     return normalizeProfile(rows[0]);
@@ -647,4 +648,29 @@ export async function listUsersByRole(role) {
     return rows;
   }
   return demoStore.users.filter((u) => u.role === role).map((u) => ({ id: u.id }));
+}
+
+export async function getPublicStats() {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(`
+      select
+        (select count(*)::int from public.mandis where is_active = true) as mandis_count,
+        (select count(*)::int from public.crops where is_active = true) as crops_count,
+        (select count(*)::int from public.price_reports where status = 'verified') as verified_reports_count,
+        (select count(*)::int from public.trader_offers where is_active = true) as active_offers_count
+    `);
+    const r = rows[0] || {};
+    return {
+      mandisCount: r.mandis_count || 0,
+      cropsCount: r.crops_count || 0,
+      verifiedReportsCount: r.verified_reports_count || 0,
+      activeOffersCount: r.active_offers_count || 0,
+    };
+  }
+  return {
+    mandisCount: demoStore.mandis.filter((m) => m.is_active).length,
+    cropsCount: demoStore.crops.filter((c) => c.is_active).length,
+    verifiedReportsCount: demoStore.price_reports.filter((r) => r.status === 'verified').length,
+    activeOffersCount: demoStore.trader_offers.filter((o) => o.is_active).length,
+  };
 }

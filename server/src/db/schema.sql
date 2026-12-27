@@ -18,7 +18,7 @@ create table if not exists public.profiles (
   trust_score integer not null default 60 check (trust_score between 0 and 100),
   language text not null default 'en' check (language in ('en', 'hi')),
   organization_name text,
-  avatar_url text default '/assets/farmer-avatar.webp',
+  avatar_url text default 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

@@ -105,9 +105,15 @@ async function runSetup() {
     const traderId = traderRes.rows[0]?.id;
     const adminId = adminRes.rows[0]?.id;
 
+    const SAMPLE_SLIP_URL =
+      'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306513/krishimulya/receipts/sample-mandi-slip.svg';
+    await client.query(
+      `update public.price_reports set receipt_path = $1 where receipt_name is not null and receipt_path is null`,
+      [SAMPLE_SLIP_URL]
+    );
     if (farmerId) {
       await client.query(
-        `update public.price_reports set reporter_id = $1, receipt_path = coalesce(receipt_path, '/assets/demo-slip.svg')
+        `update public.price_reports set reporter_id = $1
          where reporter_name = 'Ramesh Yadav' and reporter_id is null`,
         [farmerId]
       );

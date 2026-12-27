@@ -5,11 +5,11 @@
 -- 1. Crops
 -- ---------------------------------------------------------------------------
 insert into public.crops (slug, name_en, name_hi, default_variety, icon_url, sort_order) values
-  ('wheat', 'Wheat', 'गेहूँ', 'Grade A', '/assets/crop-wheat.webp', 1),
-  ('rice', 'Rice', 'चावल', 'Basmati (Grade A)', '/assets/crop-rice.webp', 2),
-  ('potato', 'Potato', 'आलू', 'Agra Variety', '/assets/crop-potato.webp', 3),
-  ('onion', 'Onion', 'प्याज', 'Red Onion (Nashik)', '/assets/crop-onion.webp', 4),
-  ('tomato', 'Tomato', 'टमाटर', 'Hybrid Tomato', '/assets/crop-tomato.webp', 5)
+  ('wheat', 'Wheat', 'गेहूँ', 'Grade A', 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306484/krishimulya/crops/wheat.webp', 1),
+  ('rice', 'Rice', 'चावल', 'Basmati (Grade A)', 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306485/krishimulya/crops/rice.webp', 2),
+  ('potato', 'Potato', 'आलू', 'Agra Variety', 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306486/krishimulya/crops/potato.webp', 3),
+  ('onion', 'Onion', 'प्याज', 'Red Onion (Nashik)', 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306486/krishimulya/crops/onion.webp', 4),
+  ('tomato', 'Tomato', 'टमाटर', 'Hybrid Tomato', 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306488/krishimulya/crops/tomato.webp', 5)
 on conflict (slug) do update set
   name_en = excluded.name_en,
   name_hi = excluded.name_hi,

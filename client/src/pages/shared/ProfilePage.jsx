@@ -55,7 +55,10 @@ export function ProfilePage() {
         {/* Identity Card */}
         <section className="glass-price-card flex items-center gap-4 rounded-[24px] p-5 lg:col-start-1 lg:row-start-1">
           <img
-            src={user?.avatar_url || '/assets/farmer-avatar.webp'}
+            src={
+              user?.avatar_url ||
+              'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp'
+            }
             alt={user?.full_name}
             className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-pill shrink-0"
           />

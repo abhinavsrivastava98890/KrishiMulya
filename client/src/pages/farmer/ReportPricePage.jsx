@@ -16,14 +16,14 @@ export function ReportPricePage() {
   const [mandis, setMandis] = useState([]);
   const [myReports, setMyReports] = useState([]);
 
-  const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || 'wheat');
-  const [mandiSlug, setMandiSlug] = useState('kanpur');
-  const [pricePerQ, setPricePerQ] = useState('2450');
+  const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || '');
+  const [mandiSlug, setMandiSlug] = useState('');
+  const [pricePerQ, setPricePerQ] = useState('');
   const [quantityQ, setQuantityQ] = useState('20');
   const [grade, setGrade] = useState('A');
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState(null);
-  const [gps, setGps] = useState({ lat: null, lng: null, label: 'Kanpur Mandi Gate #2' });
+  const [gps, setGps] = useState({ lat: null, lng: null, label: '' });
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -38,10 +38,15 @@ export function ReportPricePage() {
   useEffect(() => {
     Promise.all([apiRequest('/api/crops'), apiRequest('/api/mandis')])
       .then(([cRes, mRes]) => {
-        setCrops(cRes.crops || []);
+        const cs = cRes.crops || [];
         const ms = mRes.mandis || [];
+        setCrops(cs);
         setMandis(ms);
-        if (ms[0]) setGps((prev) => ({ ...prev, label: ms[0].gate_label || ms[0].name }));
+        if (cs[0]) setCropSlug((prev) => prev || cs[0].slug);
+        if (ms[0]) {
+          setMandiSlug((prev) => prev || ms[0].slug);
+          setGps((prev) => ({ ...prev, label: prev.label || ms[0].gate_label || ms[0].name }));
+        }
       })
       .catch(() => {});
     loadMyReports();

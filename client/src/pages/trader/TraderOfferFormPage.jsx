@@ -11,10 +11,10 @@ export function TraderOfferFormPage() {
 
   const [crops, setCrops] = useState([]);
   const [mandis, setMandis] = useState([]);
-  const [crop, setCrop] = useState('wheat');
-  const [mandi, setMandi] = useState('kanpur');
+  const [crop, setCrop] = useState('');
+  const [mandi, setMandi] = useState('');
   const [grade, setGrade] = useState('A');
-  const [offerPricePerQ, setOfferPricePerQ] = useState('2480');
+  const [offerPricePerQ, setOfferPricePerQ] = useState('');
   const [minQtyQ, setMinQtyQ] = useState('10');
   const [maxQtyQ, setMaxQtyQ] = useState('100');
   const [buyerType, setBuyerType] = useState('fpo');
@@ -27,8 +27,12 @@ export function TraderOfferFormPage() {
   useEffect(() => {
     Promise.all([apiRequest('/api/crops'), apiRequest('/api/mandis')])
       .then(([cRes, mRes]) => {
-        setCrops(cRes.crops || []);
-        setMandis(mRes.mandis || []);
+        const cs = cRes.crops || [];
+        const ms = mRes.mandis || [];
+        setCrops(cs);
+        setMandis(ms);
+        if (cs[0]) setCrop((prev) => prev || cs[0].slug);
+        if (ms[0]) setMandi((prev) => prev || ms[0].slug);
       })
       .catch(() => {});
   }, []);
