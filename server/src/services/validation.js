@@ -48,6 +48,12 @@ export function cleanText(value, maxLen = 240) {
   return value.trim().slice(0, maxLen);
 }
 
+export function toISTDateString(value = new Date()) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+}
+
 export function httpError(status, message, details = null) {
   const err = new Error(message);
   err.status = status;

@@ -115,14 +115,17 @@ export function buildMandiComparisons({
 
     const blend = computeBlendedPrice({ officialPrice, verifiedReports });
 
-    // Best active Trader/FPO offer matching qty & crop
+    // Best active Trader/FPO offer matching crop, grade, AND quantity bounds
+    const qtyNum = Number(quantityQ) || 0;
     const eligibleOffers = traderOffers
       .filter(
         (o) =>
           o.is_active &&
           o.mandi_id === mandi.id &&
           o.crop_id === crop.id &&
-          o.grade === grade
+          o.grade === grade &&
+          qtyNum >= Number(o.min_qty_q || 0) &&
+          qtyNum <= Number(o.max_qty_q || Infinity)
       )
       .sort((a, b) => Number(b.offer_price_per_q) - Number(a.offer_price_per_q));
 
@@ -137,6 +140,8 @@ export function buildMandiComparisons({
       communityPrice: blend.communityPrice,
       verifiedCount: blend.verifiedCount,
       receiptVerifiedCount: blend.receiptVerifiedCount,
+      consensusVerifiedCount: blend.consensusVerifiedCount || 0,
+      totalVotesCount: blend.totalVotesCount || 0,
       flaggedCount,
       latestUpdatedAt: blend.latestUpdatedAt,
     });
@@ -180,6 +185,8 @@ export function buildMandiComparisons({
       sourceMode: blend.sourceMode,
       verifiedCount: blend.verifiedCount,
       receiptVerifiedCount: blend.receiptVerifiedCount,
+      consensusVerifiedCount: blend.consensusVerifiedCount || 0,
+      totalVotesCount: blend.totalVotesCount || 0,
       flaggedCount,
       latestUpdatedAt: blend.latestUpdatedAt,
       trustScore,

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { evaluateReportAnomaly } from '../services/anomalyDetector.js';
+import { haversineKm } from '../services/recommendationEngine.js';
 import {
   countMatchingReceiptHashes,
   countRecentReportsByReporter,
@@ -12,7 +13,7 @@ import {
   listMandis,
   listOfficialPrices,
   listReports,
-  listUsersByRole,
+  listValidatorUserIds,
 } from '../services/repository.js';
 import { saveReceiptFile } from '../services/storageService.js';
 import { computeReportTrustPoints } from '../services/trustEngine.js';
@@ -48,7 +49,7 @@ router.get('/reports/mine', requireAuth, async (req, res, next) => {
 router.post(
   '/reports',
   requireAuth,
-  requireRole('farmer', 'admin'),
+  requireRole('farmer', 'verifier'),
   upload.single('receipt'),
   async (req, res, next) => {
     try {
@@ -59,8 +60,8 @@ router.post(
       const quantityQ = toPositiveNumber(req.body?.quantityQ);
 
       if (!cropInput || !mandiInput) throw httpError(400, 'Crop and mandi are required.');
-      if (!pricePerQ) throw httpError(400, 'Enter a valid price per quintal (> 0).');
-      if (!quantityQ) throw httpError(400, 'Enter a valid quantity in quintals (> 0).');
+      if (!pricePerQ || pricePerQ > 500000) throw httpError(400, 'Enter a valid price per quintal (₹1 – ₹5,00,000).');
+      if (!quantityQ || quantityQ > 50000) throw httpError(400, 'Enter a valid quantity in quintals (up to 50,000q).');
 
       const [crops, mandis, officialPrices] = await Promise.all([
         listCrops(),
@@ -88,6 +89,21 @@ router.post(
         countRecentReportsByReporter(req.user.id, 15),
       ]);
 
+      const suppliedLat = req.body?.lat !== undefined && req.body?.lat !== '' ? Number(req.body.lat) : null;
+      const suppliedLng = req.body?.lng !== undefined && req.body?.lng !== '' ? Number(req.body.lng) : null;
+      const hasSuppliedGps =
+        suppliedLat !== null &&
+        suppliedLng !== null &&
+        Number.isFinite(suppliedLat) &&
+        Number.isFinite(suppliedLng) &&
+        suppliedLat >= -90 &&
+        suppliedLat <= 90 &&
+        suppliedLng >= -180 &&
+        suppliedLng <= 180;
+      const distanceFromMandiKm = hasSuppliedGps
+        ? haversineKm(suppliedLat, suppliedLng, Number(mandi.lat), Number(mandi.lng))
+        : null;
+
       const anomaly = evaluateReportAnomaly({
         pricePerQ,
         quantityQ,
@@ -96,14 +112,15 @@ router.post(
         officialPrice,
         recentMatchingHashesCount: matchingHashes,
         reporterRecentCount: recentCount,
+        distanceFromMandiKm,
       });
 
       const potentialTrustPoints = computeReportTrustPoints({
         hasReceipt: Boolean(receiptMeta),
       });
 
-      const lat = req.body?.lat ? Number(req.body.lat) : Number(mandi.lat);
-      const lng = req.body?.lng ? Number(req.body.lng) : Number(mandi.lng);
+      const lat = hasSuppliedGps ? suppliedLat : Number(mandi.lat);
+      const lng = hasSuppliedGps ? suppliedLng : Number(mandi.lng);
       const locationLabel = cleanText(req.body?.locationLabel, 120) || mandi.gate_label || mandi.name;
 
       const created = await createReport({
@@ -127,14 +144,15 @@ router.post(
         status: anomaly.status,
       });
 
-      // Alert Admins immediately if auto-flagged as suspicious
+      // Alert Community Verifiers (+ high-trust validators) when auto-flagged as suspicious
       if (anomaly.status === 'flagged') {
-        const admins = await listUsersByRole('admin');
+        const validatorIds = await listValidatorUserIds();
+        const targets = validatorIds.filter((uid) => uid !== req.user.id);
         await Promise.all(
-          admins.map((a) =>
+          targets.map((uid) =>
             createNotification({
-              user_id: a.id,
-              title: `Suspicious Report Flagged (${mandi.name})`,
+              user_id: uid,
+              title: `Outlier Report Needs Verification (${mandi.name})`,
               body: `${crop.name_en} ₹${pricePerQ}/q flagged (${anomaly.anomalyScore}/100): ${anomaly.flagReason}`,
               type: 'alert',
             })

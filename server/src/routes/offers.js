@@ -36,7 +36,7 @@ router.get('/offers', requireAuth, async (req, res, next) => {
   }
 });
 
-router.post('/offers', requireAuth, requireRole('trader', 'admin'), async (req, res, next) => {
+router.post('/offers', requireAuth, requireRole('trader'), async (req, res, next) => {
   try {
     const cropInput = String(req.body?.crop || '').trim();
     const mandiInput = String(req.body?.mandi || '').trim();
@@ -53,9 +53,11 @@ router.post('/offers', requireAuth, requireRole('trader', 'admin'), async (req, 
     const notes = cleanText(req.body?.notes, 240) || null;
 
     if (!cropInput || !mandiInput) throw httpError(400, 'Crop and mandi are required.');
-    if (!offerPricePerQ) throw httpError(400, 'Enter a valid offer price per quintal.');
-    if (!maxQtyQ || maxQtyQ < minQtyQ) {
-      throw httpError(400, 'Max quantity must be greater than or equal to min quantity.');
+    if (!offerPricePerQ || offerPricePerQ > 500000) {
+      throw httpError(400, 'Enter a valid offer price per quintal (₹1 – ₹5,00,000).');
+    }
+    if (!maxQtyQ || maxQtyQ > 50000 || minQtyQ > 50000 || maxQtyQ < minQtyQ) {
+      throw httpError(400, 'Enter valid quantities (max >= min, up to 50,000q).');
     }
 
     const [crops, mandis] = await Promise.all([listCrops(), listMandis()]);
@@ -85,11 +87,11 @@ router.post('/offers', requireAuth, requireRole('trader', 'admin'), async (req, 
   }
 });
 
-router.patch('/offers/:id', requireAuth, requireRole('trader', 'admin'), async (req, res, next) => {
+router.patch('/offers/:id', requireAuth, requireRole('trader'), async (req, res, next) => {
   try {
     const existing = await getTraderOfferById(req.params.id);
     if (!existing) throw httpError(404, 'Buying offer not found.');
-    if (req.user.role !== 'admin' && existing.trader_id !== req.user.id) {
+    if (existing.trader_id !== req.user.id) {
       throw httpError(403, 'You can only update your own offers.');
     }
 
@@ -127,11 +129,11 @@ router.patch('/offers/:id', requireAuth, requireRole('trader', 'admin'), async (
   }
 });
 
-router.delete('/offers/:id', requireAuth, requireRole('trader', 'admin'), async (req, res, next) => {
+router.delete('/offers/:id', requireAuth, requireRole('trader'), async (req, res, next) => {
   try {
     const existing = await getTraderOfferById(req.params.id);
     if (!existing) throw httpError(404, 'Buying offer not found.');
-    if (req.user.role !== 'admin' && existing.trader_id !== req.user.id) {
+    if (existing.trader_id !== req.user.id) {
       throw httpError(403, 'You can only delete your own offers.');
     }
     await deleteTraderOffer(existing.id);

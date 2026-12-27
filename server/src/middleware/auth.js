@@ -22,6 +22,14 @@ export async function requireAuth(req, res, next) {
     if (!user) {
       return res.status(401).json({ error: 'Authentication required. Please sign in.' });
     }
+    if (user.is_blocked) {
+      return res.status(403).json({
+        error: user.blocked_reason
+          ? `Account suspended: ${user.blocked_reason}`
+          : 'Account suspended. Contact support.',
+        code: 'ACCOUNT_BLOCKED',
+      });
+    }
     req.user = user;
     next();
   } catch (err) {
@@ -41,4 +49,19 @@ export function requireRole(...roles) {
     }
     next();
   };
+}
+
+export function requireValidator(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required.' });
+  }
+  const ok =
+    req.user.role === 'verifier' ||
+    ((req.user.role === 'farmer' || req.user.role === 'trader') && Number(req.user.trust_score || 0) >= 80);
+  if (!ok) {
+    return res.status(403).json({
+      error: 'Access denied. Requires Community Verifier role or Trust Score >= 80.',
+    });
+  }
+  next();
 }

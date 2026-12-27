@@ -1,7 +1,14 @@
-import { query } from '../config/db.js';
+import { query, withTransaction } from '../config/db.js';
 import { isDatabaseConfigured } from '../config/env.js';
 import { demoStore, generateId, sanitizeProfile } from '../data/demoStore.js';
+import {
+  computeTrustAdjustments,
+  evaluateConsensus,
+  getVoterEligibility,
+  VALIDATOR_TRUST_THRESHOLD,
+} from './consensusEngine.js';
 import { resolveReceiptUrl } from './storageService.js';
+import { toISTDateString } from './validation.js';
 
 // In-memory TTL + single-flight cache to eliminate repeated remote DB round-trips.
 // Automatically invalidated on every write mutation so live updates stay immediate.
@@ -39,6 +46,25 @@ function invalidate(...keys) {
   for (const key of keys) cacheStore.delete(key);
 }
 
+export function invalidateMarketCache() {
+  invalidate(
+    'official_prices:all',
+    'official_prices:latest',
+    'reports:all',
+    'offers:all',
+    'demands:all',
+    'stats:public'
+  );
+}
+
+export function invalidateProfileCache(userId) {
+  if (userId) invalidate(`profile:${userId}`);
+}
+
+export function invalidateNotificationsCache(userId) {
+  if (userId) invalidate(`notifs:${userId}`);
+}
+
 export async function warmCache() {
   if (!isDatabaseConfigured) return;
   // Warm pool & core market tables sequentially first so only 1 TLS handshake occurs on boot,
@@ -46,16 +72,17 @@ export async function warmCache() {
   await listCrops();
   await Promise.all([
     listMandis(),
-    listOfficialPrices(),
+    listLatestOfficialPrices(),
     listReports(),
     listTraderOffers({ activeOnly: true }),
+    listCropDemands({ activeOnly: true }),
     getPublicStats(),
   ]);
 }
 
 function formatDateOnly(val) {
   if (!val) return '';
-  if (val instanceof Date) return val.toISOString().slice(0, 10);
+  if (val instanceof Date) return toISTDateString(val);
   return String(val).slice(0, 10);
 }
 
@@ -67,6 +94,11 @@ function normalizeProfile(row) {
     lat: safe.lat !== null && safe.lat !== undefined ? Number(safe.lat) : null,
     lng: safe.lng !== null && safe.lng !== undefined ? Number(safe.lng) : null,
     trust_score: Number(safe.trust_score ?? 60),
+    is_blocked: Boolean(safe.is_blocked),
+    blocked_reason: safe.blocked_reason || null,
+    blocked_at: safe.blocked_at || null,
+    votes_cast: Number(safe.votes_cast ?? 0),
+    accurate_votes: Number(safe.accurate_votes ?? 0),
   };
 }
 
@@ -104,6 +136,20 @@ function normalizeReport(row) {
     lng: row.lng !== null && row.lng !== undefined ? Number(row.lng) : null,
     trust_points_awarded: Number(row.trust_points_awarded ?? 0),
     anomaly_score: Number(row.anomaly_score ?? 0),
+    upvotes_weight: Number(row.upvotes_weight ?? 0),
+    downvotes_weight: Number(row.downvotes_weight ?? 0),
+    votes_count: Number(row.votes_count ?? 0),
+    verified_by_consensus: Boolean(row.verified_by_consensus),
+    consensus_resolved_at: row.consensus_resolved_at || null,
+  };
+}
+
+function normalizeDemand(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    needed_qty_q: Number(row.needed_qty_q),
+    is_active: Boolean(row.is_active),
   };
 }
 
@@ -124,6 +170,12 @@ const PROFILE_ALLOWED_FIELDS = new Set([
   'organization_name',
   'language',
   'trust_score',
+  'role',
+  'is_blocked',
+  'blocked_reason',
+  'blocked_at',
+  'votes_cast',
+  'accurate_votes',
 ]);
 
 const REPORT_ALLOWED_FIELDS = new Set([
@@ -132,6 +184,45 @@ const REPORT_ALLOWED_FIELDS = new Set([
   'reviewed_by',
   'reviewed_at',
   'trust_points_awarded',
+  'upvotes_weight',
+  'downvotes_weight',
+  'votes_count',
+  'verified_by_consensus',
+  'consensus_resolved_at',
+]);
+
+const MANDI_ALLOWED_FIELDS = new Set([
+  'name',
+  'district',
+  'state',
+  'lat',
+  'lng',
+  'default_distance_km',
+  'gate_label',
+  'transport_rate_per_km',
+  'min_transport_fee',
+  'mandi_fee_pct',
+  'handling_fee_flat',
+  'labour_per_quintal',
+  'is_active',
+]);
+
+const CROP_ALLOWED_FIELDS = new Set([
+  'name_en',
+  'name_hi',
+  'default_variety',
+  'icon_url',
+  'sort_order',
+  'is_active',
+]);
+
+const DEMAND_ALLOWED_FIELDS = new Set([
+  'grade',
+  'needed_qty_q',
+  'urgency',
+  'notes',
+  'is_active',
+  'updated_at',
 ]);
 
 const OFFER_ALLOWED_FIELDS = new Set([
@@ -292,84 +383,245 @@ export async function consumeOtpCode(phone, submittedCode) {
 }
 
 export async function listCrops() {
+  const all = await listAllCrops();
+  return all.filter((c) => c.is_active);
+}
+
+export async function listAllCrops() {
   if (isDatabaseConfigured) {
-    return cached('crops:active', CACHE_TTL.catalog, async () => {
-      const { rows } = await query(
-        'select * from public.crops where is_active = true order by sort_order asc'
-      );
+    return cached('crops:all', CACHE_TTL.catalog, async () => {
+      const { rows } = await query('select * from public.crops order by sort_order asc, name_en asc');
       return rows;
     });
   }
-  return [...demoStore.crops].filter((c) => c.is_active).sort((a, b) => a.sort_order - b.sort_order);
+  return [...demoStore.crops].sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export async function createCrop(record) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.crops (slug, name_en, name_hi, default_variety, icon_url, sort_order, is_active)
+       values ($1, $2, $3, $4, $5, $6, true)
+       returning *`,
+      [
+        record.slug,
+        record.name_en,
+        record.name_hi,
+        record.default_variety || null,
+        record.icon_url,
+        Number(record.sort_order || 99),
+      ]
+    );
+    invalidate('crops:all', 'crops:active', 'stats:public');
+    return rows[0];
+  }
+  const created = {
+    id: generateId('crop'),
+    is_active: true,
+    created_at: new Date().toISOString(),
+    ...record,
+  };
+  demoStore.crops.push(created);
+  return created;
+}
+
+export async function updateCrop(id, patch) {
+  if (isDatabaseConfigured) {
+    const { sets, values } = buildUpdateSet(patch, CROP_ALLOWED_FIELDS);
+    if (sets.length === 0) return null;
+    const { rows } = await query(
+      `update public.crops set ${sets.join(', ')} where id = $${values.length + 1} returning *`,
+      [...values, id]
+    );
+    invalidate('crops:all', 'crops:active', 'stats:public');
+    return rows[0] || null;
+  }
+  const idx = demoStore.crops.findIndex((c) => c.id === id);
+  if (idx === -1) return null;
+  demoStore.crops[idx] = { ...demoStore.crops[idx], ...patch };
+  return demoStore.crops[idx];
 }
 
 export async function listMandis() {
+  const all = await listAllMandis();
+  return all.filter((m) => m.is_active);
+}
+
+export async function listAllMandis() {
   if (isDatabaseConfigured) {
-    return cached('mandis:active', CACHE_TTL.catalog, async () => {
-      const { rows } = await query(
-        'select * from public.mandis where is_active = true order by default_distance_km asc'
-      );
+    return cached('mandis:all', CACHE_TTL.catalog, async () => {
+      const { rows } = await query('select * from public.mandis order by default_distance_km asc, name asc');
       return rows.map(normalizeMandi);
     });
   }
   return [...demoStore.mandis]
-    .filter((m) => m.is_active)
     .sort((a, b) => a.default_distance_km - b.default_distance_km)
     .map(normalizeMandi);
 }
 
-export async function listOfficialPrices() {
+export async function createMandi(record) {
   if (isDatabaseConfigured) {
-    return cached('official_prices:all', CACHE_TTL.market, async () => {
-      const { rows } = await query(
-        'select * from public.official_prices order by recorded_date desc, created_at desc'
-      );
+    const { rows } = await query(
+      `insert into public.mandis
+        (slug, name, district, state, lat, lng, default_distance_km, gate_label,
+         transport_rate_per_km, min_transport_fee, mandi_fee_pct, handling_fee_flat, labour_per_quintal, is_active)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,true)
+       returning *`,
+      [
+        record.slug,
+        record.name,
+        record.district,
+        record.state || 'Uttar Pradesh',
+        record.lat,
+        record.lng,
+        record.default_distance_km,
+        record.gate_label || null,
+        record.transport_rate_per_km ?? 50,
+        record.min_transport_fee ?? 300,
+        record.mandi_fee_pct ?? 0.025,
+        record.handling_fee_flat ?? 650,
+        record.labour_per_quintal ?? 0,
+      ]
+    );
+    invalidate('mandis:all', 'mandis:active', 'stats:public');
+    return normalizeMandi(rows[0]);
+  }
+  const created = {
+    id: generateId('mandi'),
+    is_active: true,
+    created_at: new Date().toISOString(),
+    ...record,
+  };
+  demoStore.mandis.push(created);
+  return normalizeMandi(created);
+}
+
+export async function updateMandi(id, patch) {
+  if (isDatabaseConfigured) {
+    const { sets, values } = buildUpdateSet(patch, MANDI_ALLOWED_FIELDS);
+    if (sets.length === 0) return null;
+    const { rows } = await query(
+      `update public.mandis set ${sets.join(', ')} where id = $${values.length + 1} returning *`,
+      [...values, id]
+    );
+    invalidate('mandis:all', 'mandis:active', 'stats:public');
+    return normalizeMandi(rows[0] || null);
+  }
+  const idx = demoStore.mandis.findIndex((m) => m.id === id);
+  if (idx === -1) return null;
+  demoStore.mandis[idx] = { ...demoStore.mandis[idx], ...patch };
+  return normalizeMandi(demoStore.mandis[idx]);
+}
+
+/**
+ * Returns only the latest row per (mandi_id, crop_id, grade) so 30-day trend
+ * history never bloats live comparison/hydration payloads.
+ */
+export async function listLatestOfficialPrices() {
+  if (isDatabaseConfigured) {
+    return cached('official_prices:latest', CACHE_TTL.market, async () => {
+      const { rows } = await query(`
+        select distinct on (mandi_id, crop_id, grade) *
+        from public.official_prices
+        order by mandi_id, crop_id, grade, recorded_date desc,
+          case when source = 'agmarknet' then 0 when source = 'gov_sync' then 1 else 2 end asc,
+          created_at desc
+      `);
       return rows.map(normalizeOfficialPrice);
     });
   }
-  return demoStore.official_prices.map(normalizeOfficialPrice);
+  const seen = new Map();
+  const sorted = [...demoStore.official_prices].sort((a, b) => {
+    const dCmp = String(b.recorded_date).localeCompare(String(a.recorded_date));
+    if (dCmp !== 0) return dCmp;
+    const prio = (s) => (s === 'agmarknet' ? 0 : s === 'gov_sync' ? 1 : 2);
+    return prio(a.source) - prio(b.source);
+  });
+  for (const row of sorted) {
+    const key = `${row.mandi_id}|${row.crop_id}|${row.grade}`;
+    if (!seen.has(key)) seen.set(key, normalizeOfficialPrice(row));
+  }
+  return Array.from(seen.values());
 }
 
-export async function upsertOfficialPrice({ mandiId, cropId, grade, pricePerQ }) {
-  const today = new Date().toISOString().slice(0, 10);
-  if (isDatabaseConfigured) {
-    const existing = await query(
-      `select id from public.official_prices
-       where mandi_id = $1 and crop_id = $2 and grade = $3 and recorded_date = $4
-       limit 1`,
-      [mandiId, cropId, grade, today]
-    );
-    let saved;
-    if (existing.rows[0]) {
-      const { rows } = await query(
-        'update public.official_prices set price_per_q = $1 where id = $2 returning *',
-        [pricePerQ, existing.rows[0].id]
-      );
-      saved = normalizeOfficialPrice(rows[0]);
-    } else {
-      const { rows } = await query(
-        `insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
-         values ($1, $2, $3, $4, 'agmarknet', $5)
-         returning *`,
-        [mandiId, cropId, grade, pricePerQ, today]
-      );
-      saved = normalizeOfficialPrice(rows[0]);
-    }
-    invalidate('official_prices:all');
-    return saved;
-  }
+export async function listOfficialPrices() {
+  return listLatestOfficialPrices();
+}
 
+export async function listOfficialPriceTrends({ mandiId, cropId, grade = 'A', days = 30 }) {
+  const safeDays = Math.max(2, Math.min(90, Number(days) || 30));
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select distinct on (recorded_date)
+         recorded_date, price_per_q, source
+       from public.official_prices
+       where mandi_id = $1
+         and crop_id = $2
+         and grade = $3
+         and recorded_date >= current_date - ($4::int - 1)
+       order by recorded_date asc,
+         case when source = 'agmarknet' then 0 when source = 'gov_sync' then 1 else 2 end asc,
+         created_at desc`,
+      [mandiId, cropId, grade, safeDays]
+    );
+    return rows.map((r) => ({
+      date: formatDateOnly(r.recorded_date),
+      officialPrice: Number(r.price_per_q),
+      source: r.source,
+    }));
+  }
+  const cutoff = new Date(Date.now() - (safeDays - 1) * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const byDate = new Map();
+  for (const r of demoStore.official_prices) {
+    if (r.mandi_id !== mandiId || r.crop_id !== cropId || r.grade !== grade) continue;
+    const d = formatDateOnly(r.recorded_date);
+    if (d < cutoff) continue;
+    const prev = byDate.get(d);
+    if (!prev || (prev.source === 'demo_history' && r.source !== 'demo_history')) {
+      byDate.set(d, { date: d, officialPrice: Number(r.price_per_q), source: r.source });
+    }
+  }
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export async function upsertSyncedOfficialPrice({
+  mandiId,
+  cropId,
+  grade = 'A',
+  pricePerQ,
+  recordedDate,
+  source = 'agmarknet',
+}) {
+  const dateStr = recordedDate || toISTDateString();
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
+       values ($1, $2, $3, $4, $5, $6)
+       on conflict (mandi_id, crop_id, grade, recorded_date, source)
+       do update set price_per_q = excluded.price_per_q, created_at = now()
+       returning *`,
+      [mandiId, cropId, grade, pricePerQ, source, dateStr]
+    );
+    invalidate('official_prices:all', 'official_prices:latest');
+    return normalizeOfficialPrice(rows[0]);
+  }
   const idx = demoStore.official_prices.findIndex(
-    (p) => p.mandi_id === mandiId && p.crop_id === cropId && p.grade === grade
+    (p) =>
+      p.mandi_id === mandiId &&
+      p.crop_id === cropId &&
+      p.grade === grade &&
+      formatDateOnly(p.recorded_date) === dateStr &&
+      p.source === source
   );
   if (idx !== -1) {
     demoStore.official_prices[idx] = {
       ...demoStore.official_prices[idx],
       price_per_q: Number(pricePerQ),
-      recorded_date: today,
       created_at: new Date().toISOString(),
     };
-    return demoStore.official_prices[idx];
+    return normalizeOfficialPrice(demoStore.official_prices[idx]);
   }
   const created = {
     id: generateId('op'),
@@ -377,18 +629,21 @@ export async function upsertOfficialPrice({ mandiId, cropId, grade, pricePerQ })
     crop_id: cropId,
     grade,
     price_per_q: Number(pricePerQ),
-    source: 'agmarknet',
-    recorded_date: today,
+    source,
+    recorded_date: dateStr,
     created_at: new Date().toISOString(),
   };
   demoStore.official_prices.unshift(created);
-  return created;
+  return normalizeOfficialPrice(created);
 }
 
 export async function listReports({ status = null, reporterId = null } = {}) {
   if (isDatabaseConfigured) {
     const all = await cached('reports:all', CACHE_TTL.market, async () => {
-      const { rows } = await query('select * from public.price_reports order by created_at desc');
+      // Bound in-memory cache to the latest 2,000 reports to keep RAM predictable at scale
+      const { rows } = await query(
+        'select * from public.price_reports order by created_at desc limit 2000'
+      );
       return rows.map(normalizeReport);
     });
     return all.filter(
@@ -404,9 +659,10 @@ export async function listReports({ status = null, reporterId = null } = {}) {
 }
 
 export async function hydrateReports(reports) {
+  // Use listAllMandis/listAllCrops so historical reports stay labeled even if a mandi/crop is later disabled
   const [mandis, crops, officialPrices] = await Promise.all([
-    listMandis(),
-    listCrops(),
+    listAllMandis(),
+    listAllCrops(),
     listOfficialPrices(),
   ]);
   const mandiMap = new Map(mandis.map((m) => [m.id, m]));
@@ -548,7 +804,8 @@ export async function listTraderOffers({ activeOnly = false, traderId = null } =
 }
 
 export async function hydrateOffers(offers) {
-  const [mandis, crops] = await Promise.all([listMandis(), listCrops()]);
+  // Use listAllMandis/listAllCrops so disabled-catalog historical offers never show "Unknown Mandi"
+  const [mandis, crops] = await Promise.all([listAllMandis(), listAllCrops()]);
   const mandiMap = new Map(mandis.map((m) => [m.id, m]));
   const cropMap = new Map(crops.map((c) => [c.id, c]));
   return offers.map((o) => ({
@@ -682,6 +939,39 @@ export async function markNotificationRead(id, userId) {
   return item;
 }
 
+export async function markAllNotificationsRead(userId) {
+  if (isDatabaseConfigured) {
+    await query('update public.notifications set is_read = true where user_id = $1 and is_read = false', [userId]);
+    invalidate(`notifs:${userId}`);
+    return true;
+  }
+  for (const n of demoStore.notifications) {
+    if (n.user_id === userId) n.is_read = true;
+  }
+  return true;
+}
+
+export async function deactivateUserCommercialEntries(userId) {
+  if (!userId) return { offersPaused: 0, demandsPaused: 0 };
+  if (isDatabaseConfigured) {
+    const [oRes, dRes] = await Promise.all([
+      query('update public.trader_offers set is_active = false, updated_at = now() where trader_id = $1 and is_active = true', [userId]),
+      query('update public.crop_demands set is_active = false, updated_at = now() where trader_id = $1 and is_active = true', [userId]),
+    ]);
+    invalidate('offers:all', 'demands:all', 'stats:public');
+    return { offersPaused: oRes.rowCount || 0, demandsPaused: dRes.rowCount || 0 };
+  }
+  let offersPaused = 0;
+  let demandsPaused = 0;
+  for (const o of demoStore.trader_offers) {
+    if (o.trader_id === userId && o.is_active) { o.is_active = false; offersPaused += 1; }
+  }
+  for (const d of demoStore.crop_demands) {
+    if (d.trader_id === userId && d.is_active) { d.is_active = false; demandsPaused += 1; }
+  }
+  return { offersPaused, demandsPaused };
+}
+
 export async function logAdminAction({ adminId, entityType, entityId, action, reason }) {
   if (isDatabaseConfigured) {
     await query(
@@ -702,12 +992,625 @@ export async function logAdminAction({ adminId, entityType, entityId, action, re
   });
 }
 
-export async function listUsersByRole(role) {
+export async function listValidatorUserIds() {
   if (isDatabaseConfigured) {
-    const { rows } = await query('select id from public.profiles where role = $1', [role]);
+    const { rows } = await query(
+      `select id from public.profiles
+       where is_blocked = false
+         and (role = 'verifier' or (role in ('farmer', 'trader') and trust_score >= $1))`,
+      [VALIDATOR_TRUST_THRESHOLD]
+    );
+    return rows.map((r) => r.id);
+  }
+  return demoStore.users
+    .filter(
+      (u) =>
+        !u.is_blocked &&
+        (u.role === 'verifier' ||
+          ((u.role === 'farmer' || u.role === 'trader') &&
+            Number(u.trust_score || 0) >= VALIDATOR_TRUST_THRESHOLD))
+    )
+    .map((u) => u.id);
+}
+
+export async function listUsers({ role = null, blocked = null, q = '' } = {}) {
+  const search = String(q || '').trim().toLowerCase();
+  let users;
+  if (isDatabaseConfigured) {
+    const params = [];
+    const clauses = [];
+    if (role && role !== 'all') {
+      params.push(role);
+      clauses.push(`p.role = $${params.length}`);
+    }
+    if (blocked === 'true' || blocked === true) {
+      clauses.push(`p.is_blocked = true`);
+    } else if (blocked === 'false' || blocked === false) {
+      clauses.push(`p.is_blocked = false`);
+    }
+    if (search) {
+      params.push(`%${search}%`);
+      clauses.push(
+        `(lower(p.full_name) like $${params.length} or lower(coalesce(p.phone, '')) like $${params.length} or lower(coalesce(p.email, '')) like $${params.length})`
+      );
+    }
+    const whereSql = clauses.length ? `where ${clauses.join(' and ')}` : '';
+    const { rows } = await query(
+      `select p.*,
+         (select count(*)::int from public.price_reports r where r.reporter_id = p.id) as reports_count,
+         (select count(*)::int from public.price_reports r where r.reporter_id = p.id and r.status = 'flagged') as flagged_count
+       from public.profiles p
+       ${whereSql}
+       order by p.created_at desc
+       limit 200`,
+      params
+    );
+    users = rows.map((r) => ({
+      ...normalizeProfile(r),
+      reportsCount: r.reports_count || 0,
+      flaggedCount: r.flagged_count || 0,
+    }));
+  } else {
+    users = demoStore.users
+      .filter((u) => {
+        if (role && role !== 'all' && u.role !== role) return false;
+        if ((blocked === 'true' || blocked === true) && !u.is_blocked) return false;
+        if ((blocked === 'false' || blocked === false) && u.is_blocked) return false;
+        if (search) {
+          const hay = `${u.full_name || ''} ${u.phone || ''} ${u.email || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      })
+      .map((u) => {
+        const rep = demoStore.price_reports.filter((r) => r.reporter_id === u.id);
+        return {
+          ...normalizeProfile(u),
+          reportsCount: rep.length,
+          flaggedCount: rep.filter((r) => r.status === 'flagged').length,
+        };
+      });
+  }
+  return users;
+}
+
+export async function listAuditLogs({ limit = 100 } = {}) {
+  const safeLimit = Math.max(1, Math.min(300, Number(limit) || 100));
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select a.*, p.full_name as admin_name
+       from public.audit_logs a
+       left join public.profiles p on p.id = a.admin_id
+       order by a.created_at desc
+       limit $1`,
+      [safeLimit]
+    );
     return rows;
   }
-  return demoStore.users.filter((u) => u.role === role).map((u) => ({ id: u.id }));
+  return demoStore.audit_logs.slice(0, safeLimit).map((a) => ({
+    ...a,
+    admin_name: demoStore.users.find((u) => u.id === a.admin_id)?.full_name || 'System Admin',
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Consensus Votes (Transactional with SELECT ... FOR UPDATE)
+// ---------------------------------------------------------------------------
+export async function listReportVotesByReportIds(reportIds = []) {
+  if (!reportIds.length) return [];
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select v.*, p.full_name as voter_name, p.role as voter_role
+       from public.report_votes v
+       join public.profiles p on p.id = v.voter_id
+       where v.report_id = any($1::uuid[])
+         and p.is_blocked = false
+       order by v.created_at desc`,
+      [reportIds]
+    );
+    return rows.map((r) => ({ ...r, voter_weight: Number(r.voter_weight) }));
+  }
+  const idSet = new Set(reportIds);
+  return demoStore.report_votes
+    .filter((v) => {
+      if (!idSet.has(v.report_id)) return false;
+      const voter = demoStore.users.find((u) => u.id === v.voter_id);
+      return voter && !voter.is_blocked;
+    })
+    .map((v) => {
+      const voter = demoStore.users.find((u) => u.id === v.voter_id);
+      return {
+        ...v,
+        voter_weight: Number(v.voter_weight),
+        voter_name: voter?.full_name || 'Validator',
+        voter_role: voter?.role || 'farmer',
+      };
+    });
+}
+
+export async function listVotesByVoter(voterId) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select v.*, r.price_per_q, r.status as report_status, r.grade,
+              r.verified_by_consensus, r.anomaly_score,
+              m.name as mandi_name, c.name_en as crop_name
+       from public.report_votes v
+       join public.price_reports r on r.id = v.report_id
+       left join public.mandis m on m.id = r.mandi_id
+       left join public.crops c on c.id = r.crop_id
+       where v.voter_id = $1
+       order by v.created_at desc
+       limit 100`,
+      [voterId]
+    );
+    return rows.map((r) => ({
+      ...r,
+      voter_weight: Number(r.voter_weight),
+      price_per_q: Number(r.price_per_q),
+    }));
+  }
+  return demoStore.report_votes
+    .filter((v) => v.voter_id === voterId)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .map((v) => {
+      const rep = demoStore.price_reports.find((r) => r.id === v.report_id);
+      const mandi = demoStore.mandis.find((m) => m.id === rep?.mandi_id);
+      const crop = demoStore.crops.find((c) => c.id === rep?.crop_id);
+      return {
+        ...v,
+        voter_weight: Number(v.voter_weight),
+        price_per_q: rep ? Number(rep.price_per_q) : null,
+        report_status: rep?.status || 'pending',
+        grade: rep?.grade || 'A',
+        verified_by_consensus: Boolean(rep?.verified_by_consensus),
+        anomaly_score: Number(rep?.anomaly_score || 0),
+        mandi_name: mandi?.name || 'Unknown Mandi',
+        crop_name: crop?.name_en || 'Unknown Crop',
+      };
+    });
+}
+
+export async function castReportVoteTransactional({ reportId, voter, vote, reason = null }) {
+  if (!['up', 'down'].includes(vote)) {
+    const err = new Error('Vote must be "up" or "down".');
+    err.status = 400;
+    throw err;
+  }
+
+  if (isDatabaseConfigured) {
+    const txResult = await withTransaction(async (client) => {
+      // Lock the report row so concurrent votes cannot double-resolve or double-award trust points.
+      const repRes = await client.query(
+        'select * from public.price_reports where id = $1 for update',
+        [reportId]
+      );
+      const report = repRes.rows[0];
+      if (!report) {
+        const err = new Error('Report not found.');
+        err.status = 404;
+        throw err;
+      }
+
+      const eligibility = getVoterEligibility(voter, report);
+      if (!eligibility.eligible) {
+        const err = new Error(eligibility.reason);
+        err.status =
+          report.status === 'verified' || report.status === 'rejected' ? 409 : 403;
+        throw err;
+      }
+
+      await client.query(
+        `insert into public.report_votes (report_id, voter_id, vote, voter_weight, reason)
+         values ($1, $2, $3, $4, $5)
+         on conflict (report_id, voter_id)
+         do update set vote = excluded.vote, voter_weight = excluded.voter_weight,
+                       reason = excluded.reason, created_at = now()`,
+        [reportId, voter.id, vote, eligibility.weight, reason || null]
+      );
+
+      // Exclude votes from subsequently blocked accounts so Sybil rings cannot affect quorum
+      const votesRes = await client.query(
+        `select v.voter_id, v.vote, v.voter_weight
+         from public.report_votes v
+         join public.profiles p on p.id = v.voter_id
+         where v.report_id = $1 and p.is_blocked = false`,
+        [reportId]
+      );
+      const votes = votesRes.rows.map((v) => ({ ...v, voter_weight: Number(v.voter_weight) }));
+      const consensus = evaluateConsensus({
+        votes,
+        anomalyScore: Number(report.anomaly_score || 0),
+        currentStatus: report.status,
+      });
+
+      const affectedUserIds = new Set();
+      let updatedReport;
+
+      if (consensus.resolvedStatus) {
+        const hasReceipt = Boolean(report.receipt_path || report.receipt_name);
+        let reporterTrust = 60;
+        if (report.reporter_id) {
+          const rpRes = await client.query(
+            'select trust_score from public.profiles where id = $1 for update',
+            [report.reporter_id]
+          );
+          if (rpRes.rows[0]) reporterTrust = Number(rpRes.rows[0].trust_score ?? 60);
+        }
+
+        const adjustments = computeTrustAdjustments({
+          resolvedStatus: consensus.resolvedStatus,
+          votes,
+          currentReporterTrust: reporterTrust,
+          hasReceipt,
+        });
+
+        const updRes = await client.query(
+          `update public.price_reports
+           set status = $1,
+               upvotes_weight = $2,
+               downvotes_weight = $3,
+               votes_count = $4,
+               verified_by_consensus = true,
+               consensus_resolved_at = now(),
+               reviewed_at = now(),
+               trust_points_awarded = $5
+           where id = $6
+           returning *`,
+          [
+            consensus.resolvedStatus,
+            consensus.upvotesWeight,
+            consensus.downvotesWeight,
+            consensus.votesCount,
+            adjustments.reportTrustPoints,
+            reportId,
+          ]
+        );
+        updatedReport = normalizeReport(updRes.rows[0]);
+
+        if (report.reporter_id) {
+          await client.query(
+            'update public.profiles set trust_score = $1, updated_at = now() where id = $2',
+            [adjustments.reporterNextTrust, report.reporter_id]
+          );
+          affectedUserIds.add(report.reporter_id);
+
+          const title =
+            consensus.resolvedStatus === 'verified'
+              ? `Report Verified by Community (+${adjustments.reportTrustPoints} Trust)`
+              : 'Report Rejected by Community Consensus';
+          await client.query(
+            `insert into public.notifications (user_id, title, body, type)
+             values ($1, $2, $3, $4)`,
+            [
+              report.reporter_id,
+              title,
+              `Your ₹${Number(report.price_per_q)}/q price report reached quorum (${consensus.upVoters} up / ${consensus.downVoters} down).`,
+              consensus.resolvedStatus === 'verified' ? 'verified' : 'warning',
+            ]
+          );
+        }
+
+        // Sort by voterId to ensure deterministic row-lock ordering and prevent Postgres deadlocks (40P01)
+        const sortedVoterAdj = [...adjustments.voterAdjustments].sort((a, b) =>
+          String(a.voterId).localeCompare(String(b.voterId))
+        );
+        for (const adj of sortedVoterAdj) {
+          await client.query(
+            `update public.profiles
+             set votes_cast = votes_cast + 1,
+                 accurate_votes = accurate_votes + $1,
+                 trust_score = greatest(10, least(100, trust_score + $2)),
+                 updated_at = now()
+             where id = $3`,
+            [adj.aligned ? 1 : 0, adj.trustDelta, adj.voterId]
+          );
+          affectedUserIds.add(adj.voterId);
+        }
+      } else {
+        const updRes = await client.query(
+          `update public.price_reports
+           set upvotes_weight = $1,
+               downvotes_weight = $2,
+               votes_count = $3
+           where id = $4
+           returning *`,
+          [consensus.upvotesWeight, consensus.downvotesWeight, consensus.votesCount, reportId]
+        );
+        updatedReport = normalizeReport(updRes.rows[0]);
+      }
+
+      return {
+        report: updatedReport,
+        consensus,
+        affectedUserIds: Array.from(affectedUserIds),
+        voterWeight: eligibility.weight,
+      };
+    });
+
+    invalidate('reports:all', 'stats:public');
+    for (const uid of txResult.affectedUserIds) {
+      invalidate(`profile:${uid}`, `notifs:${uid}`);
+    }
+    return txResult;
+  }
+
+  // Demo Fallback Mode (single-threaded JS)
+  const idx = demoStore.price_reports.findIndex((r) => r.id === reportId);
+  if (idx === -1) {
+    const err = new Error('Report not found.');
+    err.status = 404;
+    throw err;
+  }
+  const report = demoStore.price_reports[idx];
+  const eligibility = getVoterEligibility(voter, report);
+  if (!eligibility.eligible) {
+    const err = new Error(eligibility.reason);
+    err.status = report.status === 'verified' || report.status === 'rejected' ? 409 : 403;
+    throw err;
+  }
+
+  const existingIdx = demoStore.report_votes.findIndex(
+    (v) => v.report_id === reportId && v.voter_id === voter.id
+  );
+  const voteRow = {
+    id: existingIdx === -1 ? generateId('vote') : demoStore.report_votes[existingIdx].id,
+    report_id: reportId,
+    voter_id: voter.id,
+    vote,
+    voter_weight: eligibility.weight,
+    reason: reason || null,
+    created_at: new Date().toISOString(),
+  };
+  if (existingIdx === -1) demoStore.report_votes.push(voteRow);
+  else demoStore.report_votes[existingIdx] = voteRow;
+
+  const votes = demoStore.report_votes.filter((v) => {
+    if (v.report_id !== reportId) return false;
+    const u = demoStore.users.find((x) => x.id === v.voter_id);
+    return u && !u.is_blocked;
+  });
+  const consensus = evaluateConsensus({
+    votes,
+    anomalyScore: Number(report.anomaly_score || 0),
+    currentStatus: report.status,
+  });
+
+  if (consensus.resolvedStatus) {
+    const hasReceipt = Boolean(report.receipt_path || report.receipt_name);
+    const reporter = demoStore.users.find((u) => u.id === report.reporter_id);
+    const adj = computeTrustAdjustments({
+      resolvedStatus: consensus.resolvedStatus,
+      votes,
+      currentReporterTrust: reporter?.trust_score ?? 60,
+      hasReceipt,
+    });
+    demoStore.price_reports[idx] = {
+      ...report,
+      status: consensus.resolvedStatus,
+      upvotes_weight: consensus.upvotesWeight,
+      downvotes_weight: consensus.downvotesWeight,
+      votes_count: consensus.votesCount,
+      verified_by_consensus: true,
+      consensus_resolved_at: new Date().toISOString(),
+      reviewed_at: new Date().toISOString(),
+      trust_points_awarded: adj.reportTrustPoints,
+    };
+    if (reporter) {
+      reporter.trust_score = adj.reporterNextTrust;
+      demoStore.notifications.unshift({
+        id: generateId('notif'),
+        user_id: reporter.id,
+        title:
+          consensus.resolvedStatus === 'verified'
+            ? `Report Verified by Community (+${adj.reportTrustPoints} Trust)`
+            : 'Report Rejected by Community Consensus',
+        body: `Your ₹${Number(report.price_per_q)}/q price report reached quorum.`,
+        type: consensus.resolvedStatus === 'verified' ? 'verified' : 'warning',
+        is_read: false,
+        created_at: new Date().toISOString(),
+      });
+    }
+    for (const vAdj of adj.voterAdjustments) {
+      const u = demoStore.users.find((x) => x.id === vAdj.voterId);
+      if (u) {
+        u.votes_cast = Number(u.votes_cast || 0) + 1;
+        u.accurate_votes = Number(u.accurate_votes || 0) + (vAdj.aligned ? 1 : 0);
+        u.trust_score = Math.max(10, Math.min(100, Number(u.trust_score || 60) + vAdj.trustDelta));
+      }
+    }
+  } else {
+    demoStore.price_reports[idx] = {
+      ...report,
+      upvotes_weight: consensus.upvotesWeight,
+      downvotes_weight: consensus.downvotesWeight,
+      votes_count: consensus.votesCount,
+    };
+  }
+
+  return {
+    report: normalizeReport(demoStore.price_reports[idx]),
+    consensus,
+    affectedUserIds: [],
+    voterWeight: eligibility.weight,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Trader Crop Demands
+// ---------------------------------------------------------------------------
+export async function listCropDemands({ activeOnly = false, traderId = null, cropSlug = null, mandiSlug = null } = {}) {
+  let rows;
+  if (isDatabaseConfigured) {
+    rows = await cached('demands:all', CACHE_TTL.market, async () => {
+      const { rows: dbRows } = await query(
+        'select * from public.crop_demands order by case urgency when \'high\' then 0 when \'medium\' then 1 else 2 end asc, updated_at desc'
+      );
+      return dbRows.map(normalizeDemand);
+    });
+  } else {
+    const rank = { high: 0, medium: 1, low: 2 };
+    rows = [...demoStore.crop_demands]
+      .sort((a, b) => (rank[a.urgency] ?? 1) - (rank[b.urgency] ?? 1))
+      .map(normalizeDemand);
+  }
+  const filtered = rows.filter(
+    (d) => (!activeOnly || d.is_active) && (!traderId || d.trader_id === traderId)
+  );
+  if (!cropSlug && !mandiSlug) return filtered;
+  const [crops, mandis] = await Promise.all([listCrops(), listMandis()]);
+  const cropId = cropSlug ? crops.find((c) => c.slug === cropSlug || c.id === cropSlug)?.id : null;
+  const mandiId = mandiSlug ? mandis.find((m) => m.slug === mandiSlug || m.id === mandiSlug)?.id : null;
+  return filtered.filter(
+    (d) => (!cropSlug || d.crop_id === cropId) && (!mandiSlug || d.mandi_id === mandiId)
+  );
+}
+
+export async function hydrateDemands(demands) {
+  const [mandis, crops] = await Promise.all([listAllMandis(), listAllCrops()]);
+  const mandiMap = new Map(mandis.map((m) => [m.id, m]));
+  const cropMap = new Map(crops.map((c) => [c.id, c]));
+  return demands.map((d) => ({
+    ...d,
+    mandiName: mandiMap.get(d.mandi_id)?.name || 'Unknown Mandi',
+    mandiSlug: mandiMap.get(d.mandi_id)?.slug || '',
+    cropName: cropMap.get(d.crop_id)?.name_en || 'Unknown Crop',
+    cropNameHi: cropMap.get(d.crop_id)?.name_hi || '',
+    cropSlug: cropMap.get(d.crop_id)?.slug || '',
+    cropIcon: cropMap.get(d.crop_id)?.icon_url || '',
+  }));
+}
+
+export async function getCropDemandById(id) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query('select * from public.crop_demands where id = $1 limit 1', [id]);
+    return normalizeDemand(rows[0] || null);
+  }
+  return normalizeDemand(demoStore.crop_demands.find((d) => d.id === id) || null);
+}
+
+export async function createCropDemand(record) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.crop_demands
+        (trader_id, mandi_id, crop_id, grade, needed_qty_q, urgency, notes, is_active)
+       values ($1,$2,$3,$4,$5,$6,$7,true)
+       returning *`,
+      [
+        record.trader_id || null,
+        record.mandi_id,
+        record.crop_id,
+        record.grade || 'A',
+        record.needed_qty_q,
+        record.urgency || 'medium',
+        record.notes || null,
+      ]
+    );
+    invalidate('demands:all');
+    return normalizeDemand(rows[0]);
+  }
+  const now = new Date().toISOString();
+  const created = { id: generateId('dem'), is_active: true, created_at: now, updated_at: now, ...record };
+  demoStore.crop_demands.unshift(created);
+  return normalizeDemand(created);
+}
+
+export async function updateCropDemand(id, patch) {
+  const next = { ...patch, updated_at: new Date().toISOString() };
+  if (isDatabaseConfigured) {
+    const { sets, values } = buildUpdateSet(next, DEMAND_ALLOWED_FIELDS);
+    if (sets.length === 0) return getCropDemandById(id);
+    const { rows } = await query(
+      `update public.crop_demands set ${sets.join(', ')} where id = $${values.length + 1} returning *`,
+      [...values, id]
+    );
+    invalidate('demands:all');
+    return normalizeDemand(rows[0] || null);
+  }
+  const idx = demoStore.crop_demands.findIndex((d) => d.id === id);
+  if (idx === -1) return null;
+  demoStore.crop_demands[idx] = { ...demoStore.crop_demands[idx], ...next };
+  return normalizeDemand(demoStore.crop_demands[idx]);
+}
+
+export async function deleteCropDemand(id) {
+  if (isDatabaseConfigured) {
+    await query('delete from public.crop_demands where id = $1', [id]);
+    invalidate('demands:all');
+    return true;
+  }
+  const idx = demoStore.crop_demands.findIndex((d) => d.id === id);
+  if (idx === -1) return false;
+  demoStore.crop_demands.splice(idx, 1);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// Gov API Sync Logs
+// ---------------------------------------------------------------------------
+export async function createSyncLog({ source = 'agmarknet', status = 'skipped', triggeredBy = null, startedAt }) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.sync_logs (source, status, triggered_by, started_at)
+       values ($1, $2, $3, $4)
+       returning *`,
+      [source, status, triggeredBy || null, startedAt || new Date().toISOString()]
+    );
+    return rows[0];
+  }
+  const created = {
+    id: generateId('sync'),
+    source,
+    status,
+    records_fetched: 0,
+    records_upserted: 0,
+    error_message: null,
+    triggered_by: triggeredBy || null,
+    started_at: startedAt || new Date().toISOString(),
+    finished_at: null,
+  };
+  demoStore.sync_logs.unshift(created);
+  return created;
+}
+
+export async function finishSyncLog(id, { status, recordsFetched = 0, recordsUpserted = 0, errorMessage = null }) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `update public.sync_logs
+       set status = $1, records_fetched = $2, records_upserted = $3,
+           error_message = $4, finished_at = now()
+       where id = $5
+       returning *`,
+      [status, recordsFetched, recordsUpserted, errorMessage, id]
+    );
+    return rows[0] || null;
+  }
+  const row = demoStore.sync_logs.find((s) => s.id === id);
+  if (!row) return null;
+  row.status = status;
+  row.records_fetched = recordsFetched;
+  row.records_upserted = recordsUpserted;
+  row.error_message = errorMessage;
+  row.finished_at = new Date().toISOString();
+  return row;
+}
+
+export async function listSyncLogs({ limit = 30 } = {}) {
+  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 30));
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select s.*, p.full_name as triggered_by_name
+       from public.sync_logs s
+       left join public.profiles p on p.id = s.triggered_by
+       order by s.started_at desc
+       limit $1`,
+      [safeLimit]
+    );
+    return rows;
+  }
+  return demoStore.sync_logs.slice(0, safeLimit).map((s) => ({
+    ...s,
+    triggered_by_name: demoStore.users.find((u) => u.id === s.triggered_by)?.full_name || null,
+  }));
 }
 
 export async function getPublicStats() {
@@ -718,7 +1621,8 @@ export async function getPublicStats() {
           (select count(*)::int from public.mandis where is_active = true) as mandis_count,
           (select count(*)::int from public.crops where is_active = true) as crops_count,
           (select count(*)::int from public.price_reports where status = 'verified') as verified_reports_count,
-          (select count(*)::int from public.trader_offers where is_active = true) as active_offers_count
+          (select count(*)::int from public.trader_offers where is_active = true) as active_offers_count,
+          (select count(*)::int from public.profiles where is_blocked = false and (role = 'verifier' or (role in ('farmer', 'trader') and trust_score >= 80))) as validators_count
       `);
       const r = rows[0] || {};
       return {
@@ -726,6 +1630,7 @@ export async function getPublicStats() {
         cropsCount: r.crops_count || 0,
         verifiedReportsCount: r.verified_reports_count || 0,
         activeOffersCount: r.active_offers_count || 0,
+        validatorsCount: r.validators_count || 0,
       };
     });
   }
@@ -734,5 +1639,6 @@ export async function getPublicStats() {
     cropsCount: demoStore.crops.filter((c) => c.is_active).length,
     verifiedReportsCount: demoStore.price_reports.filter((r) => r.status === 'verified').length,
     activeOffersCount: demoStore.trader_offers.filter((o) => o.is_active).length,
+    validatorsCount: demoStore.users.filter((u) => !u.is_blocked && (u.role === 'verifier' || ((u.role === 'farmer' || u.role === 'trader') && u.trust_score >= 80))).length,
   };
 }

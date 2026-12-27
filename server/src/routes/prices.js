@@ -5,10 +5,11 @@ import {
   listCrops,
   listMandis,
   listOfficialPrices,
+  listOfficialPriceTrends,
   listReports,
   listTraderOffers,
 } from '../services/repository.js';
-import { httpError, normalizeGrade, toNonNegativeNumber, toPositiveNumber } from '../services/validation.js';
+import { httpError, normalizeGrade, toISTDateString, toNonNegativeNumber, toPositiveNumber } from '../services/validation.js';
 
 const router = Router();
 
@@ -112,6 +113,58 @@ router.get('/prices/compare', requireAuth, async (req, res, next) => {
         lng: Number(req.user.lng || 80.0256),
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/prices/trends', requireAuth, async (req, res, next) => {
+  try {
+    const cropSlug = String(req.query.crop || 'wheat').toLowerCase();
+    const mandiSlug = String(req.query.mandi || '').toLowerCase();
+    const grade = normalizeGrade(req.query.grade, 'A');
+    const days = Math.max(7, Math.min(90, Number(req.query.days) || 30));
+
+    const [crops, mandis, reports] = await Promise.all([
+      listCrops(),
+      listMandis(),
+      listReports({ status: 'verified' }),
+    ]);
+
+    const crop = crops.find((c) => c.slug === cropSlug) || crops[0];
+    const mandi = (mandiSlug && mandis.find((m) => m.slug === mandiSlug)) || mandis[0];
+    if (!crop || !mandi) throw httpError(404, 'Crop or mandi not found.');
+
+    const officialSeries = await listOfficialPriceTrends({
+      mandiId: mandi.id,
+      cropId: crop.id,
+      grade,
+      days,
+    });
+
+    // Aggregate verified community report averages per day
+    const commMap = new Map();
+    for (const r of reports) {
+      if (r.mandi_id !== mandi.id || r.crop_id !== crop.id || r.grade !== grade) continue;
+      const d = toISTDateString(r.captured_at || r.created_at);
+      const entry = commMap.get(d) || { sum: 0, count: 0 };
+      entry.sum += Number(r.price_per_q);
+      entry.count += 1;
+      commMap.set(d, entry);
+    }
+
+    const points = officialSeries.map((pt) => {
+      const comm = commMap.get(pt.date);
+      return {
+        date: pt.date,
+        officialPrice: pt.officialPrice,
+        communityAvg: comm ? Math.round(comm.sum / comm.count) : null,
+        source: pt.source,
+      };
+    });
+
+    const hasDemoHistory = points.some((p) => p.source === 'demo_history');
+    res.json({ crop, mandi, grade, days, hasDemoHistory, points });
   } catch (err) {
     next(err);
   }

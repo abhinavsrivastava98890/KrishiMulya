@@ -6,10 +6,12 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
+import demandsRoutes from './routes/demands.js';
 import notificationsRoutes from './routes/notifications.js';
 import offersRoutes from './routes/offers.js';
 import pricesRoutes from './routes/prices.js';
 import reportsRoutes from './routes/reports.js';
+import verifierRoutes from './routes/verifier.js';
 import { warmCache } from './services/repository.js';
 
 const app = express();
@@ -22,7 +24,15 @@ app.use(
 );
 app.use(express.json({ limit: '2mb' }));
 
-app.use('/uploads', express.static(env.uploadsDir, { fallthrough: false }));
+app.use(
+  '/uploads',
+  express.static(env.uploadsDir, {
+    fallthrough: false,
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
 
 app.get('/api/health', async (_req, res) => {
   let dbConnected = false;
@@ -47,7 +57,9 @@ app.use('/api', authRoutes);
 app.use('/api', catalogRoutes);
 app.use('/api', pricesRoutes);
 app.use('/api', reportsRoutes);
+app.use('/api', verifierRoutes);
 app.use('/api', offersRoutes);
+app.use('/api', demandsRoutes);
 app.use('/api', adminRoutes);
 app.use('/api', notificationsRoutes);
 
