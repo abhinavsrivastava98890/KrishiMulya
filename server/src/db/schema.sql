@@ -153,6 +153,19 @@ create table if not exists public.trader_offers (
 create index if not exists idx_trader_offers_active
   on public.trader_offers (is_active, crop_id, mandi_id, updated_at desc);
 
+create table if not exists public.trader_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid references public.profiles(id) on delete set null,
+  trader_id uuid not null references public.profiles(id) on delete cascade,
+  mandi_id uuid not null references public.mandis(id) on delete cascade,
+  reason text not null check (reason in ('fake_bait_rate', 'inaccurate_weight', 'payment_delay')),
+  details text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_trader_reports_target
+  on public.trader_reports (trader_id, mandi_id, created_at desc);
+
 -- ---------------------------------------------------------------------------
 -- 7. Notifications & Admin Audit Logs
 -- ---------------------------------------------------------------------------
@@ -188,5 +201,6 @@ alter table public.mandis enable row level security;
 alter table public.official_prices enable row level security;
 alter table public.price_reports enable row level security;
 alter table public.trader_offers enable row level security;
+alter table public.trader_reports enable row level security;
 alter table public.notifications enable row level security;
 alter table public.audit_logs enable row level security;

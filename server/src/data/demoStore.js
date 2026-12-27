@@ -176,7 +176,17 @@ function createSeedState() {
     { id: 'notif-4', user_id: 'user-trader-1', title: 'High Demand in Kanpur Mandi', body: 'Wheat Grade A searches rose 24% near Kanpur Dehat today.', type: 'info', is_read: false, created_at: minutesAgo(35) },
   ];
 
-  return { users, crops, mandis, official_prices, price_reports, trader_offers, notifications, audit_logs: [] };
+  return {
+    users,
+    crops,
+    mandis,
+    official_prices,
+    price_reports,
+    trader_offers,
+    trader_reports: [],
+    notifications,
+    audit_logs: [],
+  };
 }
 
 export const demoStore = createSeedState();

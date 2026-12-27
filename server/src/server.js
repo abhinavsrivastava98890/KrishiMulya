@@ -10,6 +10,7 @@ import notificationsRoutes from './routes/notifications.js';
 import offersRoutes from './routes/offers.js';
 import pricesRoutes from './routes/prices.js';
 import reportsRoutes from './routes/reports.js';
+import tradersRoutes from './routes/traders.js';
 import { warmCache } from './services/repository.js';
 
 const app = express();
@@ -48,6 +49,7 @@ app.use('/api', catalogRoutes);
 app.use('/api', pricesRoutes);
 app.use('/api', reportsRoutes);
 app.use('/api', offersRoutes);
+app.use('/api', tradersRoutes);
 app.use('/api', adminRoutes);
 app.use('/api', notificationsRoutes);
 

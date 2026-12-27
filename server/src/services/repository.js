@@ -593,6 +593,33 @@ export async function createTraderOffer(record) {
   return normalizeOffer(created);
 }
 
+export async function createTraderReport(record) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.trader_reports
+        (reporter_id, trader_id, mandi_id, reason, details)
+       values ($1, $2, $3, $4, $5)
+       returning *`,
+      [
+        record.reporter_id,
+        record.trader_id,
+        record.mandi_id,
+        record.reason,
+        record.details || null,
+      ]
+    );
+    return rows[0] || null;
+  }
+
+  const created = {
+    id: generateId('trader-report'),
+    created_at: new Date().toISOString(),
+    ...record,
+  };
+  demoStore.trader_reports.unshift(created);
+  return created;
+}
+
 export async function getTraderOfferById(id) {
   if (isDatabaseConfigured) {
     const { rows } = await query('select * from public.trader_offers where id = $1 limit 1', [id]);
