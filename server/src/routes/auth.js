@@ -114,7 +114,8 @@ router.post('/auth/otp/verify', async (req, res, next) => {
         trust_score: 60,
         language: 'en',
         organization_name: null,
-        avatar_url: '/assets/farmer-avatar.webp',
+        avatar_url:
+          'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp',
       });
     }
 
@@ -173,7 +174,8 @@ router.post('/auth/signup', async (req, res, next) => {
       trust_score: role === 'trader' ? 70 : 60,
       language: 'en',
       organization_name: organizationName,
-      avatar_url: '/assets/farmer-avatar.webp',
+      avatar_url:
+        'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp',
     });
 
     const token = signDemoToken({ sub: newUser.id, role: newUser.role });

@@ -8,10 +8,10 @@ export function AdminOfficialRatesPage() {
   const [crops, setCrops] = useState([]);
   const [mandis, setMandis] = useState([]);
   const [prices, setPrices] = useState([]);
-  const [mandi, setMandi] = useState('kanpur');
-  const [crop, setCrop] = useState('wheat');
+  const [mandi, setMandi] = useState('');
+  const [crop, setCrop] = useState('');
   const [grade, setGrade] = useState('A');
-  const [pricePerQ, setPricePerQ] = useState('2420');
+  const [pricePerQ, setPricePerQ] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -21,8 +21,12 @@ export function AdminOfficialRatesPage() {
       apiRequest('/api/mandis'),
       apiRequest('/api/admin/official-prices'),
     ]);
-    setCrops(cRes.crops || []);
-    setMandis(mRes.mandis || []);
+    const cs = cRes.crops || [];
+    const ms = mRes.mandis || [];
+    setCrops(cs);
+    setMandis(ms);
+    if (cs[0]) setCrop((prev) => prev || cs[0].slug);
+    if (ms[0]) setMandi((prev) => prev || ms[0].slug);
     setPrices(pRes.prices || []);
   }, []);
 

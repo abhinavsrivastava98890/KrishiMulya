@@ -21,7 +21,7 @@ export function NetProfitCalculatorPage() {
 
   const [crops, setCrops] = useState([]);
   const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || 'wheat');
-  const [selectedSlug, setSelectedSlug] = useState(searchParams.get('mandi') || 'kanpur');
+  const [selectedSlug, setSelectedSlug] = useState(searchParams.get('mandi') || '');
   const [grade, setGrade] = useState('A');
   const [qty, setQty] = useState(Number(searchParams.get('qty')) || 20);
   const [transportOverride, setTransportOverride] = useState('');

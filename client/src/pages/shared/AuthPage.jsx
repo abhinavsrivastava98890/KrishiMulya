@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import loginFarmlandImg from '../../assets/login-farmland.webp';
+import { apiRequest } from '../../api/client';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+const LOGIN_FARMLAND_URL =
+  'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306512/krishimulya/heroes/login-farmland.webp';
 
 export function homeForRole(role) {
   if (role === 'admin') return '/admin';
@@ -38,7 +41,7 @@ const COPY = {
     heroTitle: 'Namaste, Kisan',
     heroSubtitle: 'Indian Mandi Prices, Made Simple.',
     statMandis: 'Connected Mandis',
-    statMarkup: 'Middleman Markup',
+    statReports: 'Verified Reports',
     phoneHeading: 'Enter mobile number',
     phoneSub: 'Simple & fast login with just your phone number. New farmers join automatically.',
     phoneLabel: 'Mobile Number',
@@ -65,7 +68,7 @@ const COPY = {
     heroTitle: 'नमस्ते, किसान',
     heroSubtitle: 'भारतीय मंडी भाव, अब और सरल।',
     statMandis: 'जुड़ी हुई मंडियाँ',
-    statMarkup: 'बिचौलिया शुल्क',
+    statReports: 'सत्यापित रिपोर्ट',
     phoneHeading: 'मोबाइल नंबर डालें',
     phoneSub: 'सिर्फ़ मोबाइल नंबर से आसान लॉगिन। नए किसान अपने आप जुड़ जाएँगे।',
     phoneLabel: 'मोबाइल नंबर',
@@ -110,10 +113,17 @@ export function AuthPage() {
   const [displayPhone, setDisplayPhone] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
   const [filledRole, setFilledRole] = useState(null);
+  const [stats, setStats] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const otpRefs = useRef([]);
+
+  useEffect(() => {
+    apiRequest('/api/stats', { token: '' })
+      .then((res) => setStats(res))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -238,7 +248,7 @@ export function AuthPage() {
         {/* Left Editorial Showcase Panel */}
         <section className="lg:col-span-5 relative min-h-[340px] sm:min-h-[380px] lg:min-h-0 lg:h-full flex flex-col justify-between p-6 lg:p-10 bg-[#002717] overflow-hidden">
           <img
-            src={loginFarmlandImg}
+            src={LOGIN_FARMLAND_URL}
             alt="Lush Indian agricultural farmland at morning sunrise"
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -308,7 +318,7 @@ export function AuthPage() {
             <div className="border-t border-white/20 pt-4 grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-0.5">
                 <span className="login-font-display text-[24px] leading-[30px] tracking-[-0.25px] font-semibold text-white tabular-nums">
-                  2,400+
+                  {stats ? stats.mandisCount : '—'}
                 </span>
                 <span className="text-[12px] leading-[14px] tracking-[0.3px] font-medium text-[#D8F3E3]">
                   {c.statMandis}
@@ -316,10 +326,10 @@ export function AuthPage() {
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="login-font-display text-[24px] leading-[30px] tracking-[-0.25px] font-semibold text-white tabular-nums">
-                  0%
+                  {stats ? stats.verifiedReportsCount : '—'}
                 </span>
                 <span className="text-[12px] leading-[14px] tracking-[0.3px] font-medium text-[#D8F3E3]">
-                  {c.statMarkup}
+                  {c.statReports}
                 </span>
               </div>
             </div>

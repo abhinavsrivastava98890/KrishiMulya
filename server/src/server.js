@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { checkDatabaseConnection } from './config/db.js';
-import { env, isDatabaseConfigured } from './config/env.js';
+import { env, isCloudinaryConfigured, isDatabaseConfigured } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
@@ -37,6 +37,7 @@ app.get('/api/health', async (_req, res) => {
     service: 'KrishiMulya API',
     mode: isDatabaseConfigured ? 'postgres' : 'demo',
     dbConnected,
+    storage: isCloudinaryConfigured ? 'cloudinary' : 'local',
     timestamp: new Date().toISOString(),
   });
 });
@@ -53,14 +54,22 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 app.listen(env.port, async () => {
+  const storageLabel = isCloudinaryConfigured ? 'Cloudinary storage' : 'local uploads';
   if (isDatabaseConfigured) {
     try {
       await checkDatabaseConnection();
-      console.log(`[KrishiMulya] API listening on http://localhost:${env.port} (PostgreSQL LIVE mode)`);
+      console.log(
+        `[KrishiMulya] API listening on http://localhost:${env.port} (PostgreSQL LIVE mode, ${storageLabel})`
+      );
     } catch (err) {
-      console.error(`[KrishiMulya] API listening on http://localhost:${env.port} — DB connection failed:`, err.message);
+      console.error(
+        `[KrishiMulya] API listening on http://localhost:${env.port} — DB connection failed:`,
+        err.message
+      );
     }
   } else {
-    console.log(`[KrishiMulya] API listening on http://localhost:${env.port} (Local Demo Fallback mode)`);
+    console.log(
+      `[KrishiMulya] API listening on http://localhost:${env.port} (Local Demo Fallback mode, ${storageLabel})`
+    );
   }
 });

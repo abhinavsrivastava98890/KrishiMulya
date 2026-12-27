@@ -13,7 +13,7 @@ The interface adapts across phone, tablet, and desktop layouts, with bottom navi
   - English / Hindi (`EN | हिं`) toggle
 - **Trader / FPO Panel**: Create, update price, pause/resume, and delete buying offers by crop, grade, and quantity range (shown directly on farmer comparison cards)
 - **Admin Panel**: Responsive dashboard with moderation stats, pending verification queue with receipt preview, flagged suspicious reports with anomaly reasons, and official Agmarknet rate updates
-- **Role-Based Auth**: Protected routes across all three panels. Runs in local fallback mode with seeded data until Supabase credentials are configured.
+- **Role-Based Auth**: Protected routes across all three panels with Phone Number + OTP login. Runs in local fallback mode with seeded data until `DATABASE_URL` is configured.
 
 ## Local Setup
 
@@ -42,17 +42,28 @@ npm run dev:server
 npm run dev:client
 ```
 
-### Demo Accounts (local fallback mode)
-| Role | Email | Password |
+### Test Accounts (Phone OTP Login)
+| Role | Mobile Number | Dev OTP |
 |---|---|---|
-| Farmer | `farmer@krishimulya.in` | `Farmer@123` |
-| Trader / FPO | `trader@krishimulya.in` | `Trader@123` |
-| Admin | `admin@krishimulya.in` | `Admin@123` |
+| Farmer | `98390 44556` | `123456` |
+| Trader / FPO | `98390 11220` | `123456` |
+| Admin | `94150 99001` | `123456` |
 
-New Farmer and Trader/FPO accounts can also be created from `/login`.
+Any new 10-digit mobile number automatically creates a Farmer account.
 
-## Supabase Setup
-See [supabase/README.md](supabase/README.md) to configure live Supabase Auth, PostgreSQL, and Storage using `supabase/schema.sql`, `supabase/seed.sql`, `server/.env.example`, and `client/.env.example`.
+## Database & Storage Setup
+1. Copy `server/.env.example` to `server/.env` and fill:
+   - `DATABASE_URL` (transaction pooler / runtime PostgreSQL connection)
+   - `DIRECT_URL` (session pooler / direct connection for setup)
+   - `JWT_SECRET`
+   - `CLOUDINARY_URL` *(optional — falls back to local `server/uploads/` if blank)*
+2. Copy `client/.env.example` to `client/.env` (leave `VITE_API_BASE_URL` blank for local dev proxy).
+3. Initialize schema and seed data:
+   ```bash
+   npm run db:setup --workspace=server
+   ```
+   Uses [server/src/db/schema.sql](server/src/db/schema.sql) and [server/src/db/seed.sql](server/src/db/seed.sql).
+4. Restart `npm run dev` — `/api/health` will report `"mode": "postgres"`.
 
 ## Production Build
 ```bash

@@ -209,7 +209,7 @@ export function FarmerHomePage() {
     <section className="relative h-[326px] w-full overflow-hidden bg-[#E5F1F5] sm:h-[340px] lg:h-[364px]">
       <div className="absolute inset-0">
         <img
-          src="/assets/hero-golden-sunrise.png"
+          src="https://res.cloudinary.com/u9srh0kb/image/upload/v1798306502/krishimulya/heroes/hero-golden-sunrise.webp"
           alt=""
           aria-hidden="true"
           className="h-full w-full select-none object-cover object-[center_38%] pointer-events-none"
@@ -553,8 +553,11 @@ export function FarmerHomePage() {
             <SectionHeading icon="account_balance" title={t.govtSchemes} />
             <div className="flex items-center gap-4">
               <img
-                src="/assets/farmer-avatar.webp"
-                alt=""
+                src={
+                  user?.avatar_url ||
+                  'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp'
+                }
+                alt={user?.full_name || ''}
                 className="hidden h-[104px] w-[132px] shrink-0 rounded-[15px] object-cover sm:block"
               />
               <div className="min-w-0 flex-1">
@@ -663,7 +666,7 @@ export function FarmerHomePage() {
 
           <section className="relative isolate flex min-h-[190px] items-center overflow-hidden rounded-[22px] border border-[#DCE5CC] bg-[#E9EEDC] lg:min-h-[220px]">
             <img
-              src="/assets/hero-wheat.jpg"
+              src="https://res.cloudinary.com/u9srh0kb/image/upload/v1798306510/krishimulya/heroes/hero-wheat.jpg"
               alt=""
               className="absolute inset-0 h-full w-full object-cover object-[center_72%]"
             />

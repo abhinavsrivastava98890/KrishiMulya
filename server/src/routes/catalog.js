@@ -1,8 +1,17 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { listCrops, listMandis } from '../services/repository.js';
+import { getPublicStats, listCrops, listMandis } from '../services/repository.js';
 
 const router = Router();
+
+router.get('/stats', async (_req, res, next) => {
+  try {
+    const stats = await getPublicStats();
+    res.json(stats);
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/crops', requireAuth, async (_req, res, next) => {
   try {
