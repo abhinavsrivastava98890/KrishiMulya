@@ -30,7 +30,7 @@ function navigationItems(role, t) {
   return role === 'admin' ? adminItems : role === 'trader' ? traderItems : farmerItems;
 }
 
-function useNavigation() {
+export function useNavigation() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const role = user?.role || 'farmer';

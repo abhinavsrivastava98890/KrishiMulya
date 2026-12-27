@@ -25,6 +25,48 @@ async function loadMarketData(cropSlug) {
   return { crop, crops, mandis, officialPrices, reports, traderOffers };
 }
 
+router.get('/prices/watchlist', requireAuth, async (req, res, next) => {
+  try {
+    const requested = String(req.query.crops || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const grade = normalizeGrade(req.query.grade, 'A');
+    const quantityQ = toPositiveNumber(req.query.qty) || 20;
+
+    const [crops, mandis, officialPrices, reports, traderOffers] = await Promise.all([
+      listCrops(),
+      listMandis(),
+      listOfficialPrices(),
+      listReports(),
+      listTraderOffers({ activeOnly: true }),
+    ]);
+
+    const targets = requested.length
+      ? crops.filter((c) => requested.includes(c.slug))
+      : crops.slice(0, 3);
+
+    const items = {};
+    for (const crop of targets) {
+      const comparisons = buildMandiComparisons({
+        mandis,
+        crop,
+        grade,
+        quantityQ,
+        officialPrices,
+        reports,
+        traderOffers,
+        sortBy: 'net_return',
+      });
+      items[crop.slug] = comparisons[0] || null;
+    }
+
+    res.json({ items });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/prices/compare', requireAuth, async (req, res, next) => {
   try {
     const cropSlug = String(req.query.crop || 'wheat').toLowerCase();

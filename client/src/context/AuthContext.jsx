@@ -41,7 +41,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    Promise.all([loadMode(), refreshProfile()]);
+    loadMode();
+    refreshProfile();
   }, [loadMode, refreshProfile]);
 
   const login = async ({ email, password }) => {

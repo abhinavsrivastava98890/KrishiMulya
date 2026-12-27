@@ -3,6 +3,56 @@ import { isDatabaseConfigured } from '../config/env.js';
 import { demoStore, generateId, sanitizeProfile } from '../data/demoStore.js';
 import { resolveReceiptUrl } from './storageService.js';
 
+// In-memory TTL + single-flight cache to eliminate repeated remote DB round-trips.
+// Automatically invalidated on every write mutation so live updates stay immediate.
+const CACHE_TTL = {
+  catalog: 5 * 60 * 1000, // crops & mandis
+  market: 30 * 1000, // official prices, reports, offers, public stats
+  profile: 60 * 1000, // authenticated user profiles
+  notifications: 15 * 1000, // per-user notifications
+};
+const cacheStore = new Map();
+const inflight = new Map();
+
+async function cached(key, ttlMs, loader) {
+  if (!isDatabaseConfigured) return loader();
+  const hit = cacheStore.get(key);
+  if (hit && hit.expiresAt > Date.now()) return hit.value;
+  if (inflight.has(key)) return inflight.get(key);
+
+  const promise = Promise.resolve()
+    .then(loader)
+    .then((value) => {
+      cacheStore.set(key, { value, expiresAt: Date.now() + ttlMs });
+      inflight.delete(key);
+      return value;
+    })
+    .catch((err) => {
+      inflight.delete(key);
+      throw err;
+    });
+  inflight.set(key, promise);
+  return promise;
+}
+
+function invalidate(...keys) {
+  for (const key of keys) cacheStore.delete(key);
+}
+
+export async function warmCache() {
+  if (!isDatabaseConfigured) return;
+  // Warm pool & core market tables sequentially first so only 1 TLS handshake occurs on boot,
+  // then load remaining small tables over the warm connection.
+  await listCrops();
+  await Promise.all([
+    listMandis(),
+    listOfficialPrices(),
+    listReports(),
+    listTraderOffers({ activeOnly: true }),
+    getPublicStats(),
+  ]);
+}
+
 function formatDateOnly(val) {
   if (!val) return '';
   if (val instanceof Date) return val.toISOString().slice(0, 10);
@@ -103,8 +153,10 @@ function buildUpdateSet(patch, allowedFields) {
 
 export async function getProfileById(id) {
   if (isDatabaseConfigured) {
-    const { rows } = await query('select * from public.profiles where id = $1 limit 1', [id]);
-    return normalizeProfile(rows[0] || null);
+    return cached(`profile:${id}`, CACHE_TTL.profile, async () => {
+      const { rows } = await query('select * from public.profiles where id = $1 limit 1', [id]);
+      return normalizeProfile(rows[0] || null);
+    });
   }
   return normalizeProfile(demoStore.users.find((u) => u.id === id) || null);
 }
@@ -181,7 +233,9 @@ export async function updateProfile(id, patch) {
       `update public.profiles set ${sets.join(', ')} where id = $${values.length + 1} returning *`,
       [...values, id]
     );
-    return normalizeProfile(rows[0] || null);
+    const updated = normalizeProfile(rows[0] || null);
+    invalidate(`profile:${id}`);
+    return updated;
   }
   const idx = demoStore.users.findIndex((u) => u.id === id);
   if (idx === -1) return null;
@@ -239,20 +293,24 @@ export async function consumeOtpCode(phone, submittedCode) {
 
 export async function listCrops() {
   if (isDatabaseConfigured) {
-    const { rows } = await query(
-      'select * from public.crops where is_active = true order by sort_order asc'
-    );
-    return rows;
+    return cached('crops:active', CACHE_TTL.catalog, async () => {
+      const { rows } = await query(
+        'select * from public.crops where is_active = true order by sort_order asc'
+      );
+      return rows;
+    });
   }
   return [...demoStore.crops].filter((c) => c.is_active).sort((a, b) => a.sort_order - b.sort_order);
 }
 
 export async function listMandis() {
   if (isDatabaseConfigured) {
-    const { rows } = await query(
-      'select * from public.mandis where is_active = true order by default_distance_km asc'
-    );
-    return rows.map(normalizeMandi);
+    return cached('mandis:active', CACHE_TTL.catalog, async () => {
+      const { rows } = await query(
+        'select * from public.mandis where is_active = true order by default_distance_km asc'
+      );
+      return rows.map(normalizeMandi);
+    });
   }
   return [...demoStore.mandis]
     .filter((m) => m.is_active)
@@ -262,10 +320,12 @@ export async function listMandis() {
 
 export async function listOfficialPrices() {
   if (isDatabaseConfigured) {
-    const { rows } = await query(
-      'select * from public.official_prices order by recorded_date desc, created_at desc'
-    );
-    return rows.map(normalizeOfficialPrice);
+    return cached('official_prices:all', CACHE_TTL.market, async () => {
+      const { rows } = await query(
+        'select * from public.official_prices order by recorded_date desc, created_at desc'
+      );
+      return rows.map(normalizeOfficialPrice);
+    });
   }
   return demoStore.official_prices.map(normalizeOfficialPrice);
 }
@@ -279,20 +339,24 @@ export async function upsertOfficialPrice({ mandiId, cropId, grade, pricePerQ })
        limit 1`,
       [mandiId, cropId, grade, today]
     );
+    let saved;
     if (existing.rows[0]) {
       const { rows } = await query(
         'update public.official_prices set price_per_q = $1 where id = $2 returning *',
         [pricePerQ, existing.rows[0].id]
       );
-      return normalizeOfficialPrice(rows[0]);
+      saved = normalizeOfficialPrice(rows[0]);
+    } else {
+      const { rows } = await query(
+        `insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
+         values ($1, $2, $3, $4, 'agmarknet', $5)
+         returning *`,
+        [mandiId, cropId, grade, pricePerQ, today]
+      );
+      saved = normalizeOfficialPrice(rows[0]);
     }
-    const { rows } = await query(
-      `insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
-       values ($1, $2, $3, $4, 'agmarknet', $5)
-       returning *`,
-      [mandiId, cropId, grade, pricePerQ, today]
-    );
-    return normalizeOfficialPrice(rows[0]);
+    invalidate('official_prices:all');
+    return saved;
   }
 
   const idx = demoStore.official_prices.findIndex(
@@ -323,22 +387,15 @@ export async function upsertOfficialPrice({ mandiId, cropId, grade, pricePerQ })
 
 export async function listReports({ status = null, reporterId = null } = {}) {
   if (isDatabaseConfigured) {
-    const conds = [];
-    const params = [];
-    if (status && status !== 'all') {
-      params.push(status);
-      conds.push(`status = $${params.length}`);
-    }
-    if (reporterId) {
-      params.push(reporterId);
-      conds.push(`reporter_id = $${params.length}`);
-    }
-    const where = conds.length ? `where ${conds.join(' and ')}` : '';
-    const { rows } = await query(
-      `select * from public.price_reports ${where} order by created_at desc`,
-      params
+    const all = await cached('reports:all', CACHE_TTL.market, async () => {
+      const { rows } = await query('select * from public.price_reports order by created_at desc');
+      return rows.map(normalizeReport);
+    });
+    return all.filter(
+      (r) =>
+        (!status || status === 'all' || r.status === status) &&
+        (!reporterId || r.reporter_id === reporterId)
     );
-    return rows.map(normalizeReport);
   }
   return demoStore.price_reports
     .filter((r) => (!status || status === 'all' || r.status === status) && (!reporterId || r.reporter_id === reporterId))
@@ -407,6 +464,7 @@ export async function createReport(record) {
         record.status || 'pending',
       ]
     );
+    invalidate('reports:all', 'stats:public');
     return normalizeReport(rows[0]);
   }
   const created = {
@@ -437,6 +495,7 @@ export async function updateReport(id, patch) {
       `update public.price_reports set ${sets.join(', ')} where id = $${values.length + 1} returning *`,
       [...values, id]
     );
+    invalidate('reports:all', 'stats:public');
     return normalizeReport(rows[0] || null);
   }
   const idx = demoStore.price_reports.findIndex((r) => r.id === id);
@@ -474,19 +533,13 @@ export async function countRecentReportsByReporter(reporterId, minutes = 15) {
 
 export async function listTraderOffers({ activeOnly = false, traderId = null } = {}) {
   if (isDatabaseConfigured) {
-    const conds = [];
-    const params = [];
-    if (activeOnly) conds.push('is_active = true');
-    if (traderId) {
-      params.push(traderId);
-      conds.push(`trader_id = $${params.length}`);
-    }
-    const where = conds.length ? `where ${conds.join(' and ')}` : '';
-    const { rows } = await query(
-      `select * from public.trader_offers ${where} order by updated_at desc`,
-      params
+    const all = await cached('offers:all', CACHE_TTL.market, async () => {
+      const { rows } = await query('select * from public.trader_offers order by updated_at desc');
+      return rows.map(normalizeOffer);
+    });
+    return all.filter(
+      (o) => (!activeOnly || o.is_active) && (!traderId || o.trader_id === traderId)
     );
-    return rows.map(normalizeOffer);
   }
   return demoStore.trader_offers
     .filter((o) => (!activeOnly || o.is_active) && (!traderId || o.trader_id === traderId))
@@ -531,6 +584,7 @@ export async function createTraderOffer(record) {
         record.is_active ?? true,
       ]
     );
+    invalidate('offers:all', 'stats:public');
     return normalizeOffer(rows[0]);
   }
   const now = new Date().toISOString();
@@ -555,6 +609,7 @@ export async function updateTraderOffer(id, patch) {
       `update public.trader_offers set ${sets.join(', ')} where id = $${values.length + 1} returning *`,
       [...values, id]
     );
+    invalidate('offers:all', 'stats:public');
     return normalizeOffer(rows[0] || null);
   }
   const idx = demoStore.trader_offers.findIndex((o) => o.id === id);
@@ -566,6 +621,7 @@ export async function updateTraderOffer(id, patch) {
 export async function deleteTraderOffer(id) {
   if (isDatabaseConfigured) {
     await query('delete from public.trader_offers where id = $1', [id]);
+    invalidate('offers:all', 'stats:public');
     return true;
   }
   const idx = demoStore.trader_offers.findIndex((o) => o.id === id);
@@ -583,6 +639,7 @@ export async function createNotification(record) {
        returning *`,
       [record.user_id, record.title, record.body, record.type || 'info']
     );
+    invalidate(`notifs:${record.user_id}`);
     return rows[0] || null;
   }
   const created = {
@@ -597,11 +654,13 @@ export async function createNotification(record) {
 
 export async function listNotifications(userId) {
   if (isDatabaseConfigured) {
-    const { rows } = await query(
-      'select * from public.notifications where user_id = $1 order by created_at desc limit 30',
-      [userId]
-    );
-    return rows;
+    return cached(`notifs:${userId}`, CACHE_TTL.notifications, async () => {
+      const { rows } = await query(
+        'select * from public.notifications where user_id = $1 order by created_at desc limit 30',
+        [userId]
+      );
+      return rows;
+    });
   }
   return demoStore.notifications
     .filter((n) => n.user_id === userId)
@@ -614,6 +673,7 @@ export async function markNotificationRead(id, userId) {
       'update public.notifications set is_read = true where id = $1 and user_id = $2 returning *',
       [id, userId]
     );
+    invalidate(`notifs:${userId}`);
     return rows[0] || null;
   }
   const item = demoStore.notifications.find((n) => n.id === id && n.user_id === userId);
@@ -652,20 +712,22 @@ export async function listUsersByRole(role) {
 
 export async function getPublicStats() {
   if (isDatabaseConfigured) {
-    const { rows } = await query(`
-      select
-        (select count(*)::int from public.mandis where is_active = true) as mandis_count,
-        (select count(*)::int from public.crops where is_active = true) as crops_count,
-        (select count(*)::int from public.price_reports where status = 'verified') as verified_reports_count,
-        (select count(*)::int from public.trader_offers where is_active = true) as active_offers_count
-    `);
-    const r = rows[0] || {};
-    return {
-      mandisCount: r.mandis_count || 0,
-      cropsCount: r.crops_count || 0,
-      verifiedReportsCount: r.verified_reports_count || 0,
-      activeOffersCount: r.active_offers_count || 0,
-    };
+    return cached('stats:public', CACHE_TTL.market, async () => {
+      const { rows } = await query(`
+        select
+          (select count(*)::int from public.mandis where is_active = true) as mandis_count,
+          (select count(*)::int from public.crops where is_active = true) as crops_count,
+          (select count(*)::int from public.price_reports where status = 'verified') as verified_reports_count,
+          (select count(*)::int from public.trader_offers where is_active = true) as active_offers_count
+      `);
+      const r = rows[0] || {};
+      return {
+        mandisCount: r.mandis_count || 0,
+        cropsCount: r.crops_count || 0,
+        verifiedReportsCount: r.verified_reports_count || 0,
+        activeOffersCount: r.active_offers_count || 0,
+      };
+    });
   }
   return {
     mandisCount: demoStore.mandis.filter((m) => m.is_active).length,

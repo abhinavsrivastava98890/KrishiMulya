@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { Icon } from '../ui/Icon';
+import { useNavigation } from './BottomNav';
 
 export function AppHeader({
   unreadCount = 0,
@@ -11,6 +12,7 @@ export function AppHeader({
   dashboardNavigation = dashboard,
 }) {
   const { lang, toggleLanguage, t } = useLanguage();
+  const navItems = useNavigation();
 
   const selectLang = (target) => {
     if (lang !== target) toggleLanguage();
@@ -24,12 +26,10 @@ export function AppHeader({
           : 'sticky top-0 z-30 px-3.5 pt-4 pointer-events-none sm:px-6 lg:px-8 lg:pt-6'
       }
     >
-      <div
-        className="glass-header-pill pointer-events-auto mx-auto flex min-h-[52px] w-full max-w-[1504px] items-center justify-between gap-3 rounded-full px-4 py-1.5 sm:px-5 lg:min-h-[60px] lg:px-6"
-      >
+      <div className="glass-header-pill pointer-events-auto mx-auto flex min-h-[52px] w-full max-w-[1504px] items-center justify-between gap-3 rounded-full px-4 py-1.5 sm:px-5 lg:min-h-[60px] lg:px-6">
         {/* Pure typographic wordmark (no logo icon) */}
         <Link
-          to={dashboard ? '/farmer' : '/'}
+          to="/"
           className={`flex min-w-0 group focus:outline-none ${
             dashboard ? 'items-center gap-2.5' : 'flex-col'
           }`}
@@ -53,28 +53,33 @@ export function AppHeader({
           )}
         </Link>
 
+        {/* Unified role-aware navigation (identical routes, labels & icons as phone BottomNav) */}
         {dashboardNavigation && (
-          <nav aria-label="Dashboard navigation" className="hidden flex-1 items-center justify-center gap-6 lg:flex">
-            <Link to="/farmer" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
-              <Icon name="home" filled className="text-[19px]" />
-              {t.navHome}
-            </Link>
-            <Link to="/farmer#market-rates" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
-              <Icon name="bar_chart" className="text-[19px]" />
-              {t.navRates}
-            </Link>
-            <Link to="/farmer/compare" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
-              <Icon name="balance" className="text-[19px]" />
-              {t.compare}
-            </Link>
-            <Link to="/farmer/report" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
-              <Icon name="fact_check" className="text-[19px]" />
-              {t.navReport}
-            </Link>
-            <Link to="/profile" className="inline-flex items-center gap-1.5 font-label text-[14px] font-medium text-[#183928] hover:text-[#4A8C3C]">
-              <Icon name="person" className="text-[19px]" />
-              {t.navProfile}
-            </Link>
+          <nav
+            aria-label="Primary navigation"
+            className="hidden flex-1 items-center justify-center gap-2 lg:flex"
+          >
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-[14px] transition-all ${
+                    isActive
+                      ? 'bg-[#E7F0DF]/90 text-[#183928] font-medium'
+                      : 'text-[#536559] font-normal hover:bg-[#F1F4EA] hover:text-[#183928]'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon name={item.icon} filled={isActive} className="text-[19px]" />
+                    <span className="whitespace-nowrap">{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
           </nav>
         )}
 

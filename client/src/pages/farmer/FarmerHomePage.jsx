@@ -113,15 +113,10 @@ export function FarmerHomePage() {
     let active = true;
     setWatchlistLoading(true);
     setWatchlistError('');
-    Promise.all(
-      watchlistCrops.map(async (crop) => {
-        const params = new URLSearchParams({ crop: crop.slug, qty: '20', grade: 'A' });
-        const result = await apiRequest(`/api/prices/compare?${params.toString()}`);
-        return [crop.slug, result.bestMandi || null];
-      })
-    )
-      .then((entries) => {
-        if (active) setWatchlistData(Object.fromEntries(entries));
+    const slugs = watchlistCrops.map((crop) => crop.slug).join(',');
+    apiRequest(`/api/prices/watchlist?crops=${encodeURIComponent(slugs)}&qty=20&grade=A`)
+      .then((res) => {
+        if (active) setWatchlistData(res.items || {});
       })
       .catch((err) => {
         if (active) setWatchlistError(err.message);
