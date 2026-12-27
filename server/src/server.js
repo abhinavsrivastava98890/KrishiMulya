@@ -10,6 +10,7 @@ import notificationsRoutes from './routes/notifications.js';
 import offersRoutes from './routes/offers.js';
 import pricesRoutes from './routes/prices.js';
 import reportsRoutes from './routes/reports.js';
+import { warmCache } from './services/repository.js';
 
 const app = express();
 
@@ -61,6 +62,9 @@ app.listen(env.port, async () => {
       console.log(
         `[KrishiMulya] API listening on http://localhost:${env.port} (PostgreSQL LIVE mode, ${storageLabel})`
       );
+      warmCache()
+        .then(() => console.log('[KrishiMulya] Market cache warmed.'))
+        .catch((err) => console.warn('[KrishiMulya] Cache warmup skipped:', err.message));
     } catch (err) {
       console.error(
         `[KrishiMulya] API listening on http://localhost:${env.port} — DB connection failed:`,

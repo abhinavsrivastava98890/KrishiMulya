@@ -1,18 +1,40 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BrandMark } from './components/ui/BrandMark';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
-import { AdminOfficialRatesPage } from './pages/admin/AdminOfficialRatesPage';
-import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
-import { AdminReportsPage } from './pages/admin/AdminReportsPage';
-import { CompareMandisPage } from './pages/farmer/CompareMandisPage';
-import { FarmerHomePage } from './pages/farmer/FarmerHomePage';
-import { NetProfitCalculatorPage } from './pages/farmer/NetProfitCalculatorPage';
-import { ReportPricePage } from './pages/farmer/ReportPricePage';
 import { AuthPage, homeForRole } from './pages/shared/AuthPage';
-import { ProfilePage } from './pages/shared/ProfilePage';
-import { TraderDashboardPage } from './pages/trader/TraderDashboardPage';
-import { TraderOfferFormPage } from './pages/trader/TraderOfferFormPage';
+
+const AdminOfficialRatesPage = lazy(() =>
+  import('./pages/admin/AdminOfficialRatesPage').then((m) => ({ default: m.AdminOfficialRatesPage }))
+);
+const AdminOverviewPage = lazy(() =>
+  import('./pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage }))
+);
+const AdminReportsPage = lazy(() =>
+  import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage }))
+);
+const CompareMandisPage = lazy(() =>
+  import('./pages/farmer/CompareMandisPage').then((m) => ({ default: m.CompareMandisPage }))
+);
+const FarmerHomePage = lazy(() =>
+  import('./pages/farmer/FarmerHomePage').then((m) => ({ default: m.FarmerHomePage }))
+);
+const NetProfitCalculatorPage = lazy(() =>
+  import('./pages/farmer/NetProfitCalculatorPage').then((m) => ({ default: m.NetProfitCalculatorPage }))
+);
+const ReportPricePage = lazy(() =>
+  import('./pages/farmer/ReportPricePage').then((m) => ({ default: m.ReportPricePage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/shared/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const TraderDashboardPage = lazy(() =>
+  import('./pages/trader/TraderDashboardPage').then((m) => ({ default: m.TraderDashboardPage }))
+);
+const TraderOfferFormPage = lazy(() =>
+  import('./pages/trader/TraderOfferFormPage').then((m) => ({ default: m.TraderOfferFormPage }))
+);
 
 function LoadingScreen() {
   return (
@@ -53,7 +75,8 @@ function AppRoutes() {
   const { user } = useAuth();
 
   return (
-    <Routes>
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route
         path="/login"
@@ -158,6 +181,7 @@ function AppRoutes() {
 
       <Route path="*" element={<RootRedirect />} />
     </Routes>
+    </Suspense>
   );
 }
 

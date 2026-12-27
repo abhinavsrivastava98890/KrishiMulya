@@ -13,7 +13,9 @@ export const pool = isDatabaseConfigured
       connectionString: env.databaseUrl,
       ssl: needsSsl(env.databaseUrl) ? { rejectUnauthorized: false } : false,
       max: 10,
-      idleTimeoutMillis: 30000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
+      idleTimeoutMillis: 60000,
       connectionTimeoutMillis: 15000,
     })
   : null;
