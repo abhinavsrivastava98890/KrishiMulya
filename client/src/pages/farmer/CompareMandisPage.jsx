@@ -48,24 +48,24 @@ function downloadMandiCsv(mandis, cropLabel, benchmark) {
 
 function SummaryCard({ title, icon, value, detail, pill, gold = false }) {
   return (
-    <article className="soft-surface-card min-w-0 rounded-[18px] p-4">
-      <div className="flex items-start gap-2.5">
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${gold ? 'bg-[#D49B35]/15 text-[#A87519]' : 'bg-sprout text-leaf'}`}>
-          <Icon name={icon} className="text-[19px]" />
+    <article className="soft-surface-card min-w-0 rounded-[18px] p-2 sm:p-4">
+      <div className="flex flex-col items-start gap-1 sm:flex-row sm:gap-2.5">
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl sm:h-9 sm:w-9 ${gold ? 'bg-[#D49B35]/15 text-[#A87519]' : 'bg-sprout text-leaf'}`}>
+          <Icon name={icon} className="text-[16px] sm:text-[19px]" />
         </span>
         <div className="min-w-0">
-          <p className="font-label text-[12px] font-medium text-on-surface-variant">{title}</p>
-          <p className="mt-1 break-words font-display text-[25px] font-semibold leading-tight text-primary tabular-nums">
+          <p className="font-label text-[10px] font-medium leading-tight text-on-surface-variant sm:text-[12px]">{title}</p>
+          <p className="mt-1 break-words font-display text-[14px] font-semibold leading-tight text-primary tabular-nums sm:text-[25px]">
             {value}
           </p>
         </div>
       </div>
       {pill && (
-        <span className={`mt-2 inline-flex max-w-full rounded-full px-2.5 py-1 text-[10px] font-semibold ${gold ? 'bg-[#D49B35]/15 text-[#895D12]' : 'bg-sprout text-leaf'}`}>
+        <span className={`mt-2 inline-flex max-w-full rounded-full px-2 py-1 text-[9px] font-semibold sm:px-2.5 sm:text-[10px] ${gold ? 'bg-[#D49B35]/15 text-[#895D12]' : 'bg-sprout text-leaf'}`}>
           {pill}
         </span>
       )}
-      {detail && <p className="mt-1.5 text-[11px] leading-4 text-on-surface-variant">{detail}</p>}
+      {detail && <p className="mt-1.5 text-[10px] leading-4 text-on-surface-variant sm:text-[11px]">{detail}</p>}
     </article>
   );
 }
@@ -337,7 +337,7 @@ export function CompareMandisPage() {
               </div>
             ) : (
               <>
-                <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <section className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
                   <SummaryCard
                     title="Highest Rate"
                     icon="trending_up"
@@ -412,47 +412,92 @@ export function CompareMandisPage() {
                       />
                     </div>
                   ) : (
-                    <div className="overflow-x-auto px-4 pb-2">
-                      <table className="w-full min-w-[790px] border-collapse text-left">
-                        <thead>
-                          <tr className="border-y border-primary/[0.08] bg-surface-container-low text-[10px] font-medium text-on-surface-variant">
-                            {['Mandi Name', 'Distance', 'Community Rate', `Difference vs ${fixedMsp ? 'MSP' : 'Benchmark'}`, 'Verification Status', 'Action'].map((heading) => (
-                              <th key={heading} className="px-3 py-2.5">{heading}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredMandis.map((mandi) => {
-                            const rate = mandi.communityPrice || mandi.displayPrice;
-                            const difference = rate - benchmarkRate;
-                            return (
-                              <tr key={mandi.mandiId} className="border-b border-primary/[0.06] text-[11px] text-on-surface">
-                                <td className="px-3 py-3 font-semibold text-primary">{mandi.name}</td>
-                                <td className="px-3 py-3">{mandi.distanceKm} km</td>
-                                <td className="px-3 py-3 font-semibold tabular-nums">{formatINR(rate)} /q</td>
-                                <td className={`px-3 py-3 font-semibold tabular-nums ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
-                                  {difference >= 0 ? '▲' : '▼'} {formatSignedINR(difference)} vs {fixedMsp ? 'MSP' : 'benchmark'}
-                                </td>
-                                <td className="px-3 py-3">
-                                  <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sprout px-2.5 py-1 text-[10px] text-primary">
-                                    <Icon name="check_circle" className="text-[13px] text-leaf" />
-                                    Verified · {getPeerVoteCount(mandi)} votes
-                                  </span>
-                                </td>
-                                <td className="px-3 py-3">
-                                  <button type="button" onClick={() => openTraderDetail(mandi)} className="whitespace-nowrap font-semibold text-primary hover:text-leaf">
-                                    View Details →
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                          {!filteredMandis.length && (
-                            <tr><td colSpan="6" className="px-3 py-8 text-center text-sm text-on-surface-variant">No mandis match these filters.</td></tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+                    <>
+                      <div className="space-y-2 px-4 pb-2 sm:hidden">
+                        {filteredMandis.map((mandi) => {
+                          const rate = mandi.communityPrice || mandi.displayPrice;
+                          const difference = rate - benchmarkRate;
+                          return (
+                            <article key={mandi.mandiId} className="rounded-xl border border-primary/10 bg-white p-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="min-w-0 flex-1 text-[12px] font-semibold text-primary">
+                                  {mandi.name}
+                                  <span className="px-1.5 font-normal text-on-surface-variant">· {mandi.distanceKm} km</span>
+                                </p>
+                                <span className="shrink-0 rounded-full bg-[#D7F2E8] px-2.5 py-1 text-[10px] font-semibold leading-none text-[#16845D]">
+                                  {mandi.distanceKm} km
+                                </span>
+                              </div>
+                              <p className="mt-1 font-display text-[20px] font-bold leading-tight text-on-surface tabular-nums">
+                                {formatINR(rate)} <span className="text-[13px] font-medium">/ q</span>
+                              </p>
+                              <p className={`mt-0.5 text-[10px] font-semibold ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
+                                {difference >= 0 ? '▲' : '▼'} {formatSignedINR(difference)} vs {fixedMsp ? 'MSP' : 'benchmark'}
+                              </p>
+                              <div className="mt-1.5 flex items-center justify-between gap-2">
+                                <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-sprout px-2 py-1 text-[9px] font-medium text-primary">
+                                  <Icon name="check_circle" className="shrink-0 text-[12px] text-leaf" />
+                                  <span className="truncate">Verified · {getPeerVoteCount(mandi)} votes</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openTraderDetail(mandi)}
+                                  className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-primary hover:text-leaf"
+                                >
+                                  View Details →
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                        {!filteredMandis.length && (
+                          <p className="rounded-xl border border-primary/10 bg-white px-3 py-8 text-center text-sm text-on-surface-variant">
+                            No mandis match these filters.
+                          </p>
+                        )}
+                      </div>
+                      <div className="hidden overflow-x-auto px-4 pb-2 sm:block">
+                        <table className="w-full min-w-[790px] border-collapse text-left">
+                          <thead>
+                            <tr className="border-y border-primary/[0.08] bg-surface-container-low text-[10px] font-medium text-on-surface-variant">
+                              {['Mandi Name', 'Distance', 'Community Rate', `Difference vs ${fixedMsp ? 'MSP' : 'Benchmark'}`, 'Verification Status', 'Action'].map((heading) => (
+                                <th key={heading} className="px-3 py-2.5">{heading}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredMandis.map((mandi) => {
+                              const rate = mandi.communityPrice || mandi.displayPrice;
+                              const difference = rate - benchmarkRate;
+                              return (
+                                <tr key={mandi.mandiId} className="border-b border-primary/[0.06] text-[11px] text-on-surface">
+                                  <td className="px-3 py-3 font-semibold text-primary">{mandi.name}</td>
+                                  <td className="px-3 py-3">{mandi.distanceKm} km</td>
+                                  <td className="px-3 py-3 font-semibold tabular-nums">{formatINR(rate)} /q</td>
+                                  <td className={`px-3 py-3 font-semibold tabular-nums ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
+                                    {difference >= 0 ? '▲' : '▼'} {formatSignedINR(difference)} vs {fixedMsp ? 'MSP' : 'benchmark'}
+                                  </td>
+                                  <td className="px-3 py-3">
+                                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sprout px-2.5 py-1 text-[10px] text-primary">
+                                      <Icon name="check_circle" className="text-[13px] text-leaf" />
+                                      Verified · {getPeerVoteCount(mandi)} votes
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-3">
+                                    <button type="button" onClick={() => openTraderDetail(mandi)} className="whitespace-nowrap font-semibold text-primary hover:text-leaf">
+                                      View Details →
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                            {!filteredMandis.length && (
+                              <tr><td colSpan="6" className="px-3 py-8 text-center text-sm text-on-surface-variant">No mandis match these filters.</td></tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
                   )}
 
                   <div className="m-4 mt-2 rounded-lg border border-leaf/15 bg-sprout/60 px-3 py-2 text-[11px] leading-4 text-primary">
