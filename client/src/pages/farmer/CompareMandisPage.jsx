@@ -225,91 +225,107 @@ export function CompareMandisPage() {
         {marketError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{marketError}</p>}
 
         <>
-            <section className="soft-surface-card rounded-[18px] p-3 sm:p-4">
-              <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(190px,1fr)_minmax(150px,0.65fr)_minmax(150px,0.65fr)_auto]">
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="sr-only">Search crop or mandi</span>
-                  <span className="flex min-h-[42px] items-center gap-2 rounded-[12px] border border-primary/15 bg-white px-3">
-                    <Icon name="search" className="text-[18px] text-on-surface-variant" />
-                    <input
-                      type="search"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Search crop or mandi..."
-                      className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-primary placeholder:text-on-surface-variant focus:ring-0"
-                    />
+            <section className="soft-surface-card rounded-[18px] p-3 sm:p-4 lg:px-7 lg:py-5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(210px,1.8fr)_repeat(3,minmax(145px,1fr))_auto] lg:items-center lg:gap-3">
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15 sm:col-span-2 lg:col-span-1">
+                  <Icon name="search" className="shrink-0 text-[18px] text-on-surface-variant" />
+                  <input
+                    type="search"
+                    aria-label="Search crop or mandi"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search crop or mandi..."
+                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] text-primary placeholder:text-on-surface-variant focus:ring-0"
+                  />
+                </label>
+
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+                  <span className="shrink-0 text-[13px] text-on-surface-variant">Crop:</span>
+                  <span className="relative min-w-0 flex-1">
+                    <select
+                      aria-label="Crop"
+                      value={cropSlug}
+                      onChange={(event) => updateCrop(event.target.value)}
+                      className="w-full appearance-none border-0 bg-transparent p-0 pr-6 text-[13px] font-medium text-primary focus:ring-0"
+                    >
+                      {crops.map((item) => (
+                        <option key={item.slug} value={item.slug}>
+                          {cropName(item, lang)}{item.slug === 'rice' ? '' : ` (${item.name_hi})`}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="expand_more" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
                   </span>
                 </label>
 
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[11px] text-on-surface-variant">Crop</span>
-                  <select
-                    value={cropSlug}
-                    onChange={(event) => updateCrop(event.target.value)}
-                    className="min-h-[42px] rounded-[12px] border border-primary/15 bg-white px-3 py-2 text-[13px] text-primary focus:border-leaf focus:ring-leaf/25"
-                  >
-                    {crops.map((item) => (
-                      <option key={item.slug} value={item.slug}>
-                        {cropName(item, lang)}{item.slug === 'rice' ? '' : ` (${item.name_hi})`}
-                      </option>
-                    ))}
-                  </select>
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+                  <Icon name="location_on" className="shrink-0 text-[17px] text-on-surface-variant" />
+                  <span className="shrink-0 text-[13px] text-on-surface-variant">State:</span>
+                  <span className="relative min-w-0 flex-1">
+                    <select
+                      aria-label="State"
+                      value={draftState}
+                      onChange={(event) => {
+                        setDraftState(event.target.value);
+                        setDraftDistrict('all');
+                      }}
+                      className="w-full appearance-none border-0 bg-transparent p-0 pr-6 text-[13px] font-medium text-primary focus:ring-0"
+                    >
+                      <option value="all">All States</option>
+                      {(availableStates.length ? availableStates : ['Uttar Pradesh']).map((state) => (
+                        <option key={state} value={state}>{state}</option>
+                      ))}
+                    </select>
+                    <Icon name="expand_more" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
+                  </span>
                 </label>
 
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[11px] text-on-surface-variant">State</span>
-                  <select
-                    value={draftState}
-                    onChange={(event) => {
-                      setDraftState(event.target.value);
-                      setDraftDistrict('all');
-                    }}
-                    className="min-h-[42px] rounded-[12px] border border-primary/15 bg-white px-3 py-2 text-[13px] text-primary focus:border-leaf focus:ring-leaf/25"
-                  >
-                    <option value="all">All States</option>
-                    {(availableStates.length ? availableStates : ['Uttar Pradesh']).map((state) => (
-                      <option key={state} value={state}>{state}</option>
-                    ))}
-                  </select>
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+                  <Icon name="location_on" className="shrink-0 text-[17px] text-on-surface-variant" />
+                  <span className="shrink-0 text-[13px] text-on-surface-variant">District:</span>
+                  <span className="relative min-w-0 flex-1">
+                    <select
+                      aria-label="District"
+                      value={draftDistrict}
+                      onChange={(event) => setDraftDistrict(event.target.value)}
+                      className="w-full appearance-none border-0 bg-transparent p-0 pr-6 text-[13px] font-medium text-primary focus:ring-0"
+                    >
+                      <option value="all">All Nearby</option>
+                      {availableDistricts.map((district) => <option key={district} value={district}>{district}</option>)}
+                    </select>
+                    <Icon name="expand_more" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
+                  </span>
                 </label>
 
-                <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[11px] text-on-surface-variant">District</span>
-                  <select
-                    value={draftDistrict}
-                    onChange={(event) => setDraftDistrict(event.target.value)}
-                    className="min-h-[42px] rounded-[12px] border border-primary/15 bg-white px-3 py-2 text-[13px] text-primary focus:border-leaf focus:ring-leaf/25"
-                  >
-                    <option value="all">All Nearby</option>
-                    {availableDistricts.map((district) => <option key={district} value={district}>{district}</option>)}
-                  </select>
-                </label>
                 <button
                   type="button"
                   onClick={applyFilters}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-[12px] bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary transition-colors hover:bg-primary-container sm:col-span-2 sm:justify-self-end lg:col-span-1"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[11px] bg-primary px-5 text-[14px] font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf sm:col-span-2 lg:col-span-1"
                 >
-                  <Icon name="search" className="text-[16px]" />
+                  <Icon name="search" className="text-[17px]" />
                   Compare
                 </button>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
                 <span className="mr-1 text-on-surface-variant">Popular:</span>
-                {popularCropSlugs.filter((slug) => crops.some((item) => item.slug === slug)).map((slug) => {
+                {popularCropSlugs.filter((slug) => crops.some((item) => item.slug === slug)).map((slug, index, availableSlugs) => {
                   const item = crops.find((candidate) => candidate.slug === slug);
                   return (
-                    <button
-                      key={slug}
-                      type="button"
-                      onClick={() => {
-                        updateCrop(slug, true);
-                        setActiveFilters((previous) => ({ ...previous, crop: slug }));
-                      }}
-                      className={`rounded-full px-2.5 py-1 transition-colors ${cropSlug === slug ? 'bg-sprout font-semibold text-primary' : 'text-on-surface-variant hover:bg-sprout/60 hover:text-primary'}`}
-                    >
-                      {slug === 'rice' ? 'Paddy' : item?.name_en}
-                    </button>
+                    <span key={slug} className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={cropSlug === slug}
+                        onClick={() => {
+                          updateCrop(slug, true);
+                          setActiveFilters((previous) => ({ ...previous, crop: slug }));
+                        }}
+                        className={`rounded px-0.5 py-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${cropSlug === slug ? 'font-semibold text-primary' : 'text-on-surface-variant hover:text-primary'}`}
+                      >
+                        {slug === 'rice' ? 'Paddy' : item?.name_en}
+                      </button>
+                      {index < availableSlugs.length - 1 && <span aria-hidden="true" className="text-on-surface-variant/70">•</span>}
+                    </span>
                   );
                 })}
               </div>
