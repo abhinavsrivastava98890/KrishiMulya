@@ -30,6 +30,10 @@ if (isProduction && (!rawJwtSecret || rawJwtSecret === DEFAULT_JWT_SECRET)) {
 export const allowEmailAuth =
   process.env.ALLOW_EMAIL_AUTH === 'true' || (!isProduction && process.env.ALLOW_EMAIL_AUTH !== 'false');
 
+export const showDemoAccounts =
+  process.env.SHOW_DEMO_ACCOUNTS === 'true' ||
+  (!(isProduction && isDatabaseConfigured) && process.env.SHOW_DEMO_ACCOUNTS !== 'false');
+
 export const env = {
   port: Number(process.env.PORT) || 5001,
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',

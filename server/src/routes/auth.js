@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { allowEmailAuth, isDatabaseConfigured } from '../config/env.js';
+import { allowEmailAuth, isDatabaseConfigured, showDemoAccounts } from '../config/env.js';
 import {
   hashDemoPassword,
   sanitizeProfile,
@@ -84,7 +84,7 @@ const TEST_ACCOUNTS = [
 router.get('/auth/mode', (_req, res) => {
   res.json({
     mode: currentMode(),
-    demoAccounts: process.env.NODE_ENV === 'production' && isDatabaseConfigured ? [] : TEST_ACCOUNTS,
+    demoAccounts: showDemoAccounts ? TEST_ACCOUNTS : [],
   });
 });
 
@@ -102,7 +102,7 @@ router.post('/auth/otp/send', async (req, res, next) => {
       ok: true,
       phone: parsed.e164,
       displayPhone: parsed.display,
-      demoOtp: process.env.NODE_ENV === 'production' ? undefined : DEMO_OTP_CODE,
+      demoOtp: showDemoAccounts ? DEMO_OTP_CODE : undefined,
       mode: currentMode(),
     });
   } catch (err) {
