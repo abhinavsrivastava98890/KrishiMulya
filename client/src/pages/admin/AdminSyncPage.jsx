@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
@@ -69,15 +70,24 @@ export function AdminSyncPage() {
               Manual price editing is disabled. Official baselines only update from data.gov.in sync.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={syncing}
-            onClick={handleTriggerSync}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-5 rounded-full bg-primary text-on-primary shadow-pill font-label text-label-sm disabled:opacity-60 self-start sm:self-auto"
-          >
-            <Icon name="sync" className={`text-[18px] ${syncing ? 'animate-spin' : ''}`} />
-            <span>{syncing ? 'Syncing…' : 'Sync Now'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Link
+              to="/arbitrage"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-full border border-primary/15 bg-white text-primary shadow-card-soft font-label text-label-sm hover:bg-sprout/50 transition"
+            >
+              <Icon name="swap_horiz" className="text-[18px]" />
+              <span>Arbitrage Desk</span>
+            </Link>
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleTriggerSync}
+              className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-5 rounded-full bg-primary text-on-primary shadow-pill font-label text-label-sm disabled:opacity-60"
+            >
+              <Icon name="sync" className={`text-[18px] ${syncing ? 'animate-spin' : ''}`} />
+              <span>{syncing ? 'Syncing…' : 'Sync Now'}</span>
+            </button>
+          </div>
         </div>
 
         {msg && (

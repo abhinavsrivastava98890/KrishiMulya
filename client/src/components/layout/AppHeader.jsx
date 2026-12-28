@@ -80,6 +80,23 @@ export function AppHeader({
                 )}
               </NavLink>
             ))}
+            <NavLink
+              to="/arbitrage"
+              className={({ isActive }) =>
+                `relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 font-label text-[14px] transition-all ${
+                  isActive
+                    ? 'bg-[#E7F0DF]/90 text-[#183928] font-medium'
+                    : 'text-[#536559] font-normal hover:bg-[#F1F4EA] hover:text-[#183928]'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon name="swap_horiz" filled={isActive} className="text-[19px]" />
+                  <span className="whitespace-nowrap">{lang === 'hi' ? 'आर्बिट्राज' : 'Arbitrage'}</span>
+                </>
+              )}
+            </NavLink>
           </nav>
         )}
 

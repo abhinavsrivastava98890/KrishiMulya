@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
@@ -556,6 +556,17 @@ export function AuthPage() {
                 </div>
               </div>
             )}
+
+            <Link
+              to="/arbitrage"
+              className="flex items-center justify-between gap-2 rounded-[14px] border border-[#002717]/12 bg-[#F1F6EE] px-3.5 py-2.5 text-[#002717] transition hover:bg-[#E7F0DF]"
+            >
+              <span className="inline-flex items-center gap-2 text-[13px] font-medium">
+                <Icon name="swap_horiz" className="text-[18px] text-[#4A8C3C]" />
+                {isHi ? 'बिना लॉगिन लाइव APMC आर्बिट्राज देखें' : 'Explore Live APMC Arbitrage Dashboard'}
+              </span>
+              <Icon name="arrow_forward" className="text-[17px] text-[#4A8C3C]" />
+            </Link>
           </div>
         </section>
       </main>

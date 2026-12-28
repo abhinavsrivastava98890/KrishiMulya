@@ -306,6 +306,34 @@ export function FarmerHomePage() {
           </div>
         )}
 
+        {/* Live APMC Arbitrage Scanner Shortcut (visible on both mobile & desktop) */}
+        <Link
+          to="/arbitrage"
+          className="flex items-center justify-between gap-3 rounded-[18px] border border-[#183928]/10 bg-white/95 px-4 py-3 text-[#183928] shadow-card-soft transition hover:border-[#4A8C3C]/35 hover:bg-[#F7FBF3]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7F0DF] text-[#183928]">
+              <Icon name="swap_horiz" className="text-[20px]" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="truncate font-headline text-[14px] font-medium">
+                  {lang === 'hi' ? 'लाइव APMC आर्बिट्राज स्कैनर' : 'Live APMC Arbitrage Scanner'}
+                </p>
+                <span className="shrink-0 rounded-full bg-[#E1EED6] px-2 py-0.5 text-[10px] font-medium text-[#1A3B1E]">
+                  LIVE
+                </span>
+              </div>
+              <p className="truncate font-body text-[12px] text-[#536559]">
+                {lang === 'hi'
+                  ? '300+ मंडियों के सस्ते बनाम महँगे भाव और असली मुनाफे का अंतर देखें'
+                  : 'Compare buy-low vs sell-high spreads across 300+ live APMC markets'}
+              </p>
+            </div>
+          </div>
+          <Icon name="arrow_forward" className="shrink-0 text-[18px] text-[#397A36]" />
+        </Link>
+
         {/* Contextual Validator CTA (keeps BottomNav strictly at 5 items) */}
         {(user?.role === 'verifier' || (user?.role === 'farmer' && Number(user?.trust_score || 0) >= 80)) && (
           <Link

@@ -323,6 +323,13 @@ export function TraderDashboardPage() {
               <span>{item.label}</span>
             </button>
           ))}
+          <Link
+            to="/arbitrage"
+            className="inline-flex items-center gap-1.5 shrink-0 min-h-[38px] px-4 rounded-full font-label text-label-sm bg-sprout text-primary border border-leaf/25 transition-all hover:bg-secondary-container"
+          >
+            <Icon name="swap_horiz" className="text-[17px]" />
+            <span>{lang === 'hi' ? 'आर्बिट्राज' : 'Arbitrage'}</span>
+          </Link>
         </div>
 
         {msg && <div className="p-3 rounded-[14px] bg-sprout text-on-secondary-container font-label text-label-sm">{msg}</div>}
