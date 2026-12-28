@@ -1,323 +1,559 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
-import { CropChips } from '../../components/features/CropChips';
 import { MandiMapView } from '../../components/features/MandiMapView';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
-import { TrustBadge } from '../../components/ui/TrustBadge';
 import { useLanguage } from '../../context/LanguageContext';
-import { formatINR, timeAgo } from '../../utils/format';
+import { formatINR, formatSignedINR } from '../../utils/format';
+import { cropMspReferences, getPeerVoteCount } from './prices/PricesData';
+import { PriceTrendChart } from './prices/PriceTrendChart';
+
+const initialCrop = 'wheat';
+const popularCropSlugs = ['wheat', 'rice', 'potato', 'onion'];
+
+function cropName(crop, lang) {
+  if (!crop) return 'Crop';
+  if (crop.slug === 'rice') return lang === 'hi' ? 'धान (चावल)' : 'Paddy (Dhaan)';
+  return lang === 'hi' ? crop.name_hi : crop.name_en;
+}
+
+function csvCell(value) {
+  return `"${String(value ?? '').replaceAll('"', '""')}"`;
+}
+
+function downloadMandiCsv(mandis, cropLabel, benchmark) {
+  const rows = [
+    ['Mandi Name', 'District', 'State', 'Distance (km)', 'Community Rate (₹/q)', 'Difference vs reference (₹/q)', 'Verification votes'],
+    ...mandis.map((mandi) => [
+      mandi.name,
+      mandi.district,
+      mandi.state,
+      mandi.distanceKm,
+      mandi.communityPrice || mandi.displayPrice,
+      (mandi.communityPrice || mandi.displayPrice) - benchmark,
+      mandi.verifiedCount,
+    ]),
+  ];
+  const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `mandi-prices-${cropLabel.toLowerCase().replaceAll(/\s+/g, '-')}.csv`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function SummaryCard({ title, icon, value, detail, pill, gold = false }) {
+  return (
+    <article className="soft-surface-card min-w-0 rounded-[18px] p-2 sm:p-4">
+      <div className="flex flex-col items-start gap-1 sm:flex-row sm:gap-2.5">
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-xl sm:h-9 sm:w-9 ${gold ? 'bg-[#D49B35]/15 text-[#A87519]' : 'bg-sprout text-leaf'}`}>
+          <Icon name={icon} className="text-[16px] sm:text-[19px]" />
+        </span>
+        <div className="min-w-0">
+          <p className="font-label text-[10px] font-semibold leading-tight text-primary sm:text-[12px] md:text-sm md:font-bold">{title}</p>
+          <p className="mt-1 break-words font-display text-[14px] font-semibold leading-tight text-primary tabular-nums sm:text-[25px]">
+            {value}
+          </p>
+        </div>
+      </div>
+      {pill && (
+        <span className={`mt-2 inline-flex max-w-full rounded-full px-2 py-1 text-[9px] font-semibold sm:px-2.5 sm:text-[10px] ${gold ? 'bg-[#D49B35]/15 text-[#895D12]' : 'bg-sprout text-leaf'}`}>
+          {pill}
+        </span>
+      )}
+      {detail && <p className="mt-1.5 text-[10px] leading-4 text-on-surface-variant sm:text-[11px]">{detail}</p>}
+    </article>
+  );
+}
+
+function HeaderBreadcrumb() {
+  return (
+    <div className="mb-2 inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-primary/10 bg-white/80 px-3 py-1.5 text-[11px] text-on-surface-variant shadow-card-soft">
+      <Icon name="eco" className="text-[14px] text-leaf" />
+      <span>Farmer Dashboard</span>
+      <Icon name="chevron_right" className="text-[14px]" />
+      <span className="font-medium text-primary">Mandi Prices &amp; Explorer</span>
+    </div>
+  );
+}
 
 export function CompareMandisPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { lang, t } = useLanguage();
-
+  const navigate = useNavigate();
+  const { lang } = useLanguage();
   const [crops, setCrops] = useState([]);
-  const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || 'wheat');
-  const [qty, setQty] = useState(Number(searchParams.get('qty')) || 20);
-  const [grade, setGrade] = useState('A');
-  const [maxKm, setMaxKm] = useState(searchParams.get('maxKm') === '100' ? 100 : null);
-  const [sortBy, setSortBy] = useState(
-    ['net_return', 'trust', 'distance', 'price'].includes(searchParams.get('sort'))
-      ? searchParams.get('sort')
-      : 'net_return'
-  );
-  const [view, setView] = useState('list');
+  const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || initialCrop);
+  const [activeFilters, setActiveFilters] = useState({
+    crop: searchParams.get('crop') || initialCrop,
+    state: 'Uttar Pradesh',
+    district: 'all',
+  });
+  const [draftState, setDraftState] = useState('Uttar Pradesh');
+  const [draftDistrict, setDraftDistrict] = useState('all');
+  const [search, setSearch] = useState('');
   const [data, setData] = useState(null);
+  const [demands, setDemands] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cropsError, setCropsError] = useState('');
+  const [marketError, setMarketError] = useState('');
+  const [mapVisible, setMapVisible] = useState(false);
 
   useEffect(() => {
+    let active = true;
     apiRequest('/api/crops')
-      .then((res) => setCrops(res.crops || []))
-      .catch(() => {});
+      .then((response) => {
+        if (active) {
+          setCrops(response.crops || []);
+          setCropsError('');
+        }
+      })
+      .catch((error) => {
+        if (active) setCropsError(`Crop list could not be loaded: ${error.message}`);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setMarketError('');
     const params = new URLSearchParams({
-      crop: cropSlug,
-      qty: String(qty),
-      grade,
-      sort: sortBy,
+      crop: activeFilters.crop,
+      qty: '20',
+      grade: 'A',
+      sort: 'price',
     });
-    if (maxKm) params.set('maxKm', String(maxKm));
 
     apiRequest(`/api/prices/compare?${params.toString()}`)
-      .then((res) => {
-        if (active) setData(res);
+      .then((response) => {
+        if (active) setData(response);
+      })
+      .catch((error) => {
+        if (active) setMarketError(`Mandi prices could not be loaded: ${error.message}`);
       })
       .finally(() => {
         if (active) setLoading(false);
       });
 
+    apiRequest(`/api/demands?crop=${encodeURIComponent(activeFilters.crop)}`)
+      .then((response) => {
+        if (active) setDemands(response.demands || []);
+      })
+      .catch(() => {
+        if (active) setDemands([]);
+      });
+
     return () => {
       active = false;
     };
-  }, [cropSlug, qty, grade, maxKm, sortBy]);
+  }, [activeFilters.crop]);
 
-  const handleCropChange = (slug) => {
-    setCropSlug(slug);
-    setSearchParams((params) => {
-      const nextParams = new URLSearchParams(params);
-      nextParams.set('crop', slug);
-      nextParams.set('qty', String(qty));
-      return nextParams;
+  const crop = crops.find((item) => item.slug === activeFilters.crop) || data?.crop || null;
+  const selectedCropName = cropName(crop, lang);
+  const allMandis = data?.mandis || [];
+  const availableStates = [...new Set(allMandis.map((mandi) => mandi.state).filter(Boolean))];
+  const availableDistricts = [...new Set(
+    allMandis.filter((mandi) => draftState === 'all' || mandi.state === draftState).map((mandi) => mandi.district).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b));
+
+  const filteredMandis = useMemo(() => {
+    const normalizedSearch = search.trim().toLocaleLowerCase();
+    return allMandis.filter((mandi) => {
+      if (activeFilters.state !== 'all' && mandi.state !== activeFilters.state) return false;
+      if (activeFilters.district !== 'all' && mandi.district !== activeFilters.district) return false;
+      if (!normalizedSearch) return true;
+      const searchable = `${mandi.name} ${mandi.district} ${mandi.state} ${crop?.name_en || ''} ${crop?.name_hi || ''}`.toLocaleLowerCase();
+      return searchable.includes(normalizedSearch);
+    });
+  }, [allMandis, activeFilters, search, crop]);
+
+  const rates = filteredMandis.map((mandi) => Number(mandi.communityPrice || mandi.displayPrice)).filter((rate) => rate > 0);
+  const averageRate = rates.length ? Math.round(rates.reduce((sum, rate) => sum + rate, 0) / rates.length) : 0;
+  const highestMandi = filteredMandis.reduce(
+    (best, mandi) => (!best || mandi.displayPrice > best.displayPrice ? mandi : best),
+    null
+  );
+  const reportCount = filteredMandis.reduce((sum, mandi) => sum + Number(mandi.verifiedCount || 0), 0);
+  const fixedMsp = cropMspReferences[activeFilters.crop]?.rate || 0;
+  const benchmarkRate = fixedMsp || (
+    filteredMandis.length
+      ? Math.round(filteredMandis.reduce((sum, mandi) => sum + Number(mandi.officialPrice || 0), 0) / filteredMandis.length)
+      : 0
+  );
+  const benchmarkTitle = fixedMsp ? 'Official Gov MSP' : 'Official Agmarknet Avg';
+  const benchmarkPill = fixedMsp ? 'Gov Guaranteed Price' : 'Market Benchmark';
+  const mspSeason = cropMspReferences[activeFilters.crop]?.season || 'Daily rates';
+
+  const updateCrop = (nextCrop, applyImmediately = false) => {
+    setCropSlug(nextCrop);
+    setSearchParams((previous) => {
+      const params = new URLSearchParams(previous);
+      params.set('crop', nextCrop);
+      return params;
+    });
+    if (applyImmediately) setActiveFilters((previous) => ({ ...previous, crop: nextCrop }));
+  };
+
+  const applyFilters = () => {
+    setActiveFilters({
+      crop: cropSlug,
+      state: draftState,
+      district: draftDistrict,
     });
   };
 
-  const mandis = data?.mandis || [];
-  const cropLabel = data?.crop ? (lang === 'hi' ? data.crop.name_hi : data.crop.name_en) : cropSlug;
+  const openTraderDetail = (mandi) => {
+    const mandiId = mandi.mandiId || mandi.id;
+    navigate(`/prices/${encodeURIComponent(mandiId)}?crop=${encodeURIComponent(activeFilters.crop)}`, {
+      state: { mandi },
+    });
+  };
 
   return (
-    <MobileShell>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 xl:gap-6">
-        {/* Title & List/Map Toggle */}
-        <section className="flex items-center justify-between gap-2 lg:col-span-2">
-          <div className="min-w-0">
-            <h1 className="font-headline text-headline-md text-primary">{t.compareMandis}</h1>
-            <p className="font-body text-[13px] text-on-surface-variant tabular-nums">
-              {cropLabel} · Grade {grade} · {qty} quintals
-            </p>
-          </div>
+    <MobileShell wide>
+      <div className="flex flex-col gap-4 lg:gap-5">
+        <header>
+          <HeaderBreadcrumb />
+          <h1 className="font-headline text-[25px] font-semibold leading-tight text-primary sm:text-[30px]">
+            Mandi Prices &amp; Explorer
+          </h1>
+          <p className="mt-1 font-body text-[13px] text-on-surface-variant">
+            Compare live community-verified rates against official MSP
+          </p>
+        </header>
 
-          <div className="inline-flex p-1 rounded-full bg-white border border-primary/10 shadow-card-soft shrink-0">
-            <button
-              type="button"
-              onClick={() => setView('list')}
-              className={`inline-flex min-h-[40px] items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
-                view === 'list' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
-              }`}
-            >
-              <Icon name="view_list" className="text-[16px]" />
-              <span>{t.list}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('map')}
-              className={`inline-flex min-h-[40px] items-center gap-1 px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
-                view === 'map' ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'
-              }`}
-            >
-              <Icon name="map" className="text-[16px]" />
-              <span>{t.map}</span>
-            </button>
-          </div>
-        </section>
+        {cropsError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{cropsError}</p>}
+        {marketError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{marketError}</p>}
 
-        {/* Crop Chips */}
-        <div className="min-w-0 lg:col-span-2">
-          <CropChips crops={crops} selectedSlug={cropSlug} onSelect={handleCropChange} />
-        </div>
+        <>
+            <section className="soft-surface-card rounded-[18px] p-3 sm:p-4 lg:px-7 lg:py-5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(210px,1.8fr)_repeat(3,minmax(145px,1fr))_auto] lg:items-center lg:gap-3">
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15 sm:col-span-2 lg:col-span-1">
+                  <Icon name="search" className="shrink-0 text-[18px] text-on-surface-variant" />
+                  <input
+                    type="search"
+                    aria-label="Search crop or mandi"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search crop or mandi..."
+                    className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] text-primary placeholder:text-on-surface-variant focus:ring-0"
+                  />
+                </label>
 
-        {/* Filter Chips */}
-        <section className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 no-scrollbar lg:col-span-2 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
-          <button
-            type="button"
-            onClick={() => setSortBy('net_return')}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
-              sortBy === 'net_return'
-                ? 'bg-secondary-container text-on-secondary-container border border-secondary/20'
-                : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
-            }`}
-          >
-            <Icon name="trending_up" className="text-[15px]" />
-            <span>{t.bestNetReturn}</span>
-          </button>
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+                  <span className="shrink-0 text-[13px] text-on-surface-variant">Crop:</span>
+                  <span className="relative min-w-0 flex-1">
+                    <select
+                      aria-label="Crop"
+                      value={cropSlug}
+                      onChange={(event) => updateCrop(event.target.value)}
+                      className="w-full appearance-none border-0 bg-transparent p-0 pr-6 text-[13px] font-medium text-primary focus:ring-0"
+                    >
+                      {crops.map((item) => (
+                        <option key={item.slug} value={item.slug}>
+                          {cropName(item, lang)}{item.slug === 'rice' ? '' : ` (${item.name_hi})`}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="expand_more" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
+                  </span>
+                </label>
 
-          <button
-            type="button"
-            onClick={() => setSortBy('trust')}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
-              sortBy === 'trust'
-                ? 'bg-secondary-container text-on-secondary-container border border-secondary/20'
-                : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
-            }`}
-          >
-            <Icon name="shield" className="text-[15px]" />
-            <span>Highest Trust</span>
-          </button>
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+                  <Icon name="location_on" className="shrink-0 text-[17px] text-on-surface-variant" />
+                  <span className="shrink-0 text-[13px] text-on-surface-variant">State:</span>
+                  <span className="relative min-w-0 flex-1">
+                    <select
+                      aria-label="State"
+                      value={draftState}
+                      onChange={(event) => {
+                        setDraftState(event.target.value);
+                        setDraftDistrict('all');
+                      }}
+                      className="w-full appearance-none border-0 bg-transparent p-0 pr-6 text-[13px] font-medium text-primary focus:ring-0"
+                    >
+                      <option value="all">All States</option>
+                      {(availableStates.length ? availableStates : ['Uttar Pradesh']).map((state) => (
+                        <option key={state} value={state}>{state}</option>
+                      ))}
+                    </select>
+                    <Icon name="expand_more" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
+                  </span>
+                </label>
 
-          <button
-            type="button"
-            onClick={() => setMaxKm((prev) => (prev === 100 ? null : 100))}
-            className={`inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-[12px] transition-all ${
-              maxKm === 100
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-white text-on-surface border border-primary/10 shadow-card-soft'
-            }`}
-          >
-            <Icon name="distance" className="text-[15px]" />
-            <span>≤ 100 km</span>
-          </button>
+                <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-[11px] border border-primary/15 bg-white px-3 transition focus-within:border-leaf focus-within:ring-2 focus-within:ring-leaf/15">
+                  <Icon name="location_on" className="shrink-0 text-[17px] text-on-surface-variant" />
+                  <span className="shrink-0 text-[13px] text-on-surface-variant">District:</span>
+                  <span className="relative min-w-0 flex-1">
+                    <select
+                      aria-label="District"
+                      value={draftDistrict}
+                      onChange={(event) => setDraftDistrict(event.target.value)}
+                      className="w-full appearance-none border-0 bg-transparent p-0 pr-6 text-[13px] font-medium text-primary focus:ring-0"
+                    >
+                      <option value="all">All Nearby</option>
+                      {availableDistricts.map((district) => <option key={district} value={district}>{district}</option>)}
+                    </select>
+                    <Icon name="expand_more" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
+                  </span>
+                </label>
 
-          <button
-            type="button"
-            onClick={() => setGrade((g) => (g === 'A' ? 'B' : g === 'B' ? 'C' : 'A'))}
-            className="inline-flex items-center gap-1.5 shrink-0 min-h-[40px] px-3.5 py-1.5 rounded-full bg-white text-on-surface border border-primary/10 shadow-card-soft font-label text-[12px]"
-          >
-            <Icon name="workspace_premium" className="text-[15px] text-leaf" />
-            <span>Grade {grade}</span>
-          </button>
-        </section>
+                <button
+                  type="button"
+                  onClick={applyFilters}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[11px] bg-primary px-5 text-[14px] font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf sm:col-span-2 lg:col-span-1"
+                >
+                  <Icon name="search" className="text-[17px]" />
+                  Compare
+                </button>
+              </div>
 
-        {/* Qty Inline Control */}
-        <div className="soft-surface-card flex items-center justify-between rounded-[18px] px-4 py-2.5 lg:col-span-2">
-          <span className="font-label text-label-sm text-on-surface-variant">Quantity (quintals)</span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setQty((q) => Math.max(1, q - 5))}
-              className="h-10 w-10 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium transition-colors hover:bg-sprout"
-            >
-              -
-            </button>
-            <span className="font-headline text-title-md text-primary tabular-nums w-11 text-center">
-              {qty}q
-            </span>
-            <button
-              type="button"
-              onClick={() => setQty((q) => Math.min(500, q + 5))}
-              className="h-10 w-10 rounded-full bg-surface-container-low border border-primary/10 text-primary font-medium transition-colors hover:bg-sprout"
-            >
-              +
-            </button>
-          </div>
-        </div>
-
-        {/* LIST vs MAP */}
-        {loading && mandis.length === 0 ? (
-          <div className="grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-44 rounded-[20px] bg-white animate-pulse shadow-card-soft" />
-            ))}
-          </div>
-        ) : view === 'map' ? (
-          <MandiMapView
-            className="lg:col-span-2"
-            mandis={mandis}
-            origin={data?.farmerOrigin}
-            cropSlug={cropSlug}
-            quantityQ={qty}
-          />
-        ) : (
-          <section className="grid grid-cols-1 gap-3.5 lg:col-span-2 lg:grid-cols-2">
-            {mandis.map((m) => (
-              <article
-                key={m.mandiId}
-                className={`rounded-[22px] p-4 flex flex-col gap-3 transition-shadow ${
-                  m.isBest
-                    ? 'glass-price-card ring-1 ring-leaf/30'
-                    : 'soft-surface-card hover:shadow-card-hover'
-                }`}
-              >
-                <header className="flex items-start justify-between gap-2">
-                  <div className="flex flex-col gap-1 min-w-0">
-                    {m.isBest && (
-                      <span className="inline-flex items-center gap-1 self-start px-2.5 py-0.5 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[11px] font-medium">
-                        <Icon name="verified" filled className="text-[13px] text-leaf" />
-                        <span>{t.bestNetReturn}</span>
-                      </span>
-                    )}
-                    <h2 className="font-headline text-[19px] font-medium text-primary truncate">
-                      {m.name}
-                    </h2>
-                    <p className="font-body text-[12.5px] text-on-surface-variant tabular-nums">
-                      {m.distanceKm} km away · Updated {timeAgo(m.latestUpdatedAt)}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="font-display text-[24px] leading-tight font-semibold text-primary tabular-nums">
-                      {formatINR(m.displayPrice)}
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+                <span className="mr-1 text-on-surface-variant">Popular:</span>
+                {popularCropSlugs.filter((slug) => crops.some((item) => item.slug === slug)).map((slug, index, availableSlugs) => {
+                  const item = crops.find((candidate) => candidate.slug === slug);
+                  return (
+                    <span key={slug} className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={cropSlug === slug}
+                        onClick={() => {
+                          updateCrop(slug, true);
+                          setActiveFilters((previous) => ({ ...previous, crop: slug }));
+                        }}
+                        className={`rounded px-0.5 py-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${cropSlug === slug ? 'font-semibold text-primary' : 'text-on-surface-variant hover:text-primary'}`}
+                      >
+                        {slug === 'rice' ? 'Paddy' : item?.name_en}
+                      </button>
+                      {index < availableSlugs.length - 1 && <span aria-hidden="true" className="text-on-surface-variant/70">•</span>}
                     </span>
-                    <p className="font-label text-[11px] text-on-surface-variant">per quintal</p>
-                  </div>
-                </header>
+                  );
+                })}
+              </div>
+            </section>
 
-                {/* Official vs Community */}
-                <div className="grid grid-cols-2 gap-2 bg-white/80 border border-primary/[0.06] rounded-[14px] p-2.5">
-                  <div>
-                    <span className="font-label text-[11px] text-on-surface-variant">
-                      {t.officialAgmarknet}
-                    </span>
-                    <p className="font-headline text-[15px] font-medium text-primary tabular-nums">
-                      {formatINR(m.officialPrice)}/q
-                    </p>
-                  </div>
-                  <div className="border-l border-outline-variant pl-2.5">
-                    <span className="font-label text-[11px] text-on-surface-variant">
-                      {m.communityPrice ? t.communityVerified : t.communityReported}
-                    </span>
-                    <p className="font-headline text-[15px] font-medium text-leaf tabular-nums">
-                      {formatINR(m.communityPrice || m.officialPrice)}/q
-                    </p>
-                  </div>
-                </div>
+            {loading && allMandis.length === 0 ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {[1, 2, 3].map((item) => <div key={item} className="h-36 animate-pulse rounded-[18px] bg-white shadow-card-soft" />)}
+              </div>
+            ) : (
+              <>
+                <section className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+                  <SummaryCard
+                    title="Highest Rate"
+                    icon="trending_up"
+                    value={`${formatINR(highestMandi?.displayPrice || 0)} /q`}
+                    detail={highestMandi?.name || 'No matching mandis'}
+                    pill={benchmarkRate ? `${formatSignedINR((highestMandi?.displayPrice || 0) - benchmarkRate)} vs ${fixedMsp ? 'MSP' : 'benchmark'}` : null}
+                  />
+                  <SummaryCard
+                    title="Avg Community Rate"
+                    icon="grass"
+                    value={`${formatINR(averageRate)} /q`}
+                    detail={`Based on ${reportCount} verified reports`}
+                    pill={benchmarkRate ? `${formatSignedINR(averageRate - benchmarkRate)} over ${fixedMsp ? 'MSP' : 'benchmark'}` : null}
+                  />
+                  <SummaryCard
+                    title={benchmarkTitle}
+                    icon="workspace_premium"
+                    value={`${formatINR(benchmarkRate)} /q`}
+                    detail={`${fixedMsp ? 'Govt. MSP' : 'AGMARKNET'} • ${crop?.name_en || selectedCropName} (${mspSeason})`}
+                    pill={benchmarkPill}
+                    gold
+                  />
+                </section>
 
-                {/* Live Trader / FPO Offer Strip */}
-                {m.bestOffer && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-sprout/70 border border-leaf/15">
-                    <div className="min-w-0">
-                      <span className="font-label text-[10px] text-leaf uppercase font-medium tracking-wide">
-                        {t.traderOffer}
-                      </span>
-                      <p className="font-label text-[12.5px] text-primary font-semibold truncate">
-                        {m.bestOffer.buyerName} · {m.bestOffer.minQtyQ}–{m.bestOffer.maxQtyQ}q
+                <section className="soft-surface-card overflow-hidden rounded-[20px]">
+                  <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+                    <div>
+                      <h2 className="font-headline text-[17px] font-semibold text-primary md:text-2xl">Live Mandi Comparison</h2>
+                      <p className="text-[11px] text-on-surface-variant md:mt-1 md:text-base">
+                        {filteredMandis.length} Mandis found nearby matching {selectedCropName}
                       </p>
                     </div>
-                    <span className="font-headline text-[15px] font-medium text-primary tabular-nums shrink-0">
-                      {formatINR(m.bestOffer.offerPricePerQ)}/q
-                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => downloadMandiCsv(filteredMandis, selectedCropName, benchmarkRate)}
+                        disabled={!filteredMandis.length}
+                        className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-primary/15 px-3 text-[11px] font-medium text-primary disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[46px] md:gap-2 md:px-5 md:text-base"
+                      >
+                        <Icon name="download" className="text-[15px] md:text-base" />
+                        Export CSV
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapVisible((previous) => !previous)}
+                        className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-3 text-[11px] font-medium md:min-h-[46px] md:gap-2 md:px-5 md:text-base ${mapVisible ? 'border-primary bg-primary text-on-primary' : 'border-primary/15 text-primary'}`}
+                      >
+                        <Icon name="map" className="text-[15px] md:text-base" />
+                        {mapVisible ? 'Hide Map' : 'View on Map'}
+                      </button>
+                    </div>
                   </div>
+
+                  {mapVisible ? (
+                    <div className="px-4 pb-4">
+                      <MandiMapView
+                        mandis={filteredMandis}
+                        origin={data?.farmerOrigin}
+                        cropSlug={activeFilters.crop}
+                        quantityQ={20}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="space-y-2 px-4 pb-2 sm:hidden">
+                        {filteredMandis.map((mandi) => {
+                          const rate = mandi.communityPrice || mandi.displayPrice;
+                          const difference = rate - benchmarkRate;
+                          return (
+                            <article key={mandi.mandiId} className="rounded-xl border border-primary/10 bg-white p-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="min-w-0 flex-1 text-[12px] font-semibold text-primary">
+                                  {mandi.name}
+                                  <span className="px-1.5 font-normal text-on-surface-variant">· {mandi.distanceKm} km</span>
+                                </p>
+                                <span className="shrink-0 rounded-full bg-[#D7F2E8] px-2.5 py-1 text-[10px] font-semibold leading-none text-[#16845D]">
+                                  {mandi.distanceKm} km
+                                </span>
+                              </div>
+                              <p className="mt-1 font-display text-[20px] font-bold leading-tight text-on-surface tabular-nums">
+                                {formatINR(rate)} <span className="text-[13px] font-medium">/ q</span>
+                              </p>
+                              <p className={`mt-0.5 text-[10px] font-semibold ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
+                                {difference >= 0 ? '▲' : '▼'} {formatSignedINR(difference)} vs {fixedMsp ? 'MSP' : 'benchmark'}
+                              </p>
+                              <div className="mt-1.5 flex items-center justify-between gap-2">
+                                <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-sprout px-2 py-1 text-[9px] font-medium text-primary">
+                                  <Icon name="check_circle" className="shrink-0 text-[12px] text-leaf" />
+                                  <span className="truncate">Verified · {getPeerVoteCount(mandi)} votes</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => openTraderDetail(mandi)}
+                                  className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-primary hover:text-leaf"
+                                >
+                                  View Details →
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                        {!filteredMandis.length && (
+                          <p className="rounded-xl border border-primary/10 bg-white px-3 py-8 text-center text-sm text-on-surface-variant">
+                            No mandis match these filters.
+                          </p>
+                        )}
+                      </div>
+                      <div className="hidden overflow-x-auto px-4 pb-2 sm:block">
+                        <table className="w-full min-w-[790px] border-collapse text-left">
+                          <thead>
+                            <tr className="border-y border-primary/[0.08] bg-surface-container-low text-[10px] font-medium text-on-surface-variant md:text-sm md:font-semibold">
+                              {['Mandi Name', 'Distance', 'Community Rate', `Difference vs ${fixedMsp ? 'MSP' : 'Benchmark'}`, 'Verification Status', 'Action'].map((heading) => (
+                                <th key={heading} className="px-3 py-2.5 md:px-5 md:py-4">{heading}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredMandis.map((mandi) => {
+                              const rate = mandi.communityPrice || mandi.displayPrice;
+                              const difference = rate - benchmarkRate;
+                              return (
+                                <tr key={mandi.mandiId} className="border-b border-primary/[0.06] text-[11px] text-on-surface md:text-base">
+                                  <td className="px-3 py-3 font-semibold text-primary md:px-5 md:py-5">{mandi.name}</td>
+                                  <td className="px-3 py-3 md:px-5 md:py-5">{mandi.distanceKm} km</td>
+                                  <td className="px-3 py-3 font-semibold tabular-nums md:px-5 md:py-5">{formatINR(rate)} /q</td>
+                                  <td className={`px-3 py-3 font-semibold tabular-nums md:px-5 md:py-5 ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
+                                    {difference >= 0 ? '▲' : '▼'} {formatSignedINR(difference)} vs {fixedMsp ? 'MSP' : 'benchmark'}
+                                  </td>
+                                  <td className="px-3 py-3 md:px-5 md:py-5">
+                                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sprout px-2.5 py-1 text-[10px] text-primary md:gap-1.5 md:px-3 md:py-2 md:text-sm">
+                                      <Icon name="check_circle" className="text-[13px] text-leaf md:text-base" />
+                                      Verified · {getPeerVoteCount(mandi)} votes
+                                    </span>
+                                  </td>
+                                  <td className="px-3 py-3 md:px-5 md:py-5">
+                                    <button type="button" onClick={() => openTraderDetail(mandi)} className="whitespace-nowrap font-semibold text-primary hover:text-leaf md:text-base">
+                                      View Details →
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                            {!filteredMandis.length && (
+                              <tr><td colSpan="6" className="px-3 py-8 text-center text-sm text-on-surface-variant">No mandis match these filters.</td></tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="m-4 mt-2 rounded-lg border border-leaf/15 bg-sprout/60 px-3 py-2 text-[11px] leading-4 text-primary md:m-5 md:mt-2 md:px-5 md:py-4 md:text-base md:leading-7">
+                    <Icon name="lock" className="mr-1 align-middle text-[14px] text-leaf md:mr-1.5 md:text-base" />
+                    <strong>Decentralized Consensus:</strong> Rates verified via peer-to-peer farmer reporting, receipt checks, and live community consensus voting. {reportCount.toLocaleString('en-IN')} verified reports across matching mandis.
+                  </div>
+                </section>
+
+                {/* Active Trader Demand Strip (from 4-Role Trader Desk) */}
+                {demands.length > 0 && (
+                  <section className="soft-surface-card rounded-[20px] p-4 sm:p-5">
+                    <div className="mb-2.5 flex items-center gap-2">
+                      <Icon name="campaign" className="text-[19px] text-leaf" />
+                      <h2 className="font-headline text-[16px] font-semibold text-primary">
+                        Active Trader Demand — {selectedCropName}
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5 no-scrollbar">
+                      {demands.map((d) => (
+                        <div
+                          key={d.id}
+                          className="shrink-0 rounded-xl border border-primary/10 bg-surface-container-low px-3.5 py-2.5 text-[12px]"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-primary">{d.mandiName}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                                d.urgency === 'high'
+                                  ? 'bg-error-container text-on-error-container'
+                                  : d.urgency === 'medium'
+                                  ? 'bg-warning-container text-on-warning-container'
+                                  : 'bg-sprout text-leaf'
+                              }`}
+                            >
+                              {d.urgency}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11.5px] text-on-surface-variant tabular-nums">
+                            Need {d.needed_qty_q}q · Grade {d.grade}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
                 )}
 
-                {/* Trust & Receipt Badges */}
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <TrustBadge score={m.trustScore} />
-                  {m.receiptVerifiedCount > 0 ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-primary font-label text-[11.5px] border border-primary/[0.06]">
-                      <Icon name="receipt_long" filled className="text-[14px] text-leaf" />
-                      <span>Receipt Verified ({m.receiptVerifiedCount})</span>
-                    </span>
-                  ) : m.highTransport ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-[11.5px] border border-warning/15">
-                      <Icon name="local_shipping" className="text-[14px]" />
-                      <span>High Transport</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label text-[11.5px]">
-                      <Icon name="verified" className="text-[14px]" />
-                      <span>Official Baseline</span>
-                    </span>
-                  )}
-                </div>
-
-                {/* Net Return Footer */}
-                <footer className="flex items-center justify-between gap-2 pt-2.5 border-t border-primary/[0.08]">
-                  <div>
-                    <span className="font-label text-[11.5px] text-on-surface-variant tabular-nums">
-                      Net Return (after {formatINR(m.transportCost)} transport)
-                    </span>
-                    <p className="font-headline text-[18px] font-medium text-primary tabular-nums">
-                      {formatINR(m.netEarnings)}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/farmer/calculator?crop=${cropSlug}&mandi=${m.slug}&qty=${qty}`}
-                    className={`inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-full font-label text-[13px] transition-all ${
-                      m.isBest
-                        ? 'bg-primary text-on-primary shadow-sm hover:bg-primary-container'
-                        : 'bg-surface-container-low text-primary border border-primary/10 hover:bg-sprout'
-                    }`}
-                  >
-                    {m.isBest ? t.breakdown : t.compare}
-                  </Link>
-                </footer>
-              </article>
-            ))}
-          </section>
-        )}
+                {/* Shekhar's PriceTrendChart UI connected to live /api/prices/trends */}
+                {filteredMandis.length > 0 && (
+                  <PriceTrendChart
+                    cropSlug={activeFilters.crop}
+                    cropName={selectedCropName}
+                    mandiSlug={highestMandi?.slug || filteredMandis[0]?.slug}
+                    mandis={filteredMandis}
+                    referenceRate={benchmarkRate}
+                    referenceLabel={fixedMsp ? 'Gov MSP' : 'Agmarknet Avg'}
+                  />
+                )}
+              </>
+            )}
+        </>
       </div>
     </MobileShell>
   );

@@ -35,6 +35,8 @@ export function computeBlendedPrice({ officialPrice, verifiedReports }) {
       maxPrice,
       verifiedCount: 0,
       receiptVerifiedCount: 0,
+      consensusVerifiedCount: 0,
+      totalVotesCount: 0,
       latestUpdatedAt: null,
       sourceMode: 'official_only',
     };
@@ -43,6 +45,8 @@ export function computeBlendedPrice({ officialPrice, verifiedReports }) {
   let weightedSum = 0;
   let weightTotal = 0;
   let receiptVerifiedCount = 0;
+  let consensusVerifiedCount = 0;
+  let totalVotesCount = 0;
   let latestTs = 0;
 
   for (const r of recent) {
@@ -51,6 +55,8 @@ export function computeBlendedPrice({ officialPrice, verifiedReports }) {
     const ageHours = Math.max(0, (now - ts) / MS_PER_HOUR);
     const hasReceipt = Boolean(r.receipt_path || r.receipt_name);
     if (hasReceipt) receiptVerifiedCount += 1;
+    if (r.verified_by_consensus) consensusVerifiedCount += 1;
+    totalVotesCount += Number(r.votes_count || 0);
 
     // Recency decay + receipt proof bonus weight
     const recencyWeight = ageHours <= 6 ? 1.0 : ageHours <= 24 ? 0.75 : 0.45;
@@ -74,6 +80,8 @@ export function computeBlendedPrice({ officialPrice, verifiedReports }) {
     maxPrice,
     verifiedCount: recent.length,
     receiptVerifiedCount,
+    consensusVerifiedCount,
+    totalVotesCount,
     latestUpdatedAt: latestTs ? new Date(latestTs).toISOString() : null,
     sourceMode: 'blended',
   };

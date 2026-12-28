@@ -4,20 +4,20 @@ import { useAuth } from '../../context/AuthContext';
 import { NotificationsSheet } from '../features/NotificationsSheet';
 import { BottomWaves } from '../ui/BrandMark';
 import { AppHeader } from './AppHeader';
-import { BottomNav, SideNav } from './BottomNav';
+import { BottomNav } from './BottomNav';
 
 export function MobileShell({
   children,
   subtitle = null,
   wide = false,
   hideNav = false,
-  hideSideNav = false,
   heroMode = false,
   dashboardHeader = false,
   heroContent = null,
 }) {
   const { user } = useAuth();
-  const farmerHeaderNavigation = dashboardHeader || user?.role === 'farmer';
+  // Unified top pill navigation on desktop for ALL 4 roles (matches phone BottomNav)
+  const useTopHeaderNav = !hideNav;
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -47,6 +47,16 @@ export function MobileShell({
     }
   };
 
+  const handleMarkAllRead = async () => {
+    try {
+      await apiRequest('/api/notifications/read-all', { method: 'PATCH' });
+      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+      setUnreadCount(0);
+    } catch {
+      // Ignore
+    }
+  };
+
   return (
     <div className="min-h-dvh bg-surface-container">
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[1600px] flex-col overflow-x-clip bg-surface shadow-[0_20px_60px_-20px_rgba(24,57,40,0.22)]">
@@ -65,7 +75,7 @@ export function MobileShell({
                 unreadCount={unreadCount}
                 floating
                 dashboard={dashboardHeader}
-                dashboardNavigation={farmerHeaderNavigation}
+                dashboardNavigation={useTopHeaderNav}
                 onOpenNotifications={() => {
                   loadNotifications();
                   setSheetOpen(true);
@@ -78,7 +88,7 @@ export function MobileShell({
             subtitle={subtitle}
             unreadCount={unreadCount}
             dashboard={dashboardHeader}
-            dashboardNavigation={farmerHeaderNavigation}
+            dashboardNavigation={useTopHeaderNav}
             onOpenNotifications={() => {
               loadNotifications();
               setSheetOpen(true);
@@ -87,7 +97,6 @@ export function MobileShell({
         )}
 
         <div className={`relative z-10 flex flex-1 ${dashboardHeader ? 'lg:px-4 xl:px-4' : 'lg:px-6 xl:px-8'} ${hideNav ? 'pb-8' : 'pb-28 lg:pb-10'}`}>
-          {!hideNav && !hideSideNav && !farmerHeaderNavigation && <SideNav />}
           <main
             className={`mx-auto w-full min-w-0 flex-1 ${
               wide ? 'max-w-none' : 'max-w-[1200px]'
@@ -111,6 +120,7 @@ export function MobileShell({
         notifications={notifications}
         onClose={() => setSheetOpen(false)}
         onMarkRead={handleMarkRead}
+        onMarkAllRead={handleMarkAllRead}
       />
     </div>
   );

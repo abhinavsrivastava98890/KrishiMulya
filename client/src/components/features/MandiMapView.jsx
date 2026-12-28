@@ -1,22 +1,34 @@
 import L from 'leaflet';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import { formatINR } from '../../utils/format';
 import { Icon } from '../ui/Icon';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function createMandiIcon(m) {
   const bg = m.isBest ? '#183928' : '#FFFFFF';
   const color = m.isBest ? '#FFFFFF' : '#183928';
   const accent = m.isBest ? '#D7EED2' : '#4A8C3C';
   const border = m.isBest ? '#6DA345' : '#D9E1D4';
+  const safeName = escapeHtml(String(m.name || '').replace(' Mandi', ''));
+  const safeDist = escapeHtml(m.distanceKm);
+  const safePrice = escapeHtml(formatINR(m.displayPrice));
 
   return L.divIcon({
     className: 'km-marker-pin',
     html: `<div style="background:${bg};color:${color};border:2px solid ${border};border-radius:14px;padding:4px 9px;box-shadow:0 4px 12px rgba(24,57,40,0.18);white-space:nowrap;transform:translate(-50%,-100%);display:inline-flex;flex-direction:column;line-height:1.18;">
       ${m.isBest ? `<span style="font-size:9px;font-weight:700;color:#B8E0A0;text-transform:uppercase;">Best Net</span>` : ''}
-      <span style="font-size:11px;font-weight:700;">${m.name.replace(' Mandi', '')} · ${m.distanceKm}km</span>
-      <span style="font-size:12px;font-weight:800;color:${accent};">${formatINR(m.displayPrice)}/q</span>
+      <span style="font-size:11px;font-weight:700;">${safeName} · ${safeDist}km</span>
+      <span style="font-size:12px;font-weight:800;color:${accent};">${safePrice}/q</span>
     </div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
@@ -62,7 +74,7 @@ export function MandiMapView({ mandis, origin, cropSlug, quantityQ, className = 
           )}
 
           {mandis.map((m) => (
-            <span key={m.mandiId}>
+            <Fragment key={m.mandiId}>
               {m.isBest && origin?.lat && origin?.lng && (
                 <Polyline
                   positions={[
@@ -94,7 +106,7 @@ export function MandiMapView({ mandis, origin, cropSlug, quantityQ, className = 
                   </div>
                 </Popup>
               </Marker>
-            </span>
+            </Fragment>
           ))}
         </MapContainer>
       </div>

@@ -28,6 +28,7 @@ export function NetProfitCalculatorPage() {
   const [feesOverride, setFeesOverride] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     apiRequest('/api/crops')
@@ -51,7 +52,16 @@ export function NetProfitCalculatorPage() {
         },
       })
         .then((res) => {
-          if (active) setResult(res);
+          if (!active) return;
+          setResult(res);
+          setError('');
+          // Ensure selectedSlug is always bound to a real mandi so expense overrides apply immediately
+          if (!selectedSlug && res?.selectedMandi?.slug) {
+            setSelectedSlug(res.selectedMandi.slug);
+          }
+        })
+        .catch((err) => {
+          if (active) setError(err.message || 'Could not calculate net profit.');
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -82,6 +92,12 @@ export function NetProfitCalculatorPage() {
           <h1 className="font-headline text-headline-md text-primary">{t.calcTitle}</h1>
           <p className="font-body text-[13.5px] text-on-surface-variant text-pretty">{t.calcSub}</p>
         </div>
+
+        {error && (
+          <div role="alert" className="rounded-[14px] bg-error-container p-3 font-body text-[13.5px] text-on-error-container xl:col-span-2">
+            {error}
+          </div>
+        )}
 
         {/* Hero Recommendation Card */}
         {best ? (

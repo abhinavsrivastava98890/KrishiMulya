@@ -28,6 +28,35 @@ export function computeSha256(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
+function validateFileMagicBytes(buffer, mimetype) {
+  if (!buffer || buffer.length < 4) return false;
+  if (mimetype === 'image/jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimetype === 'image/png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (mimetype === 'image/webp') {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mimetype === 'application/pdf') {
+    return buffer.subarray(0, 4).toString('ascii') === '%PDF';
+  }
+  return false;
+}
+
+function assertValidMagicBytes(file) {
+  if (!validateFileMagicBytes(file.buffer, file.mimetype)) {
+    const err = new Error('File contents do not match the declared image/PDF format.');
+    err.status = 400;
+    throw err;
+  }
+}
+
 function safeExt(originalName, mimeType) {
   const ext = path.extname(originalName || '').toLowerCase();
   if (['.jpg', '.jpeg', '.png', '.webp', '.pdf'].includes(ext)) return ext;
@@ -57,6 +86,7 @@ function uploadBufferToCloudinary(buffer, { publicId, folder, resourceType = 'au
 
 export async function saveReceiptFile(file) {
   if (!file || !file.buffer) return null;
+  assertValidMagicBytes(file);
 
   const hash = computeSha256(file.buffer);
   const ext = safeExt(file.originalname, file.mimetype);
@@ -86,6 +116,41 @@ export async function saveReceiptFile(file) {
     receiptName: file.originalname || filename,
     receiptHash: hash,
   };
+}
+
+/**
+ * Generic image upload helper (used by Admin catalog for crop icons).
+ * Restricts uploads to images only and writes into the caller-specified folder.
+ */
+export async function uploadImageBuffer(file, { folder = 'krishimulya/crops', prefix = 'img' } = {}) {
+  if (!file || !file.buffer) return null;
+  const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowed.has(file.mimetype)) {
+    const err = new Error('Only JPG, PNG, or WebP images are allowed.');
+    err.status = 400;
+    throw err;
+  }
+  assertValidMagicBytes(file);
+
+  const hash = computeSha256(file.buffer);
+  const ext = safeExt(file.originalname, file.mimetype);
+  const safePrefix = String(prefix || 'img').toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'img';
+  const baseName = `${safePrefix}-${Date.now()}-${hash.slice(0, 8)}`;
+  const filename = `${baseName}${ext}`;
+
+  if (isCloudinaryConfigured) {
+    const result = await uploadBufferToCloudinary(file.buffer, {
+      folder,
+      publicId: baseName,
+      resourceType: 'image',
+    });
+    return result.secure_url;
+  }
+
+  const subDir = path.join(env.uploadsDir, 'crops');
+  await fs.mkdir(subDir, { recursive: true });
+  await fs.writeFile(path.join(subDir, filename), file.buffer);
+  return `/uploads/crops/${filename}`;
 }
 
 export async function resolveReceiptUrl(receiptPath) {

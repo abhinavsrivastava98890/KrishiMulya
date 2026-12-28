@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { isDatabaseConfigured } from '../config/env.js';
+import { allowEmailAuth, isDatabaseConfigured } from '../config/env.js';
 import {
   hashDemoPassword,
   sanitizeProfile,
@@ -26,6 +26,29 @@ import {
 const router = Router();
 const DEMO_OTP_CODE = '123456';
 const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_COOLDOWN_MS = 30 * 1000;
+const IP_WINDOW_MS = 15 * 60 * 1000;
+const IP_MAX_REQUESTS = 10;
+const otpPhoneLastSent = new Map();
+const otpIpBuckets = new Map();
+
+function checkOtpRateLimit(phoneE164, ip) {
+  const now = Date.now();
+  const lastSent = otpPhoneLastSent.get(phoneE164) || 0;
+  if (now - lastSent < OTP_COOLDOWN_MS) {
+    const waitSec = Math.ceil((OTP_COOLDOWN_MS - (now - lastSent)) / 1000);
+    throw httpError(429, `Please wait ${waitSec}s before requesting another OTP.`);
+  }
+
+  const key = ip || 'unknown';
+  const bucket = (otpIpBuckets.get(key) || []).filter((ts) => now - ts < IP_WINDOW_MS);
+  if (bucket.length >= IP_MAX_REQUESTS) {
+    throw httpError(429, 'Too many OTP requests from this network. Please try again later.');
+  }
+  bucket.push(now);
+  otpIpBuckets.set(key, bucket);
+  otpPhoneLastSent.set(phoneE164, now);
+}
 
 function currentMode() {
   return isDatabaseConfigured ? 'postgres' : 'demo';
@@ -45,10 +68,16 @@ const TEST_ACCOUNTS = [
     label: 'Trader/FPO (Kanpur Kisan FPO)',
   },
   {
+    role: 'verifier',
+    email: 'verifier@krishimulya.in',
+    phone: '9839077889',
+    label: 'Community Verifier (Satyendra Tiwari)',
+  },
+  {
     role: 'admin',
     email: 'admin@krishimulya.in',
     phone: '9415099001',
-    label: 'Admin (Moderation Desk)',
+    label: 'System Admin (Governance Desk)',
   },
 ];
 
@@ -66,6 +95,7 @@ router.post('/auth/otp/send', async (req, res, next) => {
       throw httpError(400, 'Please enter a valid 10-digit mobile number.');
     }
 
+    checkOtpRateLimit(parsed.e164, req.ip || req.headers['x-forwarded-for']);
     await saveOtpCode(parsed.e164, DEMO_OTP_CODE, OTP_TTL_MS);
 
     res.json({
@@ -119,6 +149,15 @@ router.post('/auth/otp/verify', async (req, res, next) => {
       });
     }
 
+    if (user?.is_blocked) {
+      throw httpError(
+        403,
+        user.blocked_reason
+          ? `Account suspended: ${user.blocked_reason}`
+          : 'Account suspended. Contact support.'
+      );
+    }
+
     const token = signDemoToken({ sub: user.id, role: user.role });
     res.json({ token, user: sanitizeProfile(user), mode: currentMode(), isNewUser });
   } catch (err) {
@@ -128,6 +167,9 @@ router.post('/auth/otp/verify', async (req, res, next) => {
 
 router.post('/auth/login', async (req, res, next) => {
   try {
+    if (!allowEmailAuth) {
+      throw httpError(403, 'Email/password login is disabled. Please sign in with Phone OTP.');
+    }
     const email = cleanText(req.body?.email, 120).toLowerCase();
     const password = String(req.body?.password || '');
     if (!isValidEmail(email) || !password) {
@@ -138,6 +180,14 @@ router.post('/auth/login', async (req, res, next) => {
     if (!user || !verifyPassword(password, user.password_hash)) {
       throw httpError(401, 'Invalid email or password.');
     }
+    if (user.is_blocked) {
+      throw httpError(
+        403,
+        user.blocked_reason
+          ? `Account suspended: ${user.blocked_reason}`
+          : 'Account suspended. Contact support.'
+      );
+    }
     const token = signDemoToken({ sub: user.id, role: user.role });
     res.json({ token, user: sanitizeProfile(user), mode: currentMode() });
   } catch (err) {
@@ -147,6 +197,9 @@ router.post('/auth/login', async (req, res, next) => {
 
 router.post('/auth/signup', async (req, res, next) => {
   try {
+    if (!allowEmailAuth) {
+      throw httpError(403, 'Email signup is disabled. Please sign in with Phone OTP.');
+    }
     const email = cleanText(req.body?.email, 120).toLowerCase();
     const password = String(req.body?.password || '');
     const fullName = cleanText(req.body?.fullName, 80);
@@ -171,7 +224,7 @@ router.post('/auth/signup', async (req, res, next) => {
       district,
       lat: 26.407,
       lng: 80.0256,
-      trust_score: role === 'trader' ? 70 : 60,
+      trust_score: 60,
       language: 'en',
       organization_name: organizationName,
       avatar_url:
@@ -199,8 +252,14 @@ router.patch('/me', requireAuth, async (req, res, next) => {
     }
     if (req.body?.district !== undefined) patch.district = cleanText(req.body.district, 80);
     if (req.body?.phone !== undefined) {
-      const norm = normalizeIndianPhone(req.body.phone);
-      patch.phone = norm ? norm.e164 : cleanText(req.body.phone, 24) || null;
+      const rawPhone = String(req.body.phone || '').trim();
+      if (!rawPhone) {
+        patch.phone = null;
+      } else {
+        const norm = normalizeIndianPhone(rawPhone);
+        if (!norm) throw httpError(400, 'Please enter a valid 10-digit Indian mobile number.');
+        patch.phone = norm.e164;
+      }
     }
     if (req.body?.organizationName !== undefined) {
       patch.organization_name = cleanText(req.body.organizationName, 100) || null;

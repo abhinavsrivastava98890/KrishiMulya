@@ -10,6 +10,7 @@ export function evaluateReportAnomaly({
   officialPrice,
   recentMatchingHashesCount = 0,
   reporterRecentCount = 0,
+  distanceFromMandiKm = null,
 }) {
   let score = 0;
   const reasons = [];
@@ -58,6 +59,12 @@ export function evaluateReportAnomaly({
   if (quantityQ > 500) {
     score += 20;
     reasons.push(`Unusually large quantity (${quantityQ} quintals)`);
+  }
+
+  // 6. Soft GPS distance anomaly when real browser coordinates were supplied
+  if (distanceFromMandiKm !== null && Number.isFinite(distanceFromMandiKm) && distanceFromMandiKm > 100) {
+    score += 12;
+    reasons.push(`Submitted ${Math.round(distanceFromMandiKm)} km away from selected mandi`);
   }
 
   const clampedScore = Math.max(0, Math.min(100, score));

@@ -7,6 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [mode, setMode] = useState('demo');
   const [demoAccounts, setDemoAccounts] = useState([]);
+  const [blockedMessage, setBlockedMessage] = useState('');
   const [loading, setLoading] = useState(true);
 
   const loadMode = useCallback(async () => {
@@ -29,11 +30,15 @@ export function AuthProvider({ children }) {
     try {
       const data = await apiRequest('/api/me');
       setUser(data.user);
+      setBlockedMessage('');
       if (data.mode) setMode(data.mode);
       return data.user;
-    } catch {
+    } catch (err) {
       setStoredToken(null);
       setUser(null);
+      if (err?.status === 403) {
+        setBlockedMessage(err.message || 'Account suspended. Contact support.');
+      }
       return null;
     } finally {
       setLoading(false);
@@ -53,6 +58,7 @@ export function AuthProvider({ children }) {
     });
     setStoredToken(data.token);
     setUser(data.user);
+    setBlockedMessage('');
     if (data.mode) setMode(data.mode);
     return data.user;
   };
@@ -64,7 +70,10 @@ export function AuthProvider({ children }) {
       token: '',
     });
     if (data.token) setStoredToken(data.token);
-    if (data.user) setUser(data.user);
+    if (data.user) {
+      setUser(data.user);
+      setBlockedMessage('');
+    }
     if (data.mode) setMode(data.mode);
     return data.user;
   };
@@ -87,6 +96,7 @@ export function AuthProvider({ children }) {
     });
     setStoredToken(data.token);
     setUser(data.user);
+    setBlockedMessage('');
     if (data.mode) setMode(data.mode);
     return data.user;
   };
@@ -108,6 +118,8 @@ export function AuthProvider({ children }) {
         user,
         mode,
         demoAccounts,
+        blockedMessage,
+        clearBlockedMessage: () => setBlockedMessage(''),
         loading,
         login,
         signup,

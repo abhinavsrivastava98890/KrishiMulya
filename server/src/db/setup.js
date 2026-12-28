@@ -60,6 +60,18 @@ async function runSetup() {
         organization_name: 'Kanpur Kisan FPO',
       },
       {
+        email: 'verifier@krishimulya.in',
+        phone: '+919839077889',
+        password_hash: hashDemoPassword('Verifier@123'),
+        full_name: 'Satyendra Tiwari',
+        role: 'verifier',
+        district: 'Kanpur Dehat, UP',
+        lat: 26.4321,
+        lng: 80.1812,
+        trust_score: 92,
+        organization_name: 'Trusted Kisan Validator',
+      },
+      {
         email: 'admin@krishimulya.in',
         phone: '+919415099001',
         password_hash: hashDemoPassword('Admin@123'),
@@ -69,19 +81,17 @@ async function runSetup() {
         lat: 26.4499,
         lng: 80.3319,
         trust_score: 100,
-        organization_name: 'KrishiMulya Moderation Desk',
+        organization_name: 'KrishiMulya Governance Desk',
       },
     ];
 
     for (const u of seededUsers) {
+      // Do not overwrite role/name/trust on rerun so admin promotions stay intact.
       await client.query(
         `insert into public.profiles
           (email, phone, password_hash, full_name, role, district, lat, lng, trust_score, organization_name)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         on conflict (phone) where phone is not null do update set
-           full_name = excluded.full_name,
-           role = excluded.role,
-           organization_name = excluded.organization_name`,
+         on conflict (phone) where phone is not null do nothing`,
         [
           u.email,
           u.phone,
@@ -100,9 +110,11 @@ async function runSetup() {
     // Link seeded farmer/trader/admin rows to sample reports/offers/notifications if unlinked
     const farmerRes = await client.query(`select id from public.profiles where phone = '+919839044556'`);
     const traderRes = await client.query(`select id from public.profiles where phone = '+919839011220'`);
+    const verifierRes = await client.query(`select id from public.profiles where phone = '+919839077889'`);
     const adminRes = await client.query(`select id from public.profiles where phone = '+919415099001'`);
     const farmerId = farmerRes.rows[0]?.id;
     const traderId = traderRes.rows[0]?.id;
+    const verifierId = verifierRes.rows[0]?.id;
     const adminId = adminRes.rows[0]?.id;
 
     const SAMPLE_SLIP_URL =
@@ -149,6 +161,66 @@ async function runSetup() {
       );
     }
 
+    if (verifierId) {
+      await client.query(
+        `insert into public.notifications (user_id, title, body, type)
+         select $1, '2 Outlier Reports Need Review', 'Community consensus queue has flagged submissions in Etawah and Unnao mandis.', 'alert'
+         where not exists (
+           select 1 from public.notifications n where n.user_id = $1 and n.title = '2 Outlier Reports Need Review'
+         )`,
+        [verifierId]
+      );
+    }
+
+    // Seed sample Trader Crop Demands idempotently
+    if (traderId) {
+      await client.query(
+        `insert into public.crop_demands (trader_id, mandi_id, crop_id, grade, needed_qty_q, urgency, notes)
+         select $1, m.id, c.id, v.grade, v.qty, v.urgency, v.notes
+         from (values
+           ('kanpur',  'wheat',  'A', 120, 'high',   'Urgent mill procurement — moisture < 12%, same-day payment'),
+           ('unnao',   'potato', 'A', 200, 'medium', 'Cold-storage batch requirement this week'),
+           ('kannauj', 'onion',  'A', 80,  'low',    'Clean red onion lots preferred')
+         ) as v(mandi_slug, crop_slug, grade, qty, urgency, notes)
+         join public.mandis m on m.slug = v.mandi_slug
+         join public.crops c on c.slug = v.crop_slug
+         where not exists (
+           select 1 from public.crop_demands cd
+           where cd.trader_id = $1 and cd.mandi_id = m.id and cd.crop_id = c.id and cd.notes = v.notes
+         )`,
+        [traderId]
+      );
+    }
+
+    // Seed one initial sync_log entry if empty so /admin/sync shows clean status
+    await client.query(
+      `insert into public.sync_logs (source, status, records_fetched, records_upserted, error_message, started_at, finished_at)
+       select 'agmarknet', 'skipped', 0, 0, 'DATA_GOV_API_KEY not configured yet. Using seeded Agmarknet baseline.', now(), now()
+       where not exists (select 1 from public.sync_logs)`
+    );
+
+    // Optional past-dates-only demo_history backfill (run with: npm run db:setup -- --backfill-history)
+    if (process.argv.includes('--backfill-history')) {
+      const res = await client.query(`
+        insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
+        select
+          op.mandi_id,
+          op.crop_id,
+          op.grade,
+          greatest(
+            100,
+            round((op.price_per_q * (1 - gs.d * 0.0008 + sin(gs.d * 0.45 + (op.price_per_q::numeric % 10)) * 0.025 + cos(gs.d * 0.18) * 0.015)) / 5.0) * 5
+          ),
+          'demo_history',
+          current_date - gs.d
+        from public.official_prices op
+        cross join generate_series(1, 29) as gs(d)
+        where op.recorded_date = current_date and op.source = 'agmarknet'
+        on conflict (mandi_id, crop_id, grade, recorded_date, source) do nothing
+      `);
+      console.log(`[KrishiMulya DB Setup] Backfilled ${res.rowCount || 0} past-date demo_history rows.`);
+    }
+
     const summary = await client.query(`
       select
         (select count(*) from public.profiles)::int as profiles,
@@ -156,7 +228,10 @@ async function runSetup() {
         (select count(*) from public.mandis)::int as mandis,
         (select count(*) from public.official_prices)::int as official_prices,
         (select count(*) from public.price_reports)::int as price_reports,
-        (select count(*) from public.trader_offers)::int as trader_offers
+        (select count(*) from public.trader_offers)::int as trader_offers,
+        (select count(*) from public.crop_demands)::int as crop_demands,
+        (select count(*) from public.report_votes)::int as report_votes,
+        (select count(*) from public.sync_logs)::int as sync_logs
     `);
     console.log('[KrishiMulya DB Setup] Complete:', summary.rows[0]);
   } finally {

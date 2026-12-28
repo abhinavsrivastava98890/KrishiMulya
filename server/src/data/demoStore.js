@@ -50,7 +50,11 @@ export function verifyDemoToken(token) {
 }
 
 const minutesAgo = (m) => new Date(Date.now() - m * 60 * 1000).toISOString();
-const today = new Date().toISOString().slice(0, 10);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const DEMO_AVATAR_URL =
+  'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp';
+const DEMO_SLIP_URL =
+  'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306513/krishimulya/receipts/sample-mandi-slip.svg';
 
 function createSeedState() {
   const users = [
@@ -65,9 +69,14 @@ function createSeedState() {
       lat: 26.407,
       lng: 80.0256,
       trust_score: 78,
+      is_blocked: false,
+      blocked_reason: null,
+      blocked_at: null,
+      votes_cast: 0,
+      accurate_votes: 0,
       language: 'en',
       organization_name: null,
-      avatar_url: '/assets/farmer-avatar.webp',
+      avatar_url: DEMO_AVATAR_URL,
       created_at: minutesAgo(60 * 24 * 12),
     },
     {
@@ -81,10 +90,36 @@ function createSeedState() {
       lat: 26.4499,
       lng: 80.3319,
       trust_score: 91,
+      is_blocked: false,
+      blocked_reason: null,
+      blocked_at: null,
+      votes_cast: 3,
+      accurate_votes: 3,
       language: 'en',
       organization_name: 'Kanpur Kisan FPO',
-      avatar_url: '/assets/farmer-avatar.webp',
+      avatar_url: DEMO_AVATAR_URL,
       created_at: minutesAgo(60 * 24 * 20),
+    },
+    {
+      id: 'user-verifier-1',
+      email: 'verifier@krishimulya.in',
+      password_hash: hashPassword('Verifier@123'),
+      full_name: 'Satyendra Tiwari',
+      phone: '+91 98390 77889',
+      role: 'verifier',
+      district: 'Kanpur Dehat, UP',
+      lat: 26.4321,
+      lng: 80.1812,
+      trust_score: 92,
+      is_blocked: false,
+      blocked_reason: null,
+      blocked_at: null,
+      votes_cast: 5,
+      accurate_votes: 5,
+      language: 'en',
+      organization_name: 'Trusted Kisan Validator',
+      avatar_url: DEMO_AVATAR_URL,
+      created_at: minutesAgo(60 * 24 * 25),
     },
     {
       id: 'user-admin-1',
@@ -97,19 +132,24 @@ function createSeedState() {
       lat: 26.4499,
       lng: 80.3319,
       trust_score: 100,
+      is_blocked: false,
+      blocked_reason: null,
+      blocked_at: null,
+      votes_cast: 0,
+      accurate_votes: 0,
       language: 'en',
-      organization_name: 'KrishiMulya Moderation Desk',
-      avatar_url: '/assets/farmer-avatar.webp',
+      organization_name: 'KrishiMulya Governance Desk',
+      avatar_url: DEMO_AVATAR_URL,
       created_at: minutesAgo(60 * 24 * 30),
     },
   ];
 
   const crops = [
-    { id: 'crop-wheat', slug: 'wheat', name_en: 'Wheat', name_hi: 'गेहूँ', default_variety: 'Grade A', icon_url: '/assets/crop-wheat.webp', sort_order: 1, is_active: true },
-    { id: 'crop-rice', slug: 'rice', name_en: 'Rice', name_hi: 'चावल', default_variety: 'Basmati (Grade A)', icon_url: '/assets/crop-rice.webp', sort_order: 2, is_active: true },
-    { id: 'crop-potato', slug: 'potato', name_en: 'Potato', name_hi: 'आलू', default_variety: 'Agra Variety', icon_url: '/assets/crop-potato.webp', sort_order: 3, is_active: true },
-    { id: 'crop-onion', slug: 'onion', name_en: 'Onion', name_hi: 'प्याज', default_variety: 'Red Onion (Nashik)', icon_url: '/assets/crop-onion.webp', sort_order: 4, is_active: true },
-    { id: 'crop-tomato', slug: 'tomato', name_en: 'Tomato', name_hi: 'टमाटर', default_variety: 'Hybrid Tomato', icon_url: '/assets/crop-tomato.webp', sort_order: 5, is_active: true },
+    { id: 'crop-wheat', slug: 'wheat', name_en: 'Wheat', name_hi: 'गेहूँ', default_variety: 'Grade A', icon_url: 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306484/krishimulya/crops/wheat.webp', sort_order: 1, is_active: true },
+    { id: 'crop-rice', slug: 'rice', name_en: 'Rice', name_hi: 'चावल', default_variety: 'Basmati (Grade A)', icon_url: 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306485/krishimulya/crops/rice.webp', sort_order: 2, is_active: true },
+    { id: 'crop-potato', slug: 'potato', name_en: 'Potato', name_hi: 'आलू', default_variety: 'Agra Variety', icon_url: 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306486/krishimulya/crops/potato.webp', sort_order: 3, is_active: true },
+    { id: 'crop-onion', slug: 'onion', name_en: 'Onion', name_hi: 'प्याज', default_variety: 'Red Onion (Nashik)', icon_url: 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306486/krishimulya/crops/onion.webp', sort_order: 4, is_active: true },
+    { id: 'crop-tomato', slug: 'tomato', name_en: 'Tomato', name_hi: 'टमाटर', default_variety: 'Hybrid Tomato', icon_url: 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306488/krishimulya/crops/tomato.webp', sort_order: 5, is_active: true },
   ];
 
   const mandis = [
@@ -147,19 +187,19 @@ function createSeedState() {
   ];
 
   const price_reports = [
-    { id: 'rep-1', reporter_id: 'user-farmer-1', reporter_name: 'Ramesh Yadav', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2450, quantity_q: 20, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knp_01.jpg', receipt_hash: 'hash_knp_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(18), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Slip matches weighbridge entry', reviewed_at: minutesAgo(12), created_at: minutesAgo(18) },
-    { id: 'rep-2', reporter_id: null, reporter_name: 'Sunita Devi', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2448, quantity_q: 32, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knp_02.jpg', receipt_hash: 'hash_knp_02', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(45), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Verified auction slip', reviewed_at: minutesAgo(30), created_at: minutesAgo(45) },
-    { id: 'rep-3', reporter_id: null, reporter_name: 'Mahesh Patel', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2452, quantity_q: 18, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knp_03.jpg', receipt_hash: 'hash_knp_03', location_label: 'Kanpur Mandi Gate #1', captured_at: minutesAgo(95), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Confirmed', reviewed_at: minutesAgo(80), created_at: minutesAgo(95) },
-    { id: 'rep-4', reporter_id: null, reporter_name: 'Harish Shukla', mandi_id: 'mandi-unnao', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2550, quantity_q: 25, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_unn_01.jpg', receipt_hash: 'hash_unn_01', location_label: 'Unnao Naveen Mandi Gate #1', captured_at: minutesAgo(42), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Clear slip photo', reviewed_at: minutesAgo(35), created_at: minutesAgo(42) },
+    { id: 'rep-1', reporter_id: 'user-farmer-1', reporter_name: 'Ramesh Yadav', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2450, quantity_q: 20, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knp_01.jpg', receipt_hash: 'hash_knp_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(18), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Slip matches weighbridge entry', reviewed_at: minutesAgo(12), created_at: minutesAgo(18) },
+    { id: 'rep-2', reporter_id: null, reporter_name: 'Sunita Devi', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2448, quantity_q: 32, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knp_02.jpg', receipt_hash: 'hash_knp_02', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(45), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Verified auction slip', reviewed_at: minutesAgo(30), created_at: minutesAgo(45) },
+    { id: 'rep-3', reporter_id: null, reporter_name: 'Mahesh Patel', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2452, quantity_q: 18, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knp_03.jpg', receipt_hash: 'hash_knp_03', location_label: 'Kanpur Mandi Gate #1', captured_at: minutesAgo(95), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Confirmed', reviewed_at: minutesAgo(80), created_at: minutesAgo(95) },
+    { id: 'rep-4', reporter_id: null, reporter_name: 'Harish Shukla', mandi_id: 'mandi-unnao', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2550, quantity_q: 25, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_unn_01.jpg', receipt_hash: 'hash_unn_01', location_label: 'Unnao Naveen Mandi Gate #1', captured_at: minutesAgo(42), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Clear slip photo', reviewed_at: minutesAgo(35), created_at: minutesAgo(42) },
     { id: 'rep-5', reporter_id: null, reporter_name: 'Kamlesh Verma', mandi_id: 'mandi-etawah', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2600, quantity_q: 40, receipt_path: null, receipt_name: null, receipt_hash: null, location_label: 'Etawah Krishi Upaj Gate #3', captured_at: minutesAgo(65), trust_points_awarded: 10, anomaly_score: 15, flag_reason: 'No receipt slip attached.', status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Cross-checked with phone desk', reviewed_at: minutesAgo(50), created_at: minutesAgo(65) },
-    { id: 'rep-6', reporter_id: null, reporter_name: 'Dinesh Tiwari', mandi_id: 'mandi-kanpur', crop_id: 'crop-rice', grade: 'A', price_per_q: 3820, quantity_q: 15, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knp_rice.jpg', receipt_hash: 'hash_kr_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(25), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Basmati lot verified', reviewed_at: minutesAgo(20), created_at: minutesAgo(25) },
-    { id: 'rep-7', reporter_id: null, reporter_name: 'Anita Kumari', mandi_id: 'mandi-unnao', crop_id: 'crop-potato', grade: 'A', price_per_q: 1480, quantity_q: 50, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_unn_pot.jpg', receipt_hash: 'hash_up_01', location_label: 'Unnao Naveen Mandi Gate #1', captured_at: minutesAgo(32), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Valid slip', reviewed_at: minutesAgo(25), created_at: minutesAgo(32) },
-    { id: 'rep-8', reporter_id: null, reporter_name: 'Rajesh Kumar', mandi_id: 'mandi-kanpur', crop_id: 'crop-onion', grade: 'A', price_per_q: 2150, quantity_q: 22, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knp_oni.jpg', receipt_hash: 'hash_ko_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(14), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'OK', reviewed_at: minutesAgo(10), created_at: minutesAgo(14) },
-    { id: 'rep-9', reporter_id: null, reporter_name: 'Pooja Singh', mandi_id: 'mandi-kanpur', crop_id: 'crop-tomato', grade: 'A', price_per_q: 1860, quantity_q: 12, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knp_tom.jpg', receipt_hash: 'hash_kt_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(9), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'OK', reviewed_at: minutesAgo(5), created_at: minutesAgo(9) },
-    { id: 'rep-10', reporter_id: 'user-farmer-1', reporter_name: 'Suresh Pal', mandi_id: 'mandi-kannauj', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2495, quantity_q: 28, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_knn_01.jpg', receipt_hash: 'hash_knn_1', location_label: 'Kannauj Mandi Samiti Gate #1', captured_at: minutesAgo(55), trust_points_awarded: 0, anomaly_score: 0, flag_reason: null, status: 'pending', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(55) },
-    { id: 'rep-11', reporter_id: null, reporter_name: 'Vikram Rathore', mandi_id: 'mandi-fatehpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2475, quantity_q: 19, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_ftp_01.jpg', receipt_hash: 'hash_ftp_1', location_label: 'Fatehpur Grain Yard Gate #2', captured_at: minutesAgo(38), trust_points_awarded: 0, anomaly_score: 0, flag_reason: null, status: 'pending', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(38) },
+    { id: 'rep-6', reporter_id: null, reporter_name: 'Dinesh Tiwari', mandi_id: 'mandi-kanpur', crop_id: 'crop-rice', grade: 'A', price_per_q: 3820, quantity_q: 15, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knp_rice.jpg', receipt_hash: 'hash_kr_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(25), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Basmati lot verified', reviewed_at: minutesAgo(20), created_at: minutesAgo(25) },
+    { id: 'rep-7', reporter_id: null, reporter_name: 'Anita Kumari', mandi_id: 'mandi-unnao', crop_id: 'crop-potato', grade: 'A', price_per_q: 1480, quantity_q: 50, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_unn_pot.jpg', receipt_hash: 'hash_up_01', location_label: 'Unnao Naveen Mandi Gate #1', captured_at: minutesAgo(32), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'Valid slip', reviewed_at: minutesAgo(25), created_at: minutesAgo(32) },
+    { id: 'rep-8', reporter_id: null, reporter_name: 'Rajesh Kumar', mandi_id: 'mandi-kanpur', crop_id: 'crop-onion', grade: 'A', price_per_q: 2150, quantity_q: 22, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knp_oni.jpg', receipt_hash: 'hash_ko_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(14), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'OK', reviewed_at: minutesAgo(10), created_at: minutesAgo(14) },
+    { id: 'rep-9', reporter_id: null, reporter_name: 'Pooja Singh', mandi_id: 'mandi-kanpur', crop_id: 'crop-tomato', grade: 'A', price_per_q: 1860, quantity_q: 12, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knp_tom.jpg', receipt_hash: 'hash_kt_01', location_label: 'Kanpur Mandi Gate #2', captured_at: minutesAgo(9), trust_points_awarded: 25, anomaly_score: 0, flag_reason: null, status: 'verified', reviewed_by: 'user-admin-1', admin_notes: 'OK', reviewed_at: minutesAgo(5), created_at: minutesAgo(9) },
+    { id: 'rep-10', reporter_id: 'user-farmer-1', reporter_name: 'Ramesh Yadav', mandi_id: 'mandi-kannauj', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2495, quantity_q: 28, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_knn_01.jpg', receipt_hash: 'hash_knn_1', location_label: 'Kannauj Mandi Samiti Gate #1', captured_at: minutesAgo(55), trust_points_awarded: 0, anomaly_score: 0, flag_reason: null, status: 'pending', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(55) },
+    { id: 'rep-11', reporter_id: null, reporter_name: 'Vikram Rathore', mandi_id: 'mandi-fatehpur', crop_id: 'crop-wheat', grade: 'A', price_per_q: 2475, quantity_q: 19, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_ftp_01.jpg', receipt_hash: 'hash_ftp_1', location_label: 'Fatehpur Grain Yard Gate #2', captured_at: minutesAgo(38), trust_points_awarded: 0, anomaly_score: 0, flag_reason: null, status: 'pending', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(38) },
     { id: 'rep-12', reporter_id: null, reporter_name: 'Unknown Caller', mandi_id: 'mandi-etawah', crop_id: 'crop-wheat', grade: 'A', price_per_q: 3450, quantity_q: 80, receipt_path: null, receipt_name: null, receipt_hash: null, location_label: 'Etawah Krishi Upaj Gate #3', captured_at: minutesAgo(22), trust_points_awarded: 0, anomaly_score: 70, flag_reason: 'Price +33.7% vs Agmarknet baseline (₹2,580/q); No receipt slip attached.', status: 'flagged', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(22) },
-    { id: 'rep-13', reporter_id: null, reporter_name: 'Ajay Traders', mandi_id: 'mandi-unnao', crop_id: 'crop-wheat', grade: 'A', price_per_q: 1790, quantity_q: 45, receipt_path: '/assets/demo-slip.svg', receipt_name: 'slip_unn_01.jpg', receipt_hash: 'hash_unn_01', location_label: 'Unnao Naveen Mandi Gate #1', captured_at: minutesAgo(16), trust_points_awarded: 0, anomaly_score: 95, flag_reason: 'Price -28.7% vs Agmarknet baseline (₹2,510/q); Duplicate receipt slip hash detected (already submitted earlier).', status: 'flagged', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(16) },
+    { id: 'rep-13', reporter_id: null, reporter_name: 'Ajay Traders', mandi_id: 'mandi-unnao', crop_id: 'crop-wheat', grade: 'A', price_per_q: 1790, quantity_q: 45, receipt_path: DEMO_SLIP_URL, receipt_name: 'slip_unn_01.jpg', receipt_hash: 'hash_unn_01', location_label: 'Unnao Naveen Mandi Gate #1', captured_at: minutesAgo(16), trust_points_awarded: 0, anomaly_score: 95, flag_reason: 'Price -28.7% vs Agmarknet baseline (₹2,510/q); Duplicate receipt slip hash detected (already submitted earlier).', status: 'flagged', reviewed_by: null, admin_notes: null, reviewed_at: null, created_at: minutesAgo(16) },
   ];
 
   const trader_offers = [
@@ -170,13 +210,61 @@ function createSeedState() {
   ];
 
   const notifications = [
-    { id: 'notif-1', user_id: 'user-farmer-1', title: 'Wheat Report Verified (+25 Trust)', body: 'Your Kanpur Mandi Wheat slip (₹2,450/q) was approved by Admin.', type: 'verified', is_read: false, created_at: minutesAgo(12) },
+    { id: 'notif-1', user_id: 'user-farmer-1', title: 'Wheat Report Verified (+25 Trust)', body: 'Your Kanpur Mandi Wheat slip (₹2,450/q) was verified by community consensus.', type: 'verified', is_read: false, created_at: minutesAgo(12) },
     { id: 'notif-2', user_id: 'user-farmer-1', title: 'New FPO Buying Offer', body: 'Kanpur Kisan FPO is offering ₹2,465/q for Wheat Grade A (10–100q).', type: 'offer', is_read: false, created_at: minutesAgo(20) },
     { id: 'notif-3', user_id: 'user-admin-1', title: '2 Suspicious Reports Flagged', body: 'Anomaly detector flagged submissions in Etawah and Unnao mandis.', type: 'alert', is_read: false, created_at: minutesAgo(16) },
     { id: 'notif-4', user_id: 'user-trader-1', title: 'High Demand in Kanpur Mandi', body: 'Wheat Grade A searches rose 24% near Kanpur Dehat today.', type: 'info', is_read: false, created_at: minutesAgo(35) },
   ];
 
-  return { users, crops, mandis, official_prices, price_reports, trader_offers, notifications, audit_logs: [] };
+  const crop_demands = [
+    { id: 'dem-1', trader_id: 'user-trader-1', mandi_id: 'mandi-kanpur', crop_id: 'crop-wheat', grade: 'A', needed_qty_q: 120, urgency: 'high', notes: 'Urgent mill procurement — moisture < 12%, same-day payment', is_active: true, created_at: minutesAgo(90), updated_at: minutesAgo(20) },
+    { id: 'dem-2', trader_id: 'user-trader-1', mandi_id: 'mandi-unnao', crop_id: 'crop-potato', grade: 'A', needed_qty_q: 200, urgency: 'medium', notes: 'Cold-storage batch requirement this week', is_active: true, created_at: minutesAgo(240), updated_at: minutesAgo(60) },
+  ];
+
+  const sync_logs = [
+    { id: 'sync-1', source: 'agmarknet', status: 'skipped', records_fetched: 0, records_upserted: 0, error_message: 'DATA_GOV_API_KEY not configured yet. Using seeded Agmarknet baseline.', triggered_by: null, started_at: minutesAgo(60), finished_at: minutesAgo(60) },
+  ];
+
+  // Add past-date demo_history points for 30-day chart preview in demo mode
+  const todayBase = [...official_prices];
+  for (const row of todayBase) {
+    for (let d = 1; d <= 29; d++) {
+      const wave = Math.sin(d * 0.45 + (row.price_per_q % 10)) * 0.025 + Math.cos(d * 0.18) * 0.015;
+      const dateStr = new Date(Date.now() - d * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      official_prices.push({
+        id: `${row.id}-d${d}`,
+        mandi_id: row.mandi_id,
+        crop_id: row.crop_id,
+        grade: row.grade,
+        price_per_q: Math.max(100, Math.round((row.price_per_q * (1 - d * 0.0008 + wave)) / 5) * 5),
+        source: 'demo_history',
+        recorded_date: dateStr,
+        created_at: minutesAgo(60 * 24 * d),
+      });
+    }
+  }
+
+  return {
+    users,
+    crops,
+    mandis,
+    official_prices,
+    price_reports: price_reports.map((r) => ({
+      upvotes_weight: r.status === 'verified' ? 4 : 0,
+      downvotes_weight: 0,
+      votes_count: r.status === 'verified' ? 2 : 0,
+      verified_by_consensus: r.status === 'verified',
+      consensus_resolved_at: r.status === 'verified' ? r.reviewed_at : null,
+      ...r,
+    })),
+    trader_offers,
+    trader_reports: [],
+    report_votes: [],
+    crop_demands,
+    sync_logs,
+    notifications,
+    audit_logs: [],
+  };
 }
 
 export const demoStore = createSeedState();
