@@ -301,8 +301,6 @@ router.patch('/me', requireAuth, async (req, res, next) => {
       patch.mandi_license_expiry = value || null;
     }
     for (const [bodyKey, column] of [
-      ['mandiLicenseVerified', 'mandi_license_verified'],
-      ['gstVerified', 'gst_verified'],
       ['moistureTestingAvailable', 'moisture_testing_available'],
       ['paymentImmediateCash', 'payment_immediate_cash'],
       ['paymentUpi', 'payment_upi'],

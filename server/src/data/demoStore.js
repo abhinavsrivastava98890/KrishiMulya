@@ -268,62 +268,6 @@ function createSeedState() {
     }
   }
 
-  const traderReceipts = [];
-  const traderReviews = [];
-  for (let i = 1; i <= 148; i++) {
-    const farmerId = `user-demo-farmer-${i}`;
-    users.push({
-      id: farmerId,
-      email: `demo-farmer-${i}@krishimulya.in`,
-      password_hash: null,
-      full_name: `Verified Farmer ${i}`,
-      phone: `+91 99999 ${String(10000 + i).slice(-5)}`,
-      role: 'farmer',
-      district: i % 2 ? 'Kanpur Dehat, UP' : 'Kanpur Nagar, UP',
-      lat: 26.407,
-      lng: 80.0256,
-      trust_score: 70,
-      is_blocked: false,
-      blocked_reason: null,
-      blocked_at: null,
-      votes_cast: 0,
-      accurate_votes: 0,
-      language: 'en',
-      organization_name: null,
-      avatar_url: DEMO_AVATAR_URL,
-      created_at: minutesAgo(60 * 24 * 30),
-    });
-    const quantity = i <= 88 ? 10 : 9;
-    traderReceipts.push({
-      id: `receipt-demo-${i}`,
-      inquiry_id: `inquiry-demo-${i}`,
-      trader_id: 'user-trader-1',
-      farmer_id: farmerId,
-      crop_id: 'crop-wheat',
-      mandi_id: 'mandi-kanpur',
-      quantity_q: quantity,
-      price_per_q: 2420 + (i % 6) * 5,
-      receipt_path: DEMO_SLIP_URL,
-      receipt_name: `verified-purchase-${i}.jpg`,
-      receipt_hash: `demo-receipt-hash-${i}`,
-      status: 'confirmed',
-      trader_note: null,
-      created_at: minutesAgo(60 * 24 * (i % 28)),
-      reviewed_at: minutesAgo(60 * 24 * (i % 28)),
-    });
-  }
-
-  for (let i = 1; i <= 42; i++) {
-    traderReviews.push({
-      id: `trader-review-${i}`,
-      trader_id: 'user-trader-1',
-      farmer_id: `user-demo-farmer-${i}`,
-      rating: i <= 36 ? 5 : i <= 40 ? 4 : 3,
-      comment: i <= 36 ? 'Accurate weighing and timely payment.' : 'Good purchase experience.',
-      created_at: minutesAgo(60 * 24 * (i % 20)),
-    });
-  }
-
   return {
     users,
     crops,
@@ -340,8 +284,8 @@ function createSeedState() {
     trader_offers,
     trader_reports: [],
     trader_inquiries: [],
-    trader_receipts: traderReceipts,
-    trader_reviews: traderReviews,
+    trader_receipts: [],
+    trader_reviews: [],
     report_votes: [],
     crop_demands,
     sync_logs,
