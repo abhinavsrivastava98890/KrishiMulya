@@ -2,12 +2,16 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { buildMandiComparisons } from '../services/recommendationEngine.js';
 import {
+  createPriceAlert,
+  deletePriceAlert,
+  listPriceAlerts,
   listCrops,
   listMandis,
   listOfficialPrices,
   listOfficialPriceTrends,
   listReports,
   listTraderOffers,
+  updatePriceAlert,
 } from '../services/repository.js';
 import { httpError, normalizeGrade, toISTDateString, toNonNegativeNumber, toPositiveNumber } from '../services/validation.js';
 
@@ -25,6 +29,72 @@ async function loadMarketData(cropSlug) {
   if (!crop) throw httpError(404, 'No crops available.');
   return { crop, crops, mandis, officialPrices, reports, traderOffers };
 }
+
+router.get('/prices/alerts', requireAuth, async (req, res, next) => {
+  try {
+    const alerts = await listPriceAlerts(req.user.id);
+    res.json({ alerts });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/prices/alerts', requireAuth, async (req, res, next) => {
+  try {
+    const cropId = String(req.body?.cropId || '');
+    const mandiId = String(req.body?.mandiId || '');
+    const thresholdPrice = toPositiveNumber(req.body?.thresholdPrice);
+    const direction = String(req.body?.direction || 'above').toLowerCase();
+    const grade = normalizeGrade(req.body?.grade, 'A');
+
+    if (!cropId || !mandiId || !thresholdPrice) {
+      throw httpError(400, 'Crop, mandi, and a valid target price are required.');
+    }
+    if (!['above', 'below'].includes(direction)) {
+      throw httpError(400, 'Alert direction must be above or below.');
+    }
+
+    const [crops, mandis] = await Promise.all([listCrops(), listMandis()]);
+    if (!crops.some((crop) => crop.id === cropId)) throw httpError(400, 'Selected crop is unavailable.');
+    if (!mandis.some((mandi) => mandi.id === mandiId)) throw httpError(400, 'Selected mandi is unavailable.');
+
+    const created = await createPriceAlert({
+      user_id: req.user.id,
+      crop_id: cropId,
+      mandi_id: mandiId,
+      grade,
+      threshold_price: thresholdPrice,
+      direction,
+    });
+    const alerts = await listPriceAlerts(req.user.id);
+    res.status(201).json({ alert: alerts.find((alert) => alert.id === created.id) || created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/prices/alerts/:id', requireAuth, async (req, res, next) => {
+  try {
+    if (typeof req.body?.isActive !== 'boolean') {
+      throw httpError(400, 'isActive must be a boolean.');
+    }
+    const alert = await updatePriceAlert(req.params.id, req.user.id, req.body.isActive);
+    if (!alert) throw httpError(404, 'Price alert not found.');
+    res.json({ alert });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/prices/alerts/:id', requireAuth, async (req, res, next) => {
+  try {
+    const deleted = await deletePriceAlert(req.params.id, req.user.id);
+    if (!deleted) throw httpError(404, 'Price alert not found.');
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/prices/watchlist', requireAuth, async (req, res, next) => {
   try {

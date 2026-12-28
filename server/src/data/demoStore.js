@@ -265,6 +265,7 @@ function createSeedState() {
     crop_demands,
     sync_logs,
     notifications,
+    price_alerts: [],
     audit_logs: [],
   };
 }

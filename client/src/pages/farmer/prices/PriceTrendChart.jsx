@@ -11,7 +11,9 @@ import {
   YAxis,
 } from 'recharts';
 import { apiRequest } from '../../../api/client';
+import { useLanguage } from '../../../context/LanguageContext';
 import { formatINR } from '../../../utils/format';
+import { localizeMandiName } from '../../../utils/i18n';
 
 const timeframes = [
   { id: '7D', days: 7, title: '7-Day' },
@@ -42,6 +44,8 @@ export function PriceTrendChart({
   referenceRate = 0,
   referenceLabel = 'Gov MSP',
 }) {
+  const { lang, t } = useLanguage();
+  const tx = t.pricesPage;
   const [timeframe, setTimeframe] = useState('1M');
   const [compareMsp, setCompareMsp] = useState(true);
   const [selectedMandi, setSelectedMandi] = useState(mandiSlug || '');
@@ -99,32 +103,42 @@ export function PriceTrendChart({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-headline text-[17px] font-semibold text-primary">
-              {activeTf.title} Price Trend — {cropName}
+              {tx.chartTitle
+                .replace(
+                  '{period}',
+                  tx[`period${activeTf.id.toLowerCase()}`]
+                )
+                .replace('{crop}', cropName)}
             </h2>
             {trendRes?.hasDemoHistory && (
               <span className="rounded-full bg-warning-container px-2 py-0.5 font-label text-[10px] font-semibold text-on-warning-container">
-                Demo History
+                {tx.demoHistory}
               </span>
             )}
           </div>
           <p className="mt-1 text-[11px] text-on-surface-variant">
             {data.length > 0
-              ? `Showing ${data.length} available day${data.length === 1 ? '' : 's'} from PostgreSQL${timeframe === '3M' || timeframe === '6M' ? ' (history grows daily with Agmarknet sync)' : ''}.`
-              : 'Live trend builds automatically as daily Agmarknet sync runs.'}
+              ? tx.showingAvailableDays
+                  .replace('{count}', String(data.length))
+                  .replace(
+                    '{historyNote}',
+                    timeframe === '3M' || timeframe === '6M' ? tx.historyNote : ''
+                  )
+              : tx.liveTrendBuilds}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {mandis.length > 0 && (
             <select
-              aria-label="Trend mandi"
+              aria-label={tx.trendMandi}
               value={selectedMandi}
               onChange={(e) => setSelectedMandi(e.target.value)}
               className="min-h-[34px] rounded-full border border-primary/15 bg-white px-3 text-[11.5px] font-medium text-primary focus:border-leaf focus:ring-leaf"
             >
               {mandis.map((m) => (
                 <option key={m.slug} value={m.slug}>
-                  {m.name}
+                  {localizeMandiName(m, lang)}
                 </option>
               ))}
             </select>
@@ -153,7 +167,7 @@ export function PriceTrendChart({
               onChange={(event) => setCompareMsp(event.target.checked)}
               className="h-4 w-4 rounded border-primary/30 text-primary focus:ring-leaf"
             />
-            Compare with {referenceLabel}
+            {tx.compareWith} {referenceLabel}
           </label>
         </div>
       </div>
@@ -162,7 +176,7 @@ export function PriceTrendChart({
         <div className="mt-4 h-[230px] animate-pulse rounded-xl bg-surface-container-low sm:h-[260px]" />
       ) : data.length < 2 ? (
         <div className="mt-4 flex h-[150px] items-center justify-center rounded-xl bg-surface-container-low px-4 text-center text-[12.5px] text-on-surface-variant">
-          Not enough historical days recorded yet for this mandi &amp; crop.
+          {tx.notEnoughHistory}
         </div>
       ) : (
         <div className="mt-4 h-[230px] w-full sm:h-[260px]">
@@ -208,7 +222,7 @@ export function PriceTrendChart({
               <Area
                 type="monotone"
                 dataKey="officialPrice"
-                name="Official Baseline"
+                name={tx.officialBaseline}
                 stroke="#0E4D34"
                 strokeWidth={2.5}
                 fill="url(#pricesTrendFill)"
@@ -218,7 +232,7 @@ export function PriceTrendChart({
               <Area
                 type="monotone"
                 dataKey="communityAvg"
-                name="Community Verified"
+                name={tx.communityVerified}
                 stroke="#4A8C3C"
                 strokeWidth={2}
                 fill="none"
