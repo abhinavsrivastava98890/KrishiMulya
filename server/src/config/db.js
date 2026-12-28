@@ -14,6 +14,7 @@ const REQUIRED_DATABASE_TABLES = [
   'trader_reports',
   'trader_inquiries',
   'trader_receipts',
+  'trader_reviews',
   'notifications',
   'price_alerts',
   'audit_logs',

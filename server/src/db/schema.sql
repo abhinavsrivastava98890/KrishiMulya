@@ -24,6 +24,30 @@ create table if not exists public.profiles (
   language text not null default 'en' check (language in ('en', 'hi')),
   organization_name text,
   avatar_url text default 'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp',
+  registered_business_name text,
+  shop_owner_name text,
+  shop_phone text,
+  shop_address text,
+  mandi_license_number text,
+  mandi_license_expiry date,
+  mandi_license_verified boolean not null default false,
+  gstin text,
+  gst_verified boolean not null default false,
+  weighbridge_name text,
+  operating_hours text,
+  accepting_lots_after text,
+  moisture_testing_available boolean not null default false,
+  bank_account_name text,
+  bank_account_number text,
+  bank_ifsc text,
+  bank_name text,
+  upi_id text,
+  payment_immediate_cash boolean not null default false,
+  payment_upi boolean not null default false,
+  payment_rtgs_neft boolean not null default false,
+  sms_alerts boolean not null default true,
+  whatsapp_alerts boolean not null default true,
+  auto_accept_inquiries boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -42,6 +66,30 @@ alter table public.profiles add column if not exists blocked_reason text;
 alter table public.profiles add column if not exists blocked_at timestamptz;
 alter table public.profiles add column if not exists votes_cast integer not null default 0;
 alter table public.profiles add column if not exists accurate_votes integer not null default 0;
+alter table public.profiles add column if not exists registered_business_name text;
+alter table public.profiles add column if not exists shop_owner_name text;
+alter table public.profiles add column if not exists shop_phone text;
+alter table public.profiles add column if not exists shop_address text;
+alter table public.profiles add column if not exists mandi_license_number text;
+alter table public.profiles add column if not exists mandi_license_expiry date;
+alter table public.profiles add column if not exists mandi_license_verified boolean not null default false;
+alter table public.profiles add column if not exists gstin text;
+alter table public.profiles add column if not exists gst_verified boolean not null default false;
+alter table public.profiles add column if not exists weighbridge_name text;
+alter table public.profiles add column if not exists operating_hours text;
+alter table public.profiles add column if not exists accepting_lots_after text;
+alter table public.profiles add column if not exists moisture_testing_available boolean not null default false;
+alter table public.profiles add column if not exists bank_account_name text;
+alter table public.profiles add column if not exists bank_account_number text;
+alter table public.profiles add column if not exists bank_ifsc text;
+alter table public.profiles add column if not exists bank_name text;
+alter table public.profiles add column if not exists upi_id text;
+alter table public.profiles add column if not exists payment_immediate_cash boolean not null default false;
+alter table public.profiles add column if not exists payment_upi boolean not null default false;
+alter table public.profiles add column if not exists payment_rtgs_neft boolean not null default false;
+alter table public.profiles add column if not exists sms_alerts boolean not null default true;
+alter table public.profiles add column if not exists whatsapp_alerts boolean not null default true;
+alter table public.profiles add column if not exists auto_accept_inquiries boolean not null default false;
 create index if not exists idx_profiles_role_blocked
   on public.profiles (role, is_blocked);
 create unique index if not exists idx_profiles_phone_unique
@@ -262,7 +310,22 @@ create index if not exists idx_trader_receipts_farmer
   on public.trader_receipts (farmer_id, created_at desc);
 
 -- ---------------------------------------------------------------------------
--- 8. Notifications & Admin Audit Logs
+-- 8. Trader Reviews
+-- ---------------------------------------------------------------------------
+create table if not exists public.trader_reviews (
+  id uuid primary key default gen_random_uuid(),
+  trader_id uuid not null references public.profiles(id) on delete cascade,
+  farmer_id uuid references public.profiles(id) on delete set null,
+  rating integer not null check (rating between 1 and 5),
+  comment text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_trader_reviews_trader
+  on public.trader_reviews (trader_id, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 9. Notifications & Admin Audit Logs
 -- ---------------------------------------------------------------------------
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),

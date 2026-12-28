@@ -8,6 +8,7 @@ export function AuthProvider({ children }) {
   const [mode, setMode] = useState('demo');
   const [demoAccounts, setDemoAccounts] = useState([]);
   const [blockedMessage, setBlockedMessage] = useState('');
+  const [traderProfile, setTraderProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const loadMode = useCallback(async () => {
@@ -30,6 +31,7 @@ export function AuthProvider({ children }) {
     try {
       const data = await apiRequest('/api/me');
       setUser(data.user);
+      setTraderProfile(data.traderProfile || null);
       setBlockedMessage('');
       if (data.mode) setMode(data.mode);
       return data.user;
@@ -58,6 +60,8 @@ export function AuthProvider({ children }) {
     });
     setStoredToken(data.token);
     setUser(data.user);
+    setTraderProfile(null);
+    await refreshProfile();
     setBlockedMessage('');
     if (data.mode) setMode(data.mode);
     return data.user;
@@ -72,7 +76,9 @@ export function AuthProvider({ children }) {
     if (data.token) setStoredToken(data.token);
     if (data.user) {
       setUser(data.user);
+      setTraderProfile(null);
       setBlockedMessage('');
+      await refreshProfile();
     }
     if (data.mode) setMode(data.mode);
     return data.user;
@@ -96,6 +102,8 @@ export function AuthProvider({ children }) {
     });
     setStoredToken(data.token);
     setUser(data.user);
+    setTraderProfile(null);
+    await refreshProfile();
     setBlockedMessage('');
     if (data.mode) setMode(data.mode);
     return data.user;
@@ -104,11 +112,13 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setStoredToken(null);
     setUser(null);
+    setTraderProfile(null);
   };
 
   const updateProfile = async (patch) => {
     const data = await apiRequest('/api/me', { method: 'PATCH', body: patch });
     setUser(data.user);
+    await refreshProfile();
     return data.user;
   };
 
@@ -116,6 +126,7 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        traderProfile,
         mode,
         demoAccounts,
         blockedMessage,

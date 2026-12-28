@@ -182,10 +182,34 @@ function normalizeTraderReceipt(row) {
 }
 
 const PROFILE_ALLOWED_FIELDS = new Set([
+  'password_hash',
   'full_name',
   'district',
   'phone',
   'organization_name',
+  'registered_business_name',
+  'shop_owner_name',
+  'shop_phone',
+  'shop_address',
+  'mandi_license_number',
+  'mandi_license_expiry',
+  'gstin',
+  'avatar_url',
+  'weighbridge_name',
+  'operating_hours',
+  'accepting_lots_after',
+  'moisture_testing_available',
+  'bank_account_name',
+  'bank_account_number',
+  'bank_ifsc',
+  'bank_name',
+  'upi_id',
+  'payment_immediate_cash',
+  'payment_upi',
+  'payment_rtgs_neft',
+  'sms_alerts',
+  'whatsapp_alerts',
+  'auto_accept_inquiries',
   'language',
   'trust_score',
   'role',
@@ -350,6 +374,77 @@ export async function updateProfile(id, patch) {
   if (idx === -1) return null;
   demoStore.users[idx] = { ...demoStore.users[idx], ...patch, updated_at: new Date().toISOString() };
   return normalizeProfile(demoStore.users[idx]);
+}
+
+export async function getTraderProfileSummary(traderId) {
+  if (isDatabaseConfigured) {
+    const [receiptRows, reviewRows, offerRows] = await Promise.all([
+      query(
+        `select
+           coalesce(sum(quantity_q) filter (
+             where status = 'confirmed' and reviewed_at >= date_trunc('month', current_timestamp)
+           ), 0)::float as monthly_quantity_q,
+           count(distinct farmer_id) filter (where status = 'confirmed')::int as farmers_served
+         from public.trader_receipts where trader_id = $1`,
+        [traderId]
+      ),
+      query(
+        `select coalesce(avg(rating), 0)::float as rating, count(*)::int as review_count
+         from public.trader_reviews where trader_id = $1`,
+        [traderId]
+      ),
+      query(
+        `select distinct c.name_en
+         from public.trader_offers o
+         join public.crops c on c.id = o.crop_id
+         where o.trader_id = $1 and o.is_active = true
+         order by c.name_en`,
+        [traderId]
+      ),
+    ]);
+    const receipt = receiptRows.rows[0] || {};
+    const review = reviewRows.rows[0] || {};
+    return {
+      monthlyQuantityQ: Number(receipt.monthly_quantity_q || 0),
+      farmersServed: Number(receipt.farmers_served || 0),
+      rating: Number(Number(review.rating || 0).toFixed(1)),
+      reviewCount: Number(review.review_count || 0),
+      commodities: offerRows.rows.map((row) => row.name_en),
+    };
+  }
+
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const confirmed = demoStore.trader_receipts.filter(
+    (item) => item.trader_id === traderId && item.status === 'confirmed'
+  );
+  const monthlyQuantityQ = confirmed
+    .filter((item) => new Date(item.reviewed_at).getTime() >= monthStart)
+    .reduce((sum, item) => sum + Number(item.quantity_q), 0);
+  const farmersServed = new Set(
+    confirmed.map((item) => item.farmer_id).filter(Boolean)
+  ).size;
+  const reviews = (demoStore.trader_reviews || []).filter((item) => item.trader_id === traderId);
+  const rating = reviews.length
+    ? reviews.reduce((sum, item) => sum + Number(item.rating), 0) / reviews.length
+    : 0;
+  const activeOffers = demoStore.trader_offers.filter(
+    (item) => item.trader_id === traderId && item.is_active
+  );
+  const commodities = [
+    ...new Set(
+      activeOffers
+        .map((offer) => demoStore.crops.find((crop) => crop.id === offer.crop_id)?.name_en)
+        .filter(Boolean)
+    ),
+  ];
+  return {
+    monthlyQuantityQ,
+    farmersServed,
+    rating: Number(rating.toFixed(1)),
+    reviewCount: reviews.length,
+    commodities,
+  };
 }
 
 export async function saveOtpCode(phone, code, ttlMs) {

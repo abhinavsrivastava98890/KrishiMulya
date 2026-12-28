@@ -61,7 +61,7 @@ export function TraderOfferFormPage() {
           notes,
         },
       });
-      navigate('/trader', { replace: true });
+      navigate('/trader/rates', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {

@@ -9,6 +9,7 @@ import {
 import {
   createTraderReport,
   getProfileById,
+  getTraderProfileSummary,
   listCrops,
   listMandis,
   listOfficialPrices,
@@ -200,6 +201,46 @@ router.get('/mandis/:mandiId/traders', requireAuth, async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+router.get('/traders/:traderId/profile', requireAuth, async (req, res, next) => {
+  try {
+    const trader = await getProfileById(req.params.traderId);
+    if (!trader || trader.role !== 'trader') {
+      throw httpError(404, 'Trader not found.');
+    }
+    const summary = await getTraderProfileSummary(trader.id);
+    res.json({
+      trader: {
+        id: trader.id,
+        fullName: trader.full_name,
+        organizationName: trader.organization_name,
+        registeredBusinessName: trader.registered_business_name,
+        avatarUrl: trader.avatar_url,
+        district: trader.district,
+        phone: trader.phone,
+        shopPhone: trader.shop_phone,
+        shopAddress: trader.shop_address,
+        mandiLicenseNumber: trader.mandi_license_number,
+        mandiLicenseExpiry: trader.mandi_license_expiry,
+        mandiLicenseVerified: trader.mandi_license_verified,
+        gstin: trader.gstin,
+        gstVerified: trader.gst_verified,
+        ownerName: trader.shop_owner_name,
+        weighbridgeName: trader.weighbridge_name,
+        operatingHours: trader.operating_hours,
+        acceptingLotsAfter: trader.accepting_lots_after,
+        moistureTestingAvailable: trader.moisture_testing_available,
+        paymentImmediateCash: trader.payment_immediate_cash,
+        paymentUpi: trader.payment_upi,
+        paymentRtgsNeft: trader.payment_rtgs_neft,
+        trustScore: trader.trust_score,
+      },
+      summary,
+    });
+  } catch (err) {
+    next(err);
   }
 });
 

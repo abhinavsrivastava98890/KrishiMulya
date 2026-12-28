@@ -50,6 +50,9 @@ const ProfilePage = lazy(() =>
 const TraderDashboardPage = lazy(() =>
   import('./pages/trader/TraderDashboardPage').then((m) => ({ default: m.TraderDashboardPage }))
 );
+const TraderRatesPage = lazy(() =>
+  import('./pages/trader/TraderRatesPage').then((m) => ({ default: m.TraderRatesPage }))
+);
 const TraderOfferFormPage = lazy(() =>
   import('./pages/trader/TraderOfferFormPage').then((m) => ({ default: m.TraderOfferFormPage }))
 );
@@ -183,6 +186,14 @@ function AppRoutes() {
         element={
           <RequireRole roles={['trader']}>
             <TraderDashboardPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/trader/rates"
+        element={
+          <RequireRole roles={['trader']}>
+            <TraderRatesPage />
           </RequireRole>
         }
       />

@@ -12,6 +12,7 @@ import {
   createProfile,
   getProfileByEmail,
   getProfileByPhone,
+  getTraderProfileSummary,
   saveOtpCode,
   updateProfile,
 } from '../services/repository.js';
@@ -238,8 +239,14 @@ router.post('/auth/signup', async (req, res, next) => {
   }
 });
 
-router.get('/me', requireAuth, (req, res) => {
-  res.json({ user: req.user, mode: currentMode() });
+router.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const traderProfile =
+      req.user.role === 'trader' ? await getTraderProfileSummary(req.user.id) : null;
+    res.json({ user: req.user, traderProfile, mode: currentMode() });
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.patch('/me', requireAuth, async (req, res, next) => {
@@ -264,11 +271,79 @@ router.patch('/me', requireAuth, async (req, res, next) => {
     if (req.body?.organizationName !== undefined) {
       patch.organization_name = cleanText(req.body.organizationName, 100) || null;
     }
+    const textFields = {
+      registeredBusinessName: ['registered_business_name', 100],
+      shopOwnerName: ['shop_owner_name', 80],
+      shopPhone: ['shop_phone', 24],
+      shopAddress: ['shop_address', 240],
+      mandiLicenseNumber: ['mandi_license_number', 80],
+      gstin: ['gstin', 20],
+      weighbridgeName: ['weighbridge_name', 100],
+      operatingHours: ['operating_hours', 120],
+      acceptingLotsAfter: ['accepting_lots_after', 80],
+      bankAccountName: ['bank_account_name', 100],
+      bankAccountNumber: ['bank_account_number', 32],
+      bankIfsc: ['bank_ifsc', 20],
+      bankName: ['bank_name', 100],
+      upiId: ['upi_id', 100],
+      avatarUrl: ['avatar_url', 500],
+    };
+    for (const [bodyKey, [column, maxLength]] of Object.entries(textFields)) {
+      if (req.body?.[bodyKey] !== undefined) {
+        patch[column] = cleanText(req.body[bodyKey], maxLength) || null;
+      }
+    }
+    if (req.body?.mandiLicenseExpiry !== undefined) {
+      const value = String(req.body.mandiLicenseExpiry || '').trim();
+      if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        throw httpError(400, 'Enter a valid license expiry date.');
+      }
+      patch.mandi_license_expiry = value || null;
+    }
+    for (const [bodyKey, column] of [
+      ['moistureTestingAvailable', 'moisture_testing_available'],
+      ['paymentImmediateCash', 'payment_immediate_cash'],
+      ['paymentUpi', 'payment_upi'],
+      ['paymentRtgsNeft', 'payment_rtgs_neft'],
+      ['smsAlerts', 'sms_alerts'],
+      ['whatsappAlerts', 'whatsapp_alerts'],
+      ['autoAcceptInquiries', 'auto_accept_inquiries'],
+    ]) {
+      if (req.body?.[bodyKey] !== undefined) {
+        if (typeof req.body[bodyKey] !== 'boolean') {
+          throw httpError(400, `${bodyKey} must be true or false.`);
+        }
+        patch[column] = req.body[bodyKey];
+      }
+    }
     if (req.body?.language === 'en' || req.body?.language === 'hi') {
       patch.language = req.body.language;
     }
     const updated = await updateProfile(req.user.id, patch);
     res.json({ user: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/me/password', requireAuth, async (req, res, next) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (!currentPassword || !newPassword) {
+      throw httpError(400, 'Current and new passwords are required.');
+    }
+    if (newPassword.length < 6) {
+      throw httpError(400, 'New password must be at least 6 characters.');
+    }
+    const authProfile = req.user.email ? await getProfileByEmail(req.user.email) : null;
+    if (!authProfile?.password_hash || !verifyPassword(currentPassword, authProfile.password_hash)) {
+      throw httpError(401, 'Current password is incorrect.');
+    }
+    const updated = await updateProfile(req.user.id, {
+      password_hash: hashDemoPassword(newPassword),
+    });
+    res.json({ ok: true, user: updated, message: 'Password changed successfully.' });
   } catch (err) {
     next(err);
   }
