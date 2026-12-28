@@ -204,18 +204,22 @@ async function runSetup() {
       const res = await client.query(`
         insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
         select
-          op.mandi_id,
-          op.crop_id,
-          op.grade,
+          base.mandi_id,
+          base.crop_id,
+          base.grade,
           greatest(
             100,
-            round((op.price_per_q * (1 - gs.d * 0.0008 + sin(gs.d * 0.45 + (op.price_per_q::numeric % 10)) * 0.025 + cos(gs.d * 0.18) * 0.015)) / 5.0) * 5
+            round((base.price_per_q * (1 - gs.d * 0.0008 + sin(gs.d * 0.45 + (base.price_per_q::numeric % 10)) * 0.025 + cos(gs.d * 0.18) * 0.015)) / 5.0) * 5
           ),
           'demo_history',
           current_date - gs.d
-        from public.official_prices op
+        from (
+          select distinct on (mandi_id, crop_id, grade) mandi_id, crop_id, grade, price_per_q
+          from public.official_prices
+          where recorded_date = current_date and source in ('agmarknet', 'seed')
+          order by mandi_id, crop_id, grade, case when source = 'agmarknet' then 0 else 1 end asc
+        ) base
         cross join generate_series(1, 29) as gs(d)
-        where op.recorded_date = current_date and op.source = 'agmarknet'
         on conflict (mandi_id, crop_id, grade, recorded_date, source) do nothing
       `);
       console.log(`[KrishiMulya DB Setup] Backfilled ${res.rowCount || 0} past-date demo_history rows.`);

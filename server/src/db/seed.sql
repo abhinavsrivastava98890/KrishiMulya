@@ -43,12 +43,12 @@ on conflict (slug) do update set
   labour_per_quintal = excluded.labour_per_quintal;
 
 -- ---------------------------------------------------------------------------
--- 3. Official Agmarknet Prices (for today)
+-- 3. Seeded Baseline Prices (for today; never overwrites live 'agmarknet' rows)
 -- ---------------------------------------------------------------------------
-delete from public.official_prices where source = 'agmarknet' and recorded_date = current_date;
+delete from public.official_prices where source = 'seed' and recorded_date = current_date;
 
 insert into public.official_prices (mandi_id, crop_id, grade, price_per_q, source, recorded_date)
-select m.id, c.id, v.grade, v.price, 'agmarknet', current_date
+select m.id, c.id, v.grade, v.price, 'seed', current_date
 from (values
   ('kanpur',   'wheat',  'A', 2420), ('kanpur',   'wheat',  'B', 2290), ('kanpur',   'wheat',  'C', 2140),
   ('unnao',    'wheat',  'A', 2510), ('unnao',    'wheat',  'B', 2370), ('unnao',    'wheat',  'C', 2200),
