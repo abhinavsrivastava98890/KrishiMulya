@@ -323,7 +323,11 @@ export function ReportPricePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    loadReportDashboard(user?.id, user?.trust_score ?? 92, lang)
+    const canAccessQueue =
+      user?.role === 'verifier' ||
+      (user?.role !== 'admin' && Number(user?.trust_score || 0) >= 80) ||
+      (user?.role === 'trader' && Number(user?.trust_score || 0) >= 65);
+    loadReportDashboard(user?.id, user?.trust_score ?? 92, lang, { canAccessQueue })
       .then((data) => {
         if (!active) return;
         setDashboard(data);

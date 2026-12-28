@@ -38,12 +38,14 @@ function normalizeReport(report, crops, mandis, lang = 'en') {
  * Strictly live PostgreSQL loader for Shekhar's redesigned ReportPricePage UI.
  * Zero localStorage faking or hardcoded Lucknow/Barabanki fixtures.
  */
-export async function loadReportDashboard(_userId, baseScore = 60, lang = 'en') {
+export async function loadReportDashboard(_userId, baseScore = 60, lang = 'en', { canAccessQueue = false } = {}) {
   const [cropsResult, mandisResult, reportsResult, queueResult] = await Promise.allSettled([
     apiRequest('/api/crops'),
     apiRequest('/api/mandis'),
     apiRequest('/api/reports/mine'),
-    apiRequest('/api/verifier/queue?status=pending'),
+    canAccessQueue
+      ? apiRequest('/api/verifier/queue?status=pending')
+      : Promise.resolve({ queue: [] }),
   ]);
 
   const crops = cropsResult.status === 'fulfilled' ? cropsResult.value.crops || [] : [];
