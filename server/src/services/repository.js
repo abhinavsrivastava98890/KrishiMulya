@@ -699,6 +699,7 @@ export async function hydrateReports(reports) {
         mandiName: mandi?.name || 'Unknown Mandi',
         mandiSlug: mandi?.slug || '',
         cropName: crop?.name_en || 'Unknown Crop',
+        cropNameHi: crop?.name_hi || '',
         cropSlug: crop?.slug || '',
         cropIcon: crop?.icon_url || '',
         officialPrice: off ? Number(off.price_per_q) : null,
@@ -1369,6 +1370,108 @@ export async function markAllNotificationsRead(userId) {
   return true;
 }
 
+function normalizePriceAlert(row, crop, mandi) {
+  if (!row) return null;
+  return {
+    ...row,
+    crop_name_en: row.crop_name_en || crop?.name_en || '',
+    crop_name_hi: row.crop_name_hi || crop?.name_hi || '',
+    crop_slug: row.crop_slug || crop?.slug || '',
+    mandi_name: row.mandi_name || mandi?.name || '',
+    threshold_price: Number(row.threshold_price),
+    is_active: Boolean(row.is_active),
+  };
+}
+
+export async function listPriceAlerts(userId) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select a.*, c.name_en as crop_name_en, c.name_hi as crop_name_hi,
+              c.slug as crop_slug, m.name as mandi_name
+       from public.price_alerts a
+       join public.crops c on c.id = a.crop_id
+       join public.mandis m on m.id = a.mandi_id
+       where a.user_id = $1
+       order by a.created_at desc`,
+      [userId]
+    );
+    return rows.map((row) => normalizePriceAlert(row));
+  }
+  return demoStore.price_alerts
+    .filter((alert) => alert.user_id === userId)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .map((alert) =>
+      normalizePriceAlert(
+        alert,
+        demoStore.crops.find((crop) => crop.id === alert.crop_id),
+        demoStore.mandis.find((mandi) => mandi.id === alert.mandi_id)
+      )
+    );
+}
+
+export async function createPriceAlert(record) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.price_alerts
+         (user_id, crop_id, mandi_id, grade, threshold_price, direction, is_active)
+       values ($1, $2, $3, $4, $5, $6, true)
+       returning *`,
+      [
+        record.user_id,
+        record.crop_id,
+        record.mandi_id,
+        record.grade,
+        record.threshold_price,
+        record.direction,
+      ]
+    );
+    return rows[0] || null;
+  }
+  const created = {
+    id: generateId('alert'),
+    is_active: true,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    ...record,
+  };
+  demoStore.price_alerts.unshift(created);
+  return created;
+}
+
+export async function updatePriceAlert(id, userId, isActive) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `update public.price_alerts
+       set is_active = $3, updated_at = now()
+       where id = $1 and user_id = $2
+       returning *`,
+      [id, userId, isActive]
+    );
+    return rows[0] || null;
+  }
+  const alert = demoStore.price_alerts.find((item) => item.id === id && item.user_id === userId);
+  if (!alert) return null;
+  alert.is_active = isActive;
+  alert.updated_at = new Date().toISOString();
+  return alert;
+}
+
+export async function deletePriceAlert(id, userId) {
+  if (isDatabaseConfigured) {
+    const { rowCount } = await query(
+      'delete from public.price_alerts where id = $1 and user_id = $2',
+      [id, userId]
+    );
+    return rowCount > 0;
+  }
+  const index = demoStore.price_alerts.findIndex(
+    (item) => item.id === id && item.user_id === userId
+  );
+  if (index === -1) return false;
+  demoStore.price_alerts.splice(index, 1);
+  return true;
+}
+
 export async function deactivateUserCommercialEntries(userId) {
   if (!userId) return { offersPaused: 0, demandsPaused: 0 };
   if (isDatabaseConfigured) {
@@ -1551,7 +1654,7 @@ export async function listVotesByVoter(voterId) {
     const { rows } = await query(
       `select v.*, r.price_per_q, r.status as report_status, r.grade,
               r.verified_by_consensus, r.anomaly_score,
-              m.name as mandi_name, c.name_en as crop_name
+              m.name as mandi_name, c.name_en as crop_name, c.name_hi as crop_name_hi
        from public.report_votes v
        join public.price_reports r on r.id = v.report_id
        left join public.mandis m on m.id = r.mandi_id
@@ -1584,6 +1687,7 @@ export async function listVotesByVoter(voterId) {
         anomaly_score: Number(rep?.anomaly_score || 0),
         mandi_name: mandi?.name || 'Unknown Mandi',
         crop_name: crop?.name_en || 'Unknown Crop',
+        crop_name_hi: crop?.name_hi || '',
       };
     });
 }

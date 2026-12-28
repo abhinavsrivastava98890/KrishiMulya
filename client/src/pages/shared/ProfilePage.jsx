@@ -1,25 +1,108 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
-import { TrustBadge } from '../../components/ui/TrustBadge';
+import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { localizeMandiName } from '../../utils/i18n';
+
+const Toggle = ({ checked, onChange, label, disabled = false }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-label={label}
+    aria-checked={checked}
+    disabled={disabled}
+    onClick={() => onChange(!checked)}
+    className={`relative h-[28px] w-[50px] shrink-0 rounded-full border transition-colors disabled:cursor-wait disabled:opacity-60 ${
+      checked ? 'border-[#183928] bg-[#183928]' : 'border-[#CED7C8] bg-[#E6EAE1]'
+    }`}
+  >
+    <span
+      className={`absolute left-[3px] top-[3px] h-[20px] w-[20px] rounded-full bg-white shadow-[0_1px_4px_rgba(24,57,40,0.22)] transition-transform ${
+        checked ? 'translate-x-[22px]' : 'translate-x-0'
+      }`}
+    />
+  </button>
+);
 
 export function ProfilePage() {
-  const { user, mode, updateProfile, logout } = useAuth();
-  const { lang, toggleLanguage } = useLanguage();
+  const { user, updateProfile, logout } = useAuth();
+  const { lang, toggleLanguage, t } = useLanguage();
+  const tx = t.profilePage;
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [district, setDistrict] = useState(user?.district || 'Kanpur Dehat, UP');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [org, setOrg] = useState(user?.organization_name || '');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [priceAlerts, setPriceAlerts] = useState([]);
+  const [alertCrops, setAlertCrops] = useState([]);
+  const [alertMandis, setAlertMandis] = useState([]);
+  const [alertsLoading, setAlertsLoading] = useState(true);
+  const [alertsError, setAlertsError] = useState('');
+  const [alertModalOpen, setAlertModalOpen] = useState(false);
+  const [alertSaving, setAlertSaving] = useState(false);
+  const [updatingAlertId, setUpdatingAlertId] = useState(null);
+  const [alertForm, setAlertForm] = useState({
+    cropId: '',
+    mandiId: '',
+    thresholdPrice: '',
+    direction: 'above',
+  });
+  const [smsAlerts, setSmsAlerts] = useState(true);
+  const [dailyDigest, setDailyDigest] = useState(true);
+  const [crops, setCrops] = useState([
+    { name: 'Wheat', hindi: 'Gehun', icon: '🌾' },
+    { name: 'Paddy', hindi: 'Dhaan', icon: '🌾' },
+    { name: 'Mustard', hindi: 'Sarso', icon: '🌱' },
+  ]);
+  const [addingCrop, setAddingCrop] = useState(false);
+  const [newCrop, setNewCrop] = useState('');
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    setFullName(user?.full_name || '');
+    setDistrict(user?.district || 'Kanpur Dehat, UP');
+    setPhone(user?.phone || '');
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    const loadPriceAlertData = async () => {
+      try {
+        const [alertData, cropData, mandiData] = await Promise.all([
+          apiRequest('/api/prices/alerts'),
+          apiRequest('/api/crops'),
+          apiRequest('/api/mandis'),
+        ]);
+        if (!active) return;
+        const cropsList = cropData.crops || [];
+        const mandisList = mandiData.mandis || [];
+        setPriceAlerts(alertData.alerts || []);
+        setAlertCrops(cropsList);
+        setAlertMandis(mandisList);
+        setAlertForm((current) => ({
+          ...current,
+          cropId: current.cropId || cropsList[0]?.id || '',
+          mandiId: current.mandiId || mandisList[0]?.id || '',
+        }));
+      } catch (error) {
+        if (active) setAlertsError(error.message);
+      } finally {
+        if (active) setAlertsLoading(false);
+      }
+    };
+    loadPriceAlertData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async (event) => {
+    event.preventDefault();
     setSaving(true);
     setMsg('');
     try {
@@ -27,12 +110,12 @@ export function ProfilePage() {
         fullName,
         district,
         phone,
-        organizationName: org,
         language: lang,
       });
-      setMsg('Profile updated.');
-    } catch (err) {
-      setMsg(err.message);
+      setMsg(tx.profileUpdated);
+      setEditing(false);
+    } catch (error) {
+      setMsg(error.message);
     } finally {
       setSaving(false);
     }
@@ -43,150 +126,543 @@ export function ProfilePage() {
     navigate('/login', { replace: true });
   };
 
-  const roleLabels = {
-    farmer: 'Farmer Panel',
-    trader: 'Trader / FPO Panel',
-    verifier: 'Community Verifier Panel',
-    admin: 'System Admin Governance Desk',
+  const addCrop = (event) => {
+    event.preventDefault();
+    const name = newCrop.trim();
+    if (!name) return;
+    setCrops((current) => [...current, { name, hindi: '', icon: '🌱' }]);
+    setNewCrop('');
+    setAddingCrop(false);
   };
 
+  const handleCreatePriceAlert = async (event) => {
+    event.preventDefault();
+    setAlertSaving(true);
+    setAlertsError('');
+    try {
+      const { alert } = await apiRequest('/api/prices/alerts', {
+        method: 'POST',
+        body: alertForm,
+      });
+      setPriceAlerts((current) => [alert, ...current]);
+      setAlertModalOpen(false);
+      setAlertForm((current) => ({ ...current, thresholdPrice: '' }));
+    } catch (error) {
+      setAlertsError(error.message);
+    } finally {
+      setAlertSaving(false);
+    }
+  };
+
+  const handlePriceAlertToggle = async (alert, isActive) => {
+    setUpdatingAlertId(alert.id);
+    setAlertsError('');
+    try {
+      await apiRequest(`/api/prices/alerts/${alert.id}`, {
+        method: 'PATCH',
+        body: { isActive },
+      });
+      setPriceAlerts((current) =>
+        current.map((item) => (item.id === alert.id ? { ...item, is_active: isActive } : item))
+      );
+    } catch (error) {
+      setAlertsError(error.message);
+    } finally {
+      setUpdatingAlertId(null);
+    }
+  };
+
+  const handleDeletePriceAlert = async (id) => {
+    setAlertsError('');
+    try {
+      await apiRequest(`/api/prices/alerts/${id}`, { method: 'DELETE' });
+      setPriceAlerts((current) => current.filter((alert) => alert.id !== id));
+    } catch (error) {
+      setAlertsError(error.message);
+    }
+  };
+
+  const trustScore = Math.max(0, Math.min(100, Number(user?.trust_score || 92)));
+
   return (
-    <MobileShell wide>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-        {/* Identity Card */}
-        <section className="glass-price-card flex items-center gap-4 rounded-[24px] p-5 lg:col-start-1 lg:row-start-1">
-          <img
-            src={
-              user?.avatar_url ||
-              'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306490/krishimulya/avatars/default-farmer.webp'
-            }
-            alt={user?.full_name}
-            className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-pill shrink-0"
-          />
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[10.5px] font-medium uppercase tracking-wide">
-              {roleLabels[user?.role] || user?.role}
-            </span>
-            <h1 className="font-headline text-headline-md text-primary mt-1 truncate">
-              {user?.full_name}
-            </h1>
-            <p className="font-mono text-[11px] text-on-surface-variant truncate">
-              {user?.email || user?.phone || '—'}
-            </p>
-          </div>
-        </section>
+    <MobileShell wide dashboardHeader>
+      <div className="mx-auto w-full max-w-[1504px] pb-2">
+        <div className="mb-5 flex items-center gap-2 text-[12px] font-medium text-[#536559]">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#E7F0DF] text-[#183928]">
+            <Icon name="edit" className="text-[15px]" />
+          </span>
+          <span>{tx.breadcrumbHome}</span>
+          <span className="text-[#A0AA9F]">›</span>
+          <span className="text-[#536559]">{tx.breadcrumbProfile}</span>
+        </div>
 
-        {/* Trust Score & Backend Status */}
-        <section className="grid grid-cols-2 gap-3 lg:col-start-1 lg:row-start-2">
-          <div className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
-            <span className="font-label text-[12px] text-on-surface-variant">Account Trust</span>
-            <div>
-              <TrustBadge score={user?.trust_score || 60} />
+        <header className="mb-5">
+          <h1 className="font-headline text-[25px] leading-tight font-semibold tracking-[-0.02em] text-primary">
+            {tx.title}
+          </h1>
+          <p className="mt-1 text-[13px] text-[#536559]">
+            {tx.subtitle}
+          </p>
+        </header>
+
+        <section className="glass-price-card mb-5 flex min-h-[138px] items-center justify-between rounded-[18px] px-5 py-4 max-md:flex-col max-md:items-stretch max-md:gap-4 md:px-7">
+          <div className="flex min-w-0 items-center gap-5">
+            <img
+              src={user?.avatar_url || '/assets/farmer-avatar.webp'}
+              alt={fullName || tx.farmer}
+              className="h-[96px] w-[96px] shrink-0 rounded-[16px] border-2 border-white object-cover shadow-[0_5px_14px_rgba(24,57,40,0.14)]"
+            />
+            <div className="min-w-0">
+              <h2 className="truncate font-headline text-[24px] font-semibold leading-tight text-primary">
+                {fullName || tx.farmer}
+              </h2>
+              <p className="mt-1 text-[12.5px] text-[#536559]">
+                {district} • {tx.memberSince}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE5D7] bg-[#EDF3E9]/70 px-2 py-1 text-[#536559]">
+                  <Icon name="verified" filled className="text-[13px] text-[#2C8E4A]" />
+                  {tx.verifiedFarmer}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#EBE6C8] bg-[#FBF9E8] px-2 py-1 text-[#536559]">
+                  <Icon name="stars" filled className="text-[13px] text-[#C58A1A]" />
+                  {tx.levelValidator}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2">
-            <span className="font-label text-[12px] text-on-surface-variant">Backend Mode</span>
-            <span className="inline-flex items-center gap-1.5 font-headline text-[14px] font-medium text-primary">
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  mode === 'postgres' || mode === 'supabase' ? 'bg-leaf' : 'bg-warning'
-                }`}
-              />
-              {mode === 'postgres' || mode === 'supabase' ? 'PostgreSQL Live' : 'Demo Fallback'}
-            </span>
-          </div>
-        </section>
-
-        {/* Edit Profile Form */}
-        <form onSubmit={handleSave} className="soft-surface-card flex flex-col gap-3 rounded-[22px] p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-6">
-          <h2 className="font-headline text-title-md text-primary">Account Details</h2>
-          {msg && (
-            <div className="px-3 py-2 rounded-[12px] bg-sprout text-on-secondary-container font-label text-label-sm">
-              {msg}
-            </div>
-          )}
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[12px] text-on-surface-variant">Full Name</span>
-            <input
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[12px] text-on-surface-variant">District</span>
-            <input
-              type="text"
-              value={district}
-              onChange={(e) => setDistrict(e.target.value)}
-              className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[12px] text-on-surface-variant">Phone</span>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-            />
-          </label>
-          {(user?.role === 'trader' || user?.organization_name) && (
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">
-                Organization / FPO
-              </span>
-              <input
-                type="text"
-                value={org}
-                onChange={(e) => setOrg(e.target.value)}
-                className="min-h-[44px] px-3.5 rounded-[14px] bg-surface-container-low border border-outline-variant focus:border-leaf focus:ring-2 focus:ring-leaf/25"
-              />
-            </label>
-          )}
-          <button
-            type="submit"
-            disabled={saving}
-            className="mt-1 min-h-[46px] rounded-full bg-primary text-on-primary font-label text-label-lg shadow-pill hover:bg-primary-container disabled:opacity-60 transition"
-          >
-            {saving ? 'Saving…' : 'Save Changes'}
-          </button>
-        </form>
-
-        {/* Language, Validator Shortcut & Logout */}
-        <div className="flex flex-col gap-2.5 lg:col-start-1 lg:row-start-3">
-          {(user?.role === 'verifier' ||
-            ((user?.role === 'farmer' || user?.role === 'trader') && Number(user?.trust_score || 0) >= 80)) && (
-            <Link
-              to="/verifier"
-              className="min-h-[48px] px-4 rounded-full bg-sprout border border-leaf/25 font-label text-label-lg text-primary flex items-center justify-center gap-2 hover:brightness-95 transition"
+          <div className="flex items-center gap-2.5 max-md:ml-[116px] max-md:flex-wrap md:gap-3">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="inline-flex h-[38px] items-center gap-2 rounded-[7px] bg-[#183928] px-4 text-[12.5px] font-medium text-white shadow-[0_4px_12px_rgba(24,57,40,0.16)] transition hover:bg-[#234F37]"
             >
-              <Icon name="verified_user" filled className="text-[18px] text-leaf" />
-              <span>Open Community Verifier Queue</span>
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={toggleLanguage}
-            className="soft-surface-card min-h-[48px] px-4 rounded-full font-label text-label-lg text-primary flex items-center justify-center gap-2 hover:bg-sprout/40 transition"
-          >
-            <Icon name="translate" className="text-[18px] text-leaf" />
-            <span>Language: {lang === 'en' ? 'English → हिंदी' : 'हिंदी → English'}</span>
-          </button>
+              <Icon name="edit" className="text-[16px]" />
+              {tx.editProfile}
+            </button>
+            <div className="ml-2 hidden items-stretch gap-2 xl:flex">
+              {[
+                { icon: 'stars', filled: true, value: `${trustScore}/100`, label: tx.trustScore, color: '#C58A1A' },
+                { icon: 'verified', filled: true, value: '18', label: tx.verifiedReports, color: '#2C8E4A' },
+                { icon: 'volunteer_activism', filled: false, value: '42', label: tx.peerVotes, color: '#2C8E4A' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="flex min-w-[108px] items-center gap-2 rounded-[12px] border border-[#EDF0E8] bg-white/90 px-3 py-2.5"
+                >
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#F4F7EF]">
+                    <Icon name={stat.icon} filled={stat.filled} className="text-[17px]" style={{ color: stat.color }} />
+                  </span>
+                  <span>
+                    <span className="block text-[13px] font-semibold leading-none text-primary">{stat.value}</span>
+                    <span className="mt-1 block whitespace-nowrap text-[9.5px] leading-none text-[#536559]">{stat.label}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="min-h-[48px] px-4 rounded-full bg-error-container text-on-error-container border border-error/15 font-label text-label-lg flex items-center justify-center gap-2 hover:brightness-95 transition"
-          >
-            <Icon name="logout" className="text-[18px]" />
-            <span>Sign Out</span>
-          </button>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(300px,0.82fr)]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <section className="rounded-[18px] border border-[#EDF0E8] bg-white p-5 shadow-card">
+              <h2 className="mb-4 font-headline text-[14.5px] font-semibold text-primary">
+                {tx.personalFarmDetails}
+              </h2>
+              <div className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+                <div>
+                  <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
+                    <Icon name="call" className="text-[15px] text-[#A0AA9F]" />
+                    {tx.phoneNumber}
+                  </p>
+                  <p className="text-[13.5px] font-semibold text-primary">
+                    {phone || '—'}
+                    <span className="ml-2 inline-flex items-center gap-1 text-[10.5px] font-normal text-[#2C8E4A]">
+                      <Icon name="verified" filled className="text-[13px]" /> {tx.verified}
+                    </span>
+                  </p>
+                </div>
+                <div>
+                  <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
+                    <Icon name="location_on" className="text-[15px] text-[#A0AA9F]" />
+                    {tx.villageDistrict}
+                  </p>
+                  <p className="text-[13.5px] font-semibold text-primary">{district}</p>
+                </div>
+                <div>
+                  <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
+                    <Icon name="account_balance" className="text-[15px] text-[#A0AA9F]" />
+                    {tx.primaryMandi}
+                  </p>
+                  <p className="text-[13.5px] font-semibold text-primary">{tx.primaryMandiName} (12 km)</p>
+                </div>
+                <div>
+                  <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
+                    <Icon name="landscape" className="text-[15px] text-[#A0AA9F]" />
+                    {tx.farmSize}
+                  </p>
+                  <p className="text-[13.5px] font-semibold text-primary">6.5 {tx.acres}</p>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <h3 className="mb-2.5 text-[12.5px] font-semibold text-primary">{tx.myGrownCrops}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  {crops.map((crop) => (
+                    <span
+                      key={`${crop.name}-${crop.hindi}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE5D7] bg-[#F7F9F4] px-3 py-1.5 text-[11.5px] font-medium text-primary"
+                    >
+                      <span className="text-[14px]">{crop.icon}</span>
+                      {lang === 'hi' ? tx.cropNames[crop.name] || crop.name : crop.name}
+                      {lang !== 'hi' && crop.hindi && (
+                        <span className="text-[#536559]">({crop.hindi})</span>
+                      )}
+                    </span>
+                  ))}
+                  {addingCrop ? (
+                    <form onSubmit={addCrop} className="flex items-center gap-1">
+                      <input
+                        autoFocus
+                        value={newCrop}
+                        onChange={(event) => setNewCrop(event.target.value)}
+                        placeholder={tx.cropName}
+                        className="h-8 w-28 rounded-full border border-[#CAD7C4] px-3 text-[11.5px]"
+                      />
+                      <button type="submit" className="h-8 rounded-full bg-[#183928] px-3 text-[11.5px] text-white">
+                        {tx.add}
+                      </button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setAddingCrop(true)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#DCE5D7] bg-[#F7F9F4] px-3 text-[11.5px] font-medium text-[#536559]"
+                    >
+                      <span className="text-[16px]">＋</span>
+                      {tx.addCrop}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-[18px] border border-[#EDF0E8] bg-white p-5 shadow-card">
+              <h2 className="font-headline text-[14.5px] font-semibold text-primary">{tx.priceAlertsWatchlist}</h2>
+              <p className="mt-1 text-[11.5px] text-[#536559]">
+                {tx.alertsDescription}
+              </p>
+
+              {alertsError && (
+                <p role="alert" className="mt-3 rounded-[8px] bg-[#FFF1E1] px-3 py-2 text-[11.5px] text-[#6F3B00]">
+                  {alertsError}
+                </p>
+              )}
+
+              <div className="mt-5 divide-y divide-[#EEF1EA]">
+                {alertsLoading ? (
+                  <p className="py-3 text-[11.5px] text-[#536559]">{tx.loadingPriceAlerts}</p>
+                ) : priceAlerts.length ? (
+                  priceAlerts.map((alert) => (
+                    <div key={alert.id} className="flex items-center justify-between gap-3 py-3 first:pt-0">
+                      <div className="min-w-0">
+                        <p className="truncate text-[12.5px] font-semibold text-primary">
+                          {alert.crop_name_en}
+                          {alert.crop_name_hi ? ` (${alert.crop_name_hi})` : ''} • {localizeMandiName(alert.mandi_name, lang)}
+                        </p>
+                        <p className="mt-1 text-[10.5px] text-[#536559]">
+                          {tx.notify} {alert.direction === 'above' ? tx.priceAlertAbove : tx.priceAlertBelow} ₹{Number(alert.threshold_price).toLocaleString('en-IN')} /q
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          aria-label={tx.deletePriceAlert.replace('{crop}', lang === 'hi' ? alert.crop_name_hi || alert.crop_name_en : alert.crop_name_en)}
+                          onClick={() => handleDeletePriceAlert(alert.id)}
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#738277] transition hover:bg-[#FEE8E6] hover:text-[#B42318]"
+                        >
+                          <Icon name="delete" className="text-[17px]" />
+                        </button>
+                        <Toggle
+                          checked={alert.is_active}
+                          onChange={(isActive) => handlePriceAlertToggle(alert, isActive)}
+                          label={tx.priceAlertLabel.replace('{crop}', lang === 'hi' ? alert.crop_name_hi || alert.crop_name_en : alert.crop_name_en)}
+                          disabled={updatingAlertId === alert.id}
+                        />
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-3 text-[11.5px] text-[#536559]">
+                    {tx.noPriceAlerts}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAlertModalOpen(true)}
+                disabled={alertsLoading || !alertCrops.length || !alertMandis.length}
+                className="mt-4 flex h-[38px] w-full items-center justify-center gap-2 rounded-[7px] border border-[#AEBBA9] bg-white text-[12.5px] font-medium text-[#536559] transition hover:bg-[#F7F9F4]"
+              >
+                <span className="text-[16px]">＋</span>
+                {alertsLoading ? tx.loadingAlertOptions : tx.createNewPriceAlert}
+              </button>
+            </section>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            <section className="rounded-[18px] border border-[#EDF0E8] bg-white p-5 shadow-card">
+              <h2 className="font-headline text-[14.5px] font-semibold text-primary">
+                {tx.trustBadges}
+              </h2>
+              <div className="mt-3 flex items-end gap-2">
+                <span className="font-headline text-[34px] leading-none font-semibold text-primary">{trustScore}</span>
+                <span className="mb-0.5 text-[15px] text-[#536559]">/ 100</span>
+                <span className="mb-0.5 ml-2 inline-flex items-center gap-1 rounded-full bg-[#F9F7E8] px-2.5 py-1 text-[9.5px] text-[#536559]">
+                  <Icon name="stars" filled className="text-[12px] text-[#C58A1A]" />
+                  {tx.trustedValidator}
+                </span>
+              </div>
+              <p className="mt-2 text-[10.5px] text-[#536559]">18 {tx.verifiedReports} • {tx.accuracyRate}</p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#E9EEE4]">
+                <div className="h-full rounded-full bg-[#4A8C3C]" style={{ width: `${trustScore}%` }} />
+              </div>
+              <p className="mt-2 text-[10.5px] text-[#2C8E4A]">{tx.pointsUntilLevel}</p>
+
+              <div className="my-4 h-px bg-[#EDF0E8]" />
+              <h3 className="text-[12.5px] font-semibold text-primary">{tx.earnedBadges}</h3>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]">
+                  <Icon name="verified" filled className="text-[13px] text-[#2C8E4A]" />
+                  {tx.accuracy}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]">
+                  <Icon name="stars" filled className="text-[13px] text-[#C58A1A]" />
+                  {tx.parchiContributor}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]">
+                  <Icon name="check_circle" filled className="text-[13px] text-[#2C8E4A]" />
+                  {tx.gpsVerified}
+                </span>
+              </div>
+            </section>
+
+            <section className="rounded-[18px] border border-[#EDF0E8] bg-white p-5 shadow-card">
+              <h2 className="font-headline text-[14.5px] font-semibold text-primary">
+                {tx.preferencesAccount}
+              </h2>
+
+              <div className="mt-4">
+                <p className="mb-2 text-[11.5px] font-semibold text-primary">{tx.appLanguage}</p>
+                <div className="grid grid-cols-2 gap-1 rounded-[7px] bg-[#E9EEE4] p-1">
+                  <button
+                    type="button"
+                    onClick={() => lang !== 'en' && toggleLanguage()}
+                    className={`h-[34px] rounded-[5px] text-[11.5px] transition ${
+                      lang === 'en' ? 'bg-[#183928] font-medium text-white shadow-sm' : 'text-[#536559]'
+                    }`}
+                  >
+                    {tx.english}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => lang !== 'hi' && toggleLanguage()}
+                    className={`h-[34px] rounded-[5px] text-[11.5px] transition ${
+                      lang === 'hi' ? 'bg-[#183928] font-medium text-white shadow-sm' : 'text-[#536559]'
+                    }`}
+                  >
+                    {tx.hindi}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <p className="mb-2 text-[11.5px] font-semibold text-primary">{tx.notifications}</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[11.5px] text-primary">{tx.smsRateAlerts}</span>
+                    <Toggle checked={smsAlerts} onChange={setSmsAlerts} label={tx.smsRateAlerts} />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[11.5px] text-primary">{tx.dailyDigest}</span>
+                    <Toggle checked={dailyDigest} onChange={setDailyDigest} label={tx.dailyDigest} />
+                  </div>
+                </div>
+              </div>
+
+              {user?.role === 'farmer' && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/trader')}
+                  className="mt-5 flex h-[38px] w-full items-center justify-center rounded-[7px] border border-[#AEBBA9] bg-white text-[11.5px] font-medium text-[#536559]"
+                >
+                  {tx.switchTrader} <span className="ml-1">→</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mt-2 flex h-[38px] w-full items-center justify-center rounded-[7px] border border-[#E9D6D2] bg-[#FFF7F5] text-[11.5px] font-medium text-[#B42318]"
+              >
+                {tx.logout}
+              </button>
+            </section>
+          </div>
         </div>
       </div>
+
+      {alertModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#183928]/25 px-4 py-6 backdrop-blur-sm">
+          <form
+            onSubmit={handleCreatePriceAlert}
+            className="my-auto w-full max-w-[480px] rounded-[20px] border border-white bg-white p-5 shadow-[0_24px_70px_rgba(24,57,40,0.22)]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-headline text-[18px] font-semibold text-primary">{tx.alertTitle}</h2>
+              <button
+                type="button"
+                aria-label={tx.closeCreateAlert}
+                onClick={() => setAlertModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F4EA] text-[#536559]"
+              >
+                <Icon name="close" className="text-[18px]" />
+              </button>
+            </div>
+            <p className="mb-4 text-[12px] text-[#536559]">
+              {tx.alertInstructions}
+            </p>
+            {alertsError && (
+              <p role="alert" className="mb-3 rounded-[8px] bg-[#FFF1E1] px-3 py-2 text-[11.5px] text-[#6F3B00]">
+                {alertsError}
+              </p>
+            )}
+            <label className="mb-3 block">
+              <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.crop}</span>
+              <select
+                required
+                value={alertForm.cropId}
+                onChange={(event) => setAlertForm((current) => ({ ...current, cropId: event.target.value }))}
+                className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+              >
+                {alertCrops.map((crop) => (
+                  <option key={crop.id} value={crop.id}>
+                    {crop.name_en}{crop.name_hi ? ` (${crop.name_hi})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mb-3 block">
+              <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.mandi}</span>
+              <select
+                required
+                value={alertForm.mandiId}
+                onChange={(event) => setAlertForm((current) => ({ ...current, mandiId: event.target.value }))}
+                className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+              >
+                {alertMandis.map((mandi) => (
+                  <option key={mandi.id} value={mandi.id}>{localizeMandiName(mandi, lang)}</option>
+                ))}
+              </select>
+            </label>
+            <div className="mb-5 grid grid-cols-[1fr_1fr] gap-3">
+              <label>
+                <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.targetPrice}</span>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="1"
+                  value={alertForm.thresholdPrice}
+                  onChange={(event) =>
+                    setAlertForm((current) => ({ ...current, thresholdPrice: event.target.value }))
+                  }
+                  placeholder={tx.targetPricePlaceholder}
+                  className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+                />
+              </label>
+              <label>
+                <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.notifyWhen}</span>
+                <select
+                  value={alertForm.direction}
+                  onChange={(event) =>
+                    setAlertForm((current) => ({ ...current, direction: event.target.value }))
+                  }
+                  className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+                >
+                  <option value="above">{tx.priceRisesAbove}</option>
+                  <option value="below">{tx.priceFallsBelow}</option>
+                </select>
+              </label>
+            </div>
+            <button
+              type="submit"
+              disabled={alertSaving}
+              className="h-[44px] w-full rounded-[8px] bg-[#183928] text-[13px] font-medium text-white disabled:opacity-60"
+            >
+              {alertSaving ? tx.savingAlert : tx.savePriceAlert}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#183928]/25 px-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSave}
+            className="w-full max-w-[480px] rounded-[20px] border border-white bg-white p-5 shadow-[0_24px_70px_rgba(24,57,40,0.22)]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-headline text-[18px] font-semibold text-primary">{tx.editProfile}</h2>
+              <button
+                type="button"
+                aria-label={tx.closeEditProfile}
+                onClick={() => setEditing(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F4EA] text-[#536559]"
+              >
+                <Icon name="close" className="text-[18px]" />
+              </button>
+            </div>
+            {msg && (
+              <p className="mb-3 rounded-[8px] bg-sprout px-3 py-2 text-[12px] text-primary">{msg}</p>
+            )}
+            <label className="mb-3 block">
+              <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.fullName}</span>
+              <input
+                required
+                value={fullName}
+                onChange={(event) => setFullName(event.target.value)}
+                className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+              />
+            </label>
+            <label className="mb-3 block">
+              <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.villageDistrict}</span>
+              <input
+                value={district}
+                onChange={(event) => setDistrict(event.target.value)}
+                className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+              />
+            </label>
+            <label className="mb-5 block">
+              <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.phoneNumber}</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={saving}
+              className="h-[44px] w-full rounded-[8px] bg-[#183928] text-[13px] font-medium text-white disabled:opacity-60"
+            >
+              {saving ? tx.saving : tx.saveChanges}
+            </button>
+          </form>
+        </div>
+      )}
     </MobileShell>
   );
 }

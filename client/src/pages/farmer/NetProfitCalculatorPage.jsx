@@ -14,10 +14,12 @@ import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatINR } from '../../utils/format';
+import { localizeMandiName } from '../../utils/i18n';
 
 export function NetProfitCalculatorPage() {
   const [searchParams] = useSearchParams();
   const { lang, t } = useLanguage();
+  const tx = t.profitPage;
 
   const [crops, setCrops] = useState([]);
   const [cropSlug, setCropSlug] = useState(searchParams.get('crop') || 'wheat');
@@ -61,7 +63,7 @@ export function NetProfitCalculatorPage() {
           }
         })
         .catch((err) => {
-          if (active) setError(err.message || 'Could not calculate net profit.');
+        if (active) setError(err.message || tx.couldNotCalculate);
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -80,9 +82,9 @@ export function NetProfitCalculatorPage() {
   const otherTwo = comparisons.filter((m) => best && m.mandiId !== best.mandiId).slice(0, 2);
 
   const chartData = comparisons.map((m) => ({
-    name: m.name.replace(' Mandi', ''),
-    Net: m.netEarnings,
-    Costs: m.totalCosts,
+    name: localizeMandiName(m, lang).replace(/(?: Mandi| मंडी)$/i, ''),
+    [tx.net]: m.netEarnings,
+    [tx.costs]: m.totalCosts,
   }));
 
   return (
@@ -108,12 +110,14 @@ export function NetProfitCalculatorPage() {
                 <span>{t.bestMandiAfterExp}</span>
               </span>
               <span className="font-label text-[11.5px] text-on-surface-variant tabular-nums">
-                Trust {best.trustScore}/100
+                {tx.trust} {best.trustScore}/100
               </span>
             </div>
 
             <div className="mt-1">
-              <h2 className="font-headline text-[19px] font-medium text-primary">{best.name}</h2>
+              <h2 className="font-headline text-[19px] font-medium text-primary">
+                {localizeMandiName(best, lang)}
+              </h2>
               <p className="font-display text-[36px] leading-tight font-semibold tracking-[-0.03em] text-primary tabular-nums mt-0.5">
                 {formatINR(best.netEarnings)}
               </p>
@@ -122,10 +126,10 @@ export function NetProfitCalculatorPage() {
                   {otherTwo
                     .map(
                       (o) =>
-                        `+${formatINR(best.netEarnings - o.netEarnings)} more than ${o.name.replace(
-                          ' Mandi',
-                          ''
-                        )}`
+                        `+${formatINR(best.netEarnings - o.netEarnings)} ${tx.moreThan} ${localizeMandiName(
+                          o,
+                          lang
+                        ).replace(/(?: Mandi| मंडी)$/i, '')}`
                     )
                     .join(' · ')}
                 </p>
@@ -140,7 +144,7 @@ export function NetProfitCalculatorPage() {
         <section className="soft-surface-card flex flex-col gap-3.5 rounded-[20px] p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Crop</span>
+              <span className="font-label text-[12px] text-on-surface-variant">{tx.crop}</span>
               <select
                 value={cropSlug}
                 onChange={(e) => {
@@ -160,7 +164,7 @@ export function NetProfitCalculatorPage() {
 
             <div className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">
-                Quantity (Quintals)
+                {tx.quantityQuintals}
               </span>
               <div className="flex items-center min-h-[44px] rounded-[14px] bg-surface-container-low border border-outline-variant overflow-hidden">
                 <button
@@ -201,7 +205,7 @@ export function NetProfitCalculatorPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">
-                Breakdown Mandi
+                {tx.breakdownMandi}
               </span>
               <select
                 value={selectedSlug}
@@ -214,22 +218,22 @@ export function NetProfitCalculatorPage() {
               >
                 {comparisons.map((m) => (
                   <option key={m.slug} value={m.slug}>
-                    {m.name} ({m.distanceKm} km)
+                    {localizeMandiName(m, lang)} ({m.distanceKm} km)
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Grade</span>
+              <span className="font-label text-[12px] text-on-surface-variant">{tx.grade}</span>
               <select
                 value={grade}
                 onChange={(e) => setGrade(e.target.value)}
                 className="min-h-[44px] px-3 py-2 rounded-[14px] bg-surface-container-low border border-outline-variant text-primary font-body text-[14px] focus:border-leaf focus:ring-2 focus:ring-leaf/25"
               >
-                <option value="A">Grade A (Top)</option>
-                <option value="B">Grade B (Standard)</option>
-                <option value="C">Grade C (Fair)</option>
+                <option value="A">{tx.gradeTop}</option>
+                <option value="B">{tx.gradeStandard}</option>
+                <option value="C">{tx.gradeFair}</option>
               </select>
             </label>
           </div>
@@ -237,7 +241,7 @@ export function NetProfitCalculatorPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">
-                Transport ({selected?.name?.replace(' Mandi', '') || 'Auto'})
+                {tx.transport} ({selected?.name?.replace(' Mandi', '') || tx.auto})
               </span>
               <input
                 type="number"
@@ -251,7 +255,7 @@ export function NetProfitCalculatorPage() {
 
             <label className="flex flex-col gap-1">
               <span className="font-label text-[12px] text-on-surface-variant">
-                Mandi Fees &amp; Labour
+                {tx.mandiFeesLabour}
               </span>
               <input
                 type="number"
@@ -272,7 +276,7 @@ export function NetProfitCalculatorPage() {
               }}
               className="self-end font-label text-[12px] text-leaf hover:underline"
             >
-              Reset to auto-calculated expenses
+              {tx.resetExpenses}
             </button>
           )}
         </section>
@@ -282,13 +286,13 @@ export function NetProfitCalculatorPage() {
           <section className="soft-surface-card flex flex-col gap-2.5 rounded-[20px] p-4 xl:col-span-1">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-title-md text-primary">
-                {selected.name} Breakdown
+                {localizeMandiName(selected, lang)} {tx.breakdown}
               </h2>
-              {loading && <span className="font-mono text-[11px] text-outline">Updating…</span>}
+              {loading && <span className="font-mono text-[11px] text-outline">{tx.updating}</span>}
             </div>
             <div className="flex flex-col gap-1 text-body-md sm:flex-row sm:items-center sm:justify-between">
               <span className="min-w-0 text-on-surface-variant">
-                Gross Sale ({qty}q × {formatINR(selected.displayPrice)})
+                {tx.grossSale} ({qty}q × {formatINR(selected.displayPrice)})
               </span>
               <span className="font-headline text-title-md text-primary tabular-nums">
                 {formatINR(selected.grossSale)}
@@ -296,21 +300,21 @@ export function NetProfitCalculatorPage() {
             </div>
             <div className="flex flex-col gap-1 text-body-md sm:flex-row sm:items-center sm:justify-between">
               <span className="min-w-0 text-on-surface-variant">
-                Transport Cost ({selected.distanceKm} km)
+                {tx.transportCost} ({selected.distanceKm} km)
               </span>
               <span className="font-semibold text-error tabular-nums">
                 -{formatINR(selected.transportCost)}
               </span>
             </div>
             <div className="flex flex-col gap-1 text-body-md sm:flex-row sm:items-center sm:justify-between">
-              <span className="min-w-0 text-on-surface-variant">Mandi Fees &amp; Handling</span>
+              <span className="min-w-0 text-on-surface-variant">{tx.mandiFeesHandling}</span>
               <span className="font-semibold text-error tabular-nums">
                 -{formatINR(selected.mandiFees)}
               </span>
             </div>
             <div className="flex flex-col gap-1 border-t border-outline-variant/60 pt-2.5 sm:flex-row sm:items-center sm:justify-between">
               <span className="font-headline text-title-md text-primary">
-                Estimated Net Earnings
+                {tx.estimatedNetEarnings}
               </span>
               <span className="font-headline text-headline-md text-leaf tabular-nums">
                 {formatINR(selected.netEarnings)}
@@ -322,7 +326,7 @@ export function NetProfitCalculatorPage() {
         {/* Recharts Net vs Costs Visual */}
         {chartData.length > 0 && (
           <section className="soft-surface-card flex flex-col gap-2 rounded-[20px] p-4">
-            <h2 className="font-headline text-title-md text-primary">Net Earnings Chart</h2>
+            <h2 className="font-headline text-title-md text-primary">{tx.netEarningsChart}</h2>
             <div className="h-[190px] w-full lg:h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 6, left: -12, bottom: 0 }}>
@@ -333,8 +337,8 @@ export function NetProfitCalculatorPage() {
                     tickFormatter={(v) => `${Math.round(v / 1000)}k`}
                   />
                   <Tooltip formatter={(val) => formatINR(val)} />
-                  <Bar dataKey="Net" fill="#183928" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="Costs" fill="#6DA345" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey={tx.net} fill="#183928" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey={tx.costs} fill="#6DA345" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -344,7 +348,7 @@ export function NetProfitCalculatorPage() {
         {/* Mandi Comparison List */}
         <section className="flex flex-col gap-2.5">
           <h2 className="font-headline text-title-md text-primary">
-            {comparisons.length}-Mandi Net Comparison
+            {tx.comparisonTitle.replace('{count}', String(comparisons.length))}
           </h2>
 
           {comparisons.map((m) => (
@@ -366,10 +370,12 @@ export function NetProfitCalculatorPage() {
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-headline text-[15px] font-medium text-primary">{m.name}</span>
+                  <span className="font-headline text-[15px] font-medium text-primary">
+                    {localizeMandiName(m, lang)}
+                  </span>
                   {m.isBest && (
                     <span className="px-2 py-0.5 rounded-full bg-sprout border border-leaf/20 text-primary font-label text-[10.5px] font-medium">
-                      #1 Best
+                      {tx.best}
                     </span>
                   )}
                   {m.highTransport && !m.isBest && (
@@ -379,7 +385,7 @@ export function NetProfitCalculatorPage() {
                   )}
                 </div>
                 <p className="font-body text-[12px] text-on-surface-variant tabular-nums">
-                  {formatINR(m.displayPrice)}/q · {m.distanceKm} km · -{formatINR(m.totalCosts)} costs
+                  {formatINR(m.displayPrice)}/q · {m.distanceKm} km · -{formatINR(m.totalCosts)} {tx.costs}
                 </p>
               </div>
               <span

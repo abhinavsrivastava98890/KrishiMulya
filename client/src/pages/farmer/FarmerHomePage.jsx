@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatINR } from '../../utils/format';
+import { localizeMandiName } from '../../utils/i18n';
 
 function PriceDelta({ delta, suffix = null, compact = false }) {
   const amount = Math.round(Number(delta) || 0);
@@ -361,7 +362,7 @@ export function FarmerHomePage() {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-headline text-[14px] font-semibold text-[#202C24] sm:text-[15px]">
-                      {nearestMandi.name}
+                      {localizeMandiName(nearestMandi, lang)}
                     </p>
                     <p className="mt-0.5 text-[12px] text-[#536559] tabular-nums">
                       {nearestMandi.distanceKm} km
@@ -513,7 +514,7 @@ export function FarmerHomePage() {
                   <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4 sm:gap-y-1">
                     <div className="min-w-0">
                       <p className="truncate font-headline text-[13px] font-semibold text-[#202C24] sm:text-[15px]">
-                        {mandi.name}
+                        {localizeMandiName(mandi, lang)}
                       </p>
                       <p className="mt-0.5 text-[12px] text-[#536559] tabular-nums">
                         {mandi.distanceKm} km
@@ -632,7 +633,9 @@ export function FarmerHomePage() {
                         <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5">{reportDate}</td>
                         <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5 font-medium">{reportCrop}</td>
                         <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5 tabular-nums">{report.quantity_q} q</td>
-                        <td className="max-w-[125px] truncate border-b border-[#183928]/[0.055] px-2.5 py-1.5">{report.mandiName}</td>
+                        <td className="max-w-[125px] truncate border-b border-[#183928]/[0.055] px-2.5 py-1.5">
+                          {localizeMandiName(report.mandiName, lang)}
+                        </td>
                         <td className="whitespace-nowrap border-b border-[#183928]/[0.055] px-2.5 py-1.5 font-medium tabular-nums">{formatINR(report.price_per_q)}</td>
                         <td className="border-b border-[#183928]/[0.055] px-2.5 py-1.5">
                           <StatusBadge status={report.status} />

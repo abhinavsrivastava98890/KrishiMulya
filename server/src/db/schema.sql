@@ -277,6 +277,22 @@ create table if not exists public.notifications (
 create index if not exists idx_notifications_user
   on public.notifications (user_id, created_at desc);
 
+create table if not exists public.price_alerts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete cascade,
+  mandi_id uuid not null references public.mandis(id) on delete cascade,
+  grade text not null default 'A' check (grade in ('A', 'B', 'C')),
+  threshold_price numeric(10,2) not null check (threshold_price > 0),
+  direction text not null default 'above' check (direction in ('above', 'below')),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_price_alerts_user
+  on public.price_alerts (user_id, created_at desc);
+
 create table if not exists public.audit_logs (
   id uuid primary key default gen_random_uuid(),
   admin_id uuid references public.profiles(id) on delete set null,
@@ -354,6 +370,7 @@ alter table public.price_reports enable row level security;
 alter table public.trader_offers enable row level security;
 alter table public.trader_reports enable row level security;
 alter table public.notifications enable row level security;
+alter table public.price_alerts enable row level security;
 alter table public.audit_logs enable row level security;
 alter table public.report_votes enable row level security;
 alter table public.crop_demands enable row level security;

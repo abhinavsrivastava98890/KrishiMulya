@@ -4,7 +4,9 @@ import { apiRequest } from '../../api/client';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { formatINR, formatSignedINR, timeAgo } from '../../utils/format';
+import { localizeMandiName } from '../../utils/i18n';
 import { getMandiTraders, submitTraderReport } from './prices/tradersService';
 
 const reportReasons = [
@@ -165,6 +167,7 @@ function TraderCard({ trader, mandi, referenceRate, referenceLabel, onReport, on
 
 export function MandiTradersPage() {
   const { user } = useAuth();
+  const { lang } = useLanguage();
   const { mandiId } = useParams();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -220,6 +223,7 @@ export function MandiTradersPage() {
   const traders = detail?.traders || [];
   const summary = detail?.summary || {};
   const mandi = detail?.mandi || fallbackMandi || { id: mandiId, name: mandiId };
+  const displayMandiName = localizeMandiName(mandi, lang);
   const cropLabel = detail?.crop?.nameEn || crop;
   const mspRate = Number(summary.msp?.rate || 0);
   const referenceRate = mspRate || Number(summary.officialAverage || 0);
@@ -286,12 +290,12 @@ export function MandiTradersPage() {
               Prices
             </Link>
             <Icon name="chevron_right" className="text-[14px]" />
-            <span>{mandi.name}</span>
+            <span>{displayMandiName}</span>
             <Icon name="chevron_right" className="text-[14px]" />
             <span className="truncate">{cropLabel}</span>
           </div>
           <h1 className="font-headline text-[25px] font-semibold leading-tight text-primary sm:text-[30px]">
-            {mandi.name} — Active Traders
+            {displayMandiName} — Active Traders
           </h1>
           <p className="mt-1 font-body text-[13px] text-on-surface-variant">
             {summary.activeCount || traders.length} active traders buying {cropLabel} today • Updated {timeAgo(summary.latestUpdatedAt)}

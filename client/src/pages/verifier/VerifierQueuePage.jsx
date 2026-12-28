@@ -7,10 +7,12 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatINR, timeAgo } from '../../utils/format';
+import { localizeMandiName } from '../../utils/i18n';
 
 export function VerifierQueuePage() {
   const { user, refreshProfile } = useAuth();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const tx = t.verifierQueuePage;
   const isValidator =
     user?.role === 'verifier' ||
     ((user?.role === 'farmer' || user?.role === 'trader') && Number(user?.trust_score || 0) >= 80);
@@ -24,6 +26,43 @@ export function VerifierQueuePage() {
   const [actingId, setActingId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+
+  const formatRelativeTime = (timestamp) => {
+    const elapsed = timeAgo(timestamp);
+    if (lang !== 'hi') return elapsed;
+    if (elapsed === 'Just now') return tx.justNow;
+    const [, count, unit] = elapsed.match(/^(\d+)([mhd]) ago$/) || [];
+    if (!count) return elapsed;
+    const key = unit === 'm' ? 'minutesAgo' : unit === 'h' ? 'hoursAgo' : 'daysAgo';
+    return tx[key].replace('{count}', count);
+  };
+  const localizeVoteReason = (reason) => {
+    if (lang !== 'hi') return reason;
+    const translationsByReason = {
+      'Account cannot vote.': tx.voteReasons.account,
+      'System Admin cannot verify or vote on market prices.': tx.voteReasons.admin,
+      'You cannot vote on your own price report.': tx.voteReasons.ownReport,
+      'This report has already been resolved by consensus.': tx.voteReasons.resolved,
+      'Flagged outlier reports require a Community Verifier or Trust Score >= 80.': tx.voteReasons.flagged,
+      'Requires Verifier role, Trader with Trust >= 65, or Trust >= 80.': tx.voteReasons.trustRequired,
+    };
+    return translationsByReason[reason] || reason;
+  };
+  const localizeFlagReason = (reason) => {
+    if (lang !== 'hi' || !reason) return reason;
+    return reason
+      .replace(/Price ([+-]?\d+(?:\.\d+)?)% vs Agmarknet baseline \(₹([\d,]+)\/q\)/g, (_match, percent, price) =>
+        tx.priceVsAgmarknet.replace('{percent}', percent).replace('{price}', price)
+      )
+      .replace(/Price ([+-]?\d+(?:\.\d+)?)% above Agmarknet baseline \(₹([\d,]+)\/q\)/g, (_match, percent, price) =>
+        tx.priceAboveAgmarknet.replace('{percent}', percent).replace('{price}', price)
+      )
+      .replace(/Price ([+-]?\d+(?:\.\d+)?)% below official rate/g, (_match, percent) =>
+        tx.priceBelowOfficial.replace('{percent}', percent)
+      )
+      .replace(/Duplicate receipt slip hash detected(?: \(already submitted earlier\))?/g, tx.duplicateReceipt)
+      .replace(/No receipt slip attached|no receipt proof attached/gi, tx.noReceiptReason);
+  };
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -52,7 +91,14 @@ export function VerifierQueuePage() {
         method: 'POST',
         body: { vote, reason: reasonMap[reportId] || '' },
       });
-      setFeedback(res.message || 'Vote recorded.');
+      setFeedback(
+        res.resolved
+          ? tx.voteResolved.replace(
+              '{status}',
+              tx.statusLabels[res.consensus?.resolvedStatus] || res.consensus?.resolvedStatus || ''
+            )
+          : tx.voteRecorded
+      );
       if (res.resolved) refreshProfile();
       await loadQueue();
     } catch (err) {
@@ -103,17 +149,17 @@ export function VerifierQueuePage() {
             </div>
             <div>
               <p className="font-headline text-[14px] font-medium text-primary">
-                {validatorStatus?.isValidator || isValidator
-                  ? 'Trusted Validator (Vote Weight 2.0)'
-                  : 'Peer Trader Confirm (Vote Weight 1.0)'}
+                        {validatorStatus?.isValidator || isValidator
+                          ? tx.trustedValidator
+                          : tx.peerTraderConfirm}
               </p>
               <p className="font-body text-[12px] text-on-surface-variant">
-                Quorum: net margin ≥ 4.0 · min 2 voters · flagged outliers need at least 1 validator
+                {tx.quorum}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-sprout border border-leaf/20 font-label text-[12px] text-primary tabular-nums">
-            Trust {user?.trust_score ?? 60}/100
+            {tx.trust.replace('{score}', user?.trust_score ?? 60)}
           </span>
         </section>
 
@@ -161,7 +207,7 @@ export function VerifierQueuePage() {
           <div className="soft-surface-card rounded-[22px] p-8 text-center">
             <Icon name="task_alt" className="text-[40px] text-leaf" />
             <p className="font-body text-body-md text-on-surface-variant mt-2">
-              No {tab} reports need your review right now.
+              {tx.noReports.replace('{status}', tx.statusNames[tab] || tab)}
             </p>
           </div>
         ) : (
@@ -186,17 +232,29 @@ export function VerifierQueuePage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="font-headline text-[15px] font-medium text-primary">
-                          {r.mandiName} · {r.cropName} (Grade {r.grade})
+                          {lang === 'hi' && r.mandiName === 'Unknown Mandi'
+                            ? tx.unknownMandi
+                            : localizeMandiName({ name: r.mandiName, slug: r.mandiSlug }, lang)} · {lang === 'hi'
+                            ? r.cropNameHi || (r.cropName === 'Unknown Crop' ? tx.unknownCrop : r.cropName)
+                            : r.cropName} ({tx.grade} {r.grade})
                         </h2>
-                        <StatusBadge status={r.status} />
+                        <StatusBadge status={r.status} label={tx.statusLabels[r.status]} />
                         {c.needsValidator && r.status !== 'verified' && r.status !== 'rejected' && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container/80 text-on-warning-container font-label text-[10.5px]">
-                            Needs 1 Validator
+                            {tx.needsValidator}
                           </span>
                         )}
                       </div>
                       <p className="font-body text-[12px] text-on-surface-variant mt-0.5">
-                        By {r.reporter_name} · {r.quantity_q}q · {timeAgo(r.created_at)}
+                        {tx.reportBy
+                          .replace(
+                            '{name}',
+                            lang === 'hi' && r.reporter_name === 'Unknown Caller'
+                              ? tx.unknownReporter
+                              : r.reporter_name
+                          )
+                          .replace('{quantity}', r.quantity_q)
+                          .replace('{time}', formatRelativeTime(r.created_at))}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
@@ -209,8 +267,9 @@ export function VerifierQueuePage() {
                             Math.abs(diffPct) > 20 ? 'text-error' : 'text-on-surface-variant'
                           }`}
                         >
-                          {diffPct >= 0 ? '+' : ''}
-                          {diffPct.toFixed(1)}% vs official ({formatINR(r.officialPrice)})
+                          {tx.officialComparison
+                            .replace('{percent}', `${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(1)}`)
+                            .replace('{price}', formatINR(r.officialPrice))}
                         </p>
                       )}
                     </div>
@@ -221,8 +280,8 @@ export function VerifierQueuePage() {
                     <div className="p-2.5 rounded-[12px] bg-warning-container text-on-warning-container text-label-sm font-body flex items-start gap-2">
                       <Icon name="warning" className="text-[18px] shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-medium">Anomaly Score: {r.anomaly_score}/100</p>
-                        {r.flag_reason && <p className="mt-0.5">{r.flag_reason}</p>}
+                        <p className="font-medium">{tx.anomalyScore.replace('{score}', r.anomaly_score)}</p>
+                        {r.flag_reason && <p className="mt-0.5">{localizeFlagReason(r.flag_reason)}</p>}
                       </div>
                     </div>
                   )}
@@ -235,7 +294,7 @@ export function VerifierQueuePage() {
                         className={`text-[18px] shrink-0 ${r.receiptUrl ? 'text-leaf' : 'text-outline'}`}
                       />
                       <span className="font-label text-[12px] text-primary truncate">
-                        {r.receipt_name || 'No receipt attached'}
+                        {r.receipt_name || tx.noReceipt}
                       </span>
                     </div>
                     {r.receiptUrl && (
@@ -244,7 +303,7 @@ export function VerifierQueuePage() {
                         onClick={() => setPreviewReport(r)}
                         className="font-label text-[12px] text-leaf font-medium hover:underline shrink-0"
                       >
-                        Preview Slip
+                        {tx.previewSlip}
                       </button>
                     )}
                   </div>
@@ -252,11 +311,13 @@ export function VerifierQueuePage() {
                   {/* Consensus progress bar */}
                   <div className="rounded-[12px] border border-outline-variant/60 bg-white/70 px-3 py-2.5 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-[11.5px] font-label tabular-nums">
-                      <span className="text-leaf">▲ Up: {c.upvotesWeight ?? 0} ({c.upVoters ?? 0})</span>
+                      <span className="text-leaf">▲ {tx.up}: {c.upvotesWeight ?? 0} ({c.upVoters ?? 0})</span>
                       <span className="text-on-surface-variant">
-                        Net {c.netMargin >= 0 ? `+${c.netMargin}` : c.netMargin} / ±{c.threshold ?? 4}
+                        {tx.netMargin
+                          .replace('{net}', c.netMargin >= 0 ? `+${c.netMargin}` : c.netMargin)
+                          .replace('{threshold}', c.threshold ?? 4)}
                       </span>
-                      <span className="text-error">▼ Down: {c.downvotesWeight ?? 0} ({c.downVoters ?? 0})</span>
+                      <span className="text-error">▼ {tx.down}: {c.downvotesWeight ?? 0} ({c.downVoters ?? 0})</span>
                     </div>
                     <div className="h-2 rounded-full bg-surface-container overflow-hidden">
                       <div
@@ -266,7 +327,7 @@ export function VerifierQueuePage() {
                     </div>
                     {r.myVote && (
                       <p className="text-[11px] font-label text-primary">
-                        Your vote: <strong className="uppercase">{r.myVote.vote}</strong> (weight {r.myVote.weight})
+                        {tx.yourVote} <strong className="uppercase">{r.myVote.vote}</strong> {tx.voteWeight.replace('{weight}', r.myVote.weight)}
                       </p>
                     )}
                   </div>
@@ -275,7 +336,7 @@ export function VerifierQueuePage() {
                     <>
                       <input
                         type="text"
-                        placeholder="Optional note (e.g. matches mandi board / blurry slip)"
+                        placeholder={tx.optionalNote}
                         value={reasonMap[r.id] || ''}
                         onChange={(e) => setReasonMap((prev) => ({ ...prev, [r.id]: e.target.value }))}
                         className="min-h-[38px] px-3 rounded-[12px] bg-surface-container-low border border-outline-variant text-body-md"
@@ -311,7 +372,7 @@ export function VerifierQueuePage() {
                     </>
                   ) : (
                     <p className="text-[12px] font-label text-on-surface-variant bg-surface-container-low rounded-[10px] px-3 py-2">
-                      {r.cannotVoteReason || 'Voting locked.'}
+                      {localizeVoteReason(r.cannotVoteReason || tx.votingLocked)}
                     </p>
                   )}
                 </article>
@@ -332,7 +393,7 @@ export function VerifierQueuePage() {
           >
             <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between bg-white">
               <h3 className="font-headline text-title-md text-primary truncate">
-                {previewReport.receipt_name || 'Mandi Slip'}
+                {previewReport.receipt_name || tx.mandiSlip}
               </h3>
               <button
                 type="button"
@@ -348,7 +409,7 @@ export function VerifierQueuePage() {
                 <div className="w-full flex flex-col gap-2 items-center">
                   <iframe
                     src={previewReport.receiptUrl}
-                    title="Uploaded PDF mandi slip"
+                    title={tx.uploadedPdf}
                     className="w-full h-[55vh] rounded-[14px] border border-outline-variant bg-white"
                   />
                   <a
@@ -357,24 +418,24 @@ export function VerifierQueuePage() {
                     rel="noreferrer"
                     className="font-label text-[12px] text-leaf font-medium hover:underline"
                   >
-                    Open PDF in new tab ↗
+                    {tx.openPdf}
                   </a>
                 </div>
               ) : (
                 <img
                   src={previewReport.receiptUrl}
-                  alt="Uploaded mandi slip"
+                  alt={tx.uploadedSlip}
                   className="max-h-[60vh] rounded-[14px] border border-outline-variant object-contain bg-white"
                 />
               )}
               {previewReport.location_label && (
                 <p className="font-label text-[12px] text-primary">
-                  GPS / Gate: {previewReport.location_label}
+                  {tx.gpsGate} {previewReport.location_label}
                 </p>
               )}
               {previewReport.receipt_hash && (
                 <p className="font-mono text-[11px] text-on-surface-variant break-all text-center">
-                  SHA-256: {previewReport.receipt_hash}
+                  {tx.sha256} {previewReport.receipt_hash}
                 </p>
               )}
             </div>
