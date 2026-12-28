@@ -13,7 +13,8 @@ function navigationItems(role, t) {
   ];
 
   const traderItems = [
-    { to: '/trader', icon: 'handshake', label: t.navOffers, end: true },
+    { to: '/trader', icon: 'dashboard', label: t.navDashboard || 'Dashboard', end: true },
+    { to: '/trader/rates', icon: 'handshake', label: t.navOffers, end: true },
     { to: '/trader/new', icon: 'add_circle', label: t.navCreate },
     { to: '/farmer/compare', icon: 'compare_arrows', label: t.navMandis },
     { to: '/profile', icon: 'person', label: t.navProfile },
