@@ -4,6 +4,7 @@ import { checkDatabaseConnection, getMissingDatabaseTables } from './config/db.j
 import { env, isCloudinaryConfigured, isDatabaseConfigured } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/admin.js';
+import arbitrageRoutes from './routes/arbitrage.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
 import demandsRoutes from './routes/demands.js';
@@ -76,6 +77,7 @@ app.use('/api', demandsRoutes);
 app.use('/api', inquiriesRoutes);
 app.use('/api', tradersRoutes);
 app.use('/api', adminRoutes);
+app.use('/api', arbitrageRoutes);
 app.use('/api', notificationsRoutes);
 
 app.use(notFoundHandler);

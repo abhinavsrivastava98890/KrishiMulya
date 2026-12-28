@@ -44,6 +44,9 @@ const NetProfitCalculatorPage = lazy(() =>
 const ReportPricePage = lazy(() =>
   import('./pages/farmer/ReportPricePage').then((m) => ({ default: m.ReportPricePage }))
 );
+const ArbitrageDashboardPage = lazy(() =>
+  import('./pages/shared/ArbitrageDashboardPage').then((m) => ({ default: m.ArbitrageDashboardPage }))
+);
 const ProfilePage = lazy(() =>
   import('./pages/shared/ProfilePage').then((m) => ({ default: m.ProfilePage }))
 );
@@ -250,6 +253,7 @@ function AppRoutes() {
       />
 
       {/* Shared */}
+      <Route path="/arbitrage" element={<ArbitrageDashboardPage />} />
       <Route
         path="/profile"
         element={
