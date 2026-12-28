@@ -211,7 +211,58 @@ create index if not exists idx_trader_reports_target
   on public.trader_reports (trader_id, mandi_id, created_at desc);
 
 -- ---------------------------------------------------------------------------
--- 7. Notifications & Admin Audit Logs
+-- 7. Trader Inquiries & Purchase Receipts
+-- ---------------------------------------------------------------------------
+create table if not exists public.trader_inquiries (
+  id uuid primary key default gen_random_uuid(),
+  offer_id uuid references public.trader_offers(id) on delete set null,
+  trader_id uuid not null references public.profiles(id) on delete cascade,
+  farmer_id uuid not null references public.profiles(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete restrict,
+  mandi_id uuid not null references public.mandis(id) on delete restrict,
+  grade text not null default 'A' check (grade in ('A', 'B', 'C')),
+  quantity_q numeric(10,2) not null check (quantity_q > 0),
+  offer_price_per_q numeric(10,2) not null check (offer_price_per_q > 0),
+  message text,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  responded_at timestamptz
+);
+
+create index if not exists idx_trader_inquiries_trader
+  on public.trader_inquiries (trader_id, created_at desc);
+create index if not exists idx_trader_inquiries_farmer
+  on public.trader_inquiries (farmer_id, created_at desc);
+create unique index if not exists idx_trader_inquiries_pending_offer_farmer
+  on public.trader_inquiries (offer_id, farmer_id)
+  where status = 'pending' and offer_id is not null;
+
+create table if not exists public.trader_receipts (
+  id uuid primary key default gen_random_uuid(),
+  inquiry_id uuid not null unique references public.trader_inquiries(id) on delete cascade,
+  trader_id uuid not null references public.profiles(id) on delete cascade,
+  farmer_id uuid not null references public.profiles(id) on delete cascade,
+  crop_id uuid not null references public.crops(id) on delete restrict,
+  mandi_id uuid not null references public.mandis(id) on delete restrict,
+  quantity_q numeric(10,2) not null check (quantity_q > 0),
+  price_per_q numeric(10,2) not null check (price_per_q > 0),
+  receipt_path text not null,
+  receipt_name text not null,
+  receipt_hash text not null,
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'disputed')),
+  trader_note text,
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+
+create index if not exists idx_trader_receipts_trader
+  on public.trader_receipts (trader_id, created_at desc);
+create index if not exists idx_trader_receipts_farmer
+  on public.trader_receipts (farmer_id, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- 8. Notifications & Admin Audit Logs
 -- ---------------------------------------------------------------------------
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
@@ -240,7 +291,7 @@ create index if not exists idx_audit_logs_created
   on public.audit_logs (created_at desc);
 
 -- ---------------------------------------------------------------------------
--- 8. Decentralised Governance: Consensus Votes, Crop Demands & Gov Sync Logs
+-- 9. Decentralised Governance: Consensus Votes, Crop Demands & Gov Sync Logs
 -- ---------------------------------------------------------------------------
 create table if not exists public.report_votes (
   id uuid primary key default gen_random_uuid(),
