@@ -9,6 +9,7 @@ export function AdminAuditPage() {
   const [tab, setTab] = useState('audit');
   const [logs, setLogs] = useState([]);
   const [offers, setOffers] = useState([]);
+  const [traderReports, setTraderReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actingId, setActingId] = useState(null);
   const [msg, setMsg] = useState('');
@@ -18,12 +19,14 @@ export function AdminAuditPage() {
     setLoading(true);
     setError('');
     try {
-      const [logRes, offerRes] = await Promise.all([
+      const [logRes, offerRes, trRes] = await Promise.all([
         apiRequest('/api/admin/audit-logs'),
         apiRequest('/api/offers?scope=all'),
+        apiRequest('/api/admin/trader-reports'),
       ]);
       setLogs(logRes.logs || []);
       setOffers(offerRes.offers || []);
+      setTraderReports(trRes.reports || []);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -90,6 +93,15 @@ export function AdminAuditPage() {
           >
             Offers Moderation ({offers.filter((o) => o.is_active).length} active)
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('traderReports')}
+            className={`min-h-[38px] px-4 rounded-full font-label text-[12.5px] ${
+              tab === 'traderReports' ? 'bg-primary text-on-primary shadow-pill' : 'bg-white border border-primary/10 text-on-surface'
+            }`}
+          >
+            Trader Reports ({traderReports.length})
+          </button>
         </div>
 
         {msg && <div className="p-3 rounded-[14px] bg-sprout text-on-secondary-container font-label text-label-sm">{msg}</div>}
@@ -130,7 +142,7 @@ export function AdminAuditPage() {
               </table>
             )}
           </section>
-        ) : (
+        ) : tab === 'offers' ? (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {loading ? (
               <div className="h-32 bg-white rounded-[20px] animate-pulse" />
@@ -166,6 +178,48 @@ export function AdminAuditPage() {
                   )}
                 </article>
               ))
+            )}
+          </section>
+        ) : (
+          <section className="soft-surface-card rounded-[20px] p-4 overflow-x-auto">
+            {loading ? (
+              <div className="h-32 bg-surface-container-low rounded-[14px] animate-pulse" />
+            ) : traderReports.length === 0 ? (
+              <p className="py-6 text-center text-[13px] text-on-surface-variant">
+                No trader complaints reported yet.
+              </p>
+            ) : (
+              <table className="w-full min-w-[540px] text-left text-[12.5px]">
+                <thead>
+                  <tr className="border-b border-outline-variant text-on-surface-variant font-label">
+                    <th className="py-2 pr-3">Trader</th>
+                    <th className="py-2 pr-3">Mandi</th>
+                    <th className="py-2 pr-3">Reason</th>
+                    <th className="py-2 pr-3">Details</th>
+                    <th className="py-2 pr-3">Reported By</th>
+                    <th className="py-2">When</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/50">
+                  {traderReports.map((tr) => (
+                    <tr key={tr.id}>
+                      <td className="py-2.5 pr-3 font-medium text-primary">
+                        {tr.trader_name || 'Trader'}{' '}
+                        {tr.trader_is_blocked && <span className="text-[10px] text-error">(Blocked)</span>}
+                      </td>
+                      <td className="py-2.5 pr-3">{tr.mandi_name}</td>
+                      <td className="py-2.5 pr-3">
+                        <span className="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">
+                          {String(tr.reason || '').replace(/_/g, ' ')}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-3 text-on-surface-variant">{tr.details || '—'}</td>
+                      <td className="py-2.5 pr-3">{tr.reporter_name || 'Farmer'}</td>
+                      <td className="py-2.5 whitespace-nowrap text-on-surface-variant">{timeAgo(tr.created_at)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
         )}

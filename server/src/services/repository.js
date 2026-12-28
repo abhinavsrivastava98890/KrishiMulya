@@ -850,6 +850,68 @@ export async function createTraderOffer(record) {
   return normalizeOffer(created);
 }
 
+export async function createTraderReport(record) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `insert into public.trader_reports
+        (reporter_id, trader_id, mandi_id, reason, details)
+       values ($1, $2, $3, $4, $5)
+       returning *`,
+      [
+        record.reporter_id,
+        record.trader_id,
+        record.mandi_id,
+        record.reason,
+        record.details || null,
+      ]
+    );
+    return rows[0] || null;
+  }
+
+  const created = {
+    id: generateId('trader-report'),
+    created_at: new Date().toISOString(),
+    ...record,
+  };
+  demoStore.trader_reports.unshift(created);
+  return created;
+}
+
+export async function listTraderReports({ limit = 100 } = {}) {
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select tr.*,
+              rep.full_name as reporter_name,
+              t.full_name as trader_name,
+              t.phone as trader_phone,
+              t.is_blocked as trader_is_blocked,
+              m.name as mandi_name
+       from public.trader_reports tr
+       left join public.profiles rep on rep.id = tr.reporter_id
+       left join public.profiles t on t.id = tr.trader_id
+       left join public.mandis m on m.id = tr.mandi_id
+       order by tr.created_at desc
+       limit $1`,
+      [safeLimit]
+    );
+    return rows;
+  }
+  return demoStore.trader_reports.slice(0, safeLimit).map((tr) => {
+    const rep = demoStore.users.find((u) => u.id === tr.reporter_id);
+    const trader = demoStore.users.find((u) => u.id === tr.trader_id);
+    const mandi = demoStore.mandis.find((m) => m.id === tr.mandi_id);
+    return {
+      ...tr,
+      reporter_name: rep?.full_name || 'Farmer',
+      trader_name: trader?.full_name || 'Trader',
+      trader_phone: trader?.phone || null,
+      trader_is_blocked: Boolean(trader?.is_blocked),
+      mandi_name: mandi?.name || 'Unknown Mandi',
+    };
+  });
+}
+
 export async function getTraderOfferById(id) {
   if (isDatabaseConfigured) {
     const { rows } = await query('select * from public.trader_offers where id = $1 limit 1', [id]);

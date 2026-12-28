@@ -29,6 +29,9 @@ const VerifierQueuePage = lazy(() =>
 const CompareMandisPage = lazy(() =>
   import('./pages/farmer/CompareMandisPage').then((m) => ({ default: m.CompareMandisPage }))
 );
+const MandiTradersPage = lazy(() =>
+  import('./pages/farmer/MandiTradersPage').then((m) => ({ default: m.MandiTradersPage }))
+);
 const FarmerHomePage = lazy(() =>
   import('./pages/farmer/FarmerHomePage').then((m) => ({ default: m.FarmerHomePage }))
 );
@@ -109,6 +112,22 @@ function AppRoutes() {
         element={
           <RequireAuth>
             <CompareMandisPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/prices"
+        element={
+          <RequireAuth>
+            <CompareMandisPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/prices/:mandiId"
+        element={
+          <RequireAuth>
+            <MandiTradersPage />
           </RequireAuth>
         }
       />

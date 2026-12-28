@@ -11,6 +11,7 @@ import notificationsRoutes from './routes/notifications.js';
 import offersRoutes from './routes/offers.js';
 import pricesRoutes from './routes/prices.js';
 import reportsRoutes from './routes/reports.js';
+import tradersRoutes from './routes/traders.js';
 import verifierRoutes from './routes/verifier.js';
 import { warmCache } from './services/repository.js';
 
@@ -60,6 +61,7 @@ app.use('/api', reportsRoutes);
 app.use('/api', verifierRoutes);
 app.use('/api', offersRoutes);
 app.use('/api', demandsRoutes);
+app.use('/api', tradersRoutes);
 app.use('/api', adminRoutes);
 app.use('/api', notificationsRoutes);
 

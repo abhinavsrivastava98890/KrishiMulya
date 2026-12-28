@@ -17,6 +17,7 @@ import {
   listReports,
   listSyncLogs,
   listTraderOffers,
+  listTraderReports,
   listUsers,
   logAdminAction,
   updateCrop,
@@ -485,6 +486,15 @@ router.get('/admin/audit-logs', async (req, res, next) => {
   try {
     const logs = await listAuditLogs({ limit: Number(req.query.limit) || 100 });
     res.json({ logs });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/trader-reports', async (req, res, next) => {
+  try {
+    const reports = await listTraderReports({ limit: Number(req.query.limit) || 100 });
+    res.json({ reports });
   } catch (err) {
     next(err);
   }

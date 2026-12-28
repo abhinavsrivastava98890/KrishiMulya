@@ -258,6 +258,7 @@ function createSeedState() {
       ...r,
     })),
     trader_offers,
+    trader_reports: [],
     report_votes: [],
     crop_demands,
     sync_logs,
