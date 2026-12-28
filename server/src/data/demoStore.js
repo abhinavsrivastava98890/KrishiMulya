@@ -97,6 +97,30 @@ function createSeedState() {
       accurate_votes: 3,
       language: 'en',
       organization_name: 'Kanpur Kisan FPO',
+      registered_business_name: 'Kanpur Kisan FPO',
+      shop_owner_name: 'Arvind Mishra',
+      shop_phone: '+91 98390 11220',
+      shop_address: 'Gate 2, Kanpur Mandi, Kanpur Nagar, UP',
+      mandi_license_number: 'UP-LKD-APMC-2024-0414',
+      mandi_license_expiry: '2028-03-31',
+      mandi_license_verified: true,
+      gstin: '09AAHCK1234A1Z5',
+      gst_verified: true,
+      weighbridge_name: 'Dharm Kanta #14',
+      operating_hours: 'Mon-Sat: 06:00 AM - 07:00 PM',
+      accepting_lots_after: '05:00 PM',
+      moisture_testing_available: true,
+      bank_account_name: 'Kanpur Kisan FPO',
+      bank_account_number: 'XXXXXXXX9012',
+      bank_ifsc: 'SBIN0001234',
+      bank_name: 'State Bank of India',
+      upi_id: 'kanpurkisan@upi',
+      payment_immediate_cash: true,
+      payment_upi: true,
+      payment_rtgs_neft: true,
+      sms_alerts: true,
+      whatsapp_alerts: true,
+      auto_accept_inquiries: false,
       avatar_url: DEMO_AVATAR_URL,
       created_at: minutesAgo(60 * 24 * 20),
     },
@@ -244,6 +268,62 @@ function createSeedState() {
     }
   }
 
+  const traderReceipts = [];
+  const traderReviews = [];
+  for (let i = 1; i <= 148; i++) {
+    const farmerId = `user-demo-farmer-${i}`;
+    users.push({
+      id: farmerId,
+      email: `demo-farmer-${i}@krishimulya.in`,
+      password_hash: null,
+      full_name: `Verified Farmer ${i}`,
+      phone: `+91 99999 ${String(10000 + i).slice(-5)}`,
+      role: 'farmer',
+      district: i % 2 ? 'Kanpur Dehat, UP' : 'Kanpur Nagar, UP',
+      lat: 26.407,
+      lng: 80.0256,
+      trust_score: 70,
+      is_blocked: false,
+      blocked_reason: null,
+      blocked_at: null,
+      votes_cast: 0,
+      accurate_votes: 0,
+      language: 'en',
+      organization_name: null,
+      avatar_url: DEMO_AVATAR_URL,
+      created_at: minutesAgo(60 * 24 * 30),
+    });
+    const quantity = i <= 88 ? 10 : 9;
+    traderReceipts.push({
+      id: `receipt-demo-${i}`,
+      inquiry_id: `inquiry-demo-${i}`,
+      trader_id: 'user-trader-1',
+      farmer_id: farmerId,
+      crop_id: 'crop-wheat',
+      mandi_id: 'mandi-kanpur',
+      quantity_q: quantity,
+      price_per_q: 2420 + (i % 6) * 5,
+      receipt_path: DEMO_SLIP_URL,
+      receipt_name: `verified-purchase-${i}.jpg`,
+      receipt_hash: `demo-receipt-hash-${i}`,
+      status: 'confirmed',
+      trader_note: null,
+      created_at: minutesAgo(60 * 24 * (i % 28)),
+      reviewed_at: minutesAgo(60 * 24 * (i % 28)),
+    });
+  }
+
+  for (let i = 1; i <= 42; i++) {
+    traderReviews.push({
+      id: `trader-review-${i}`,
+      trader_id: 'user-trader-1',
+      farmer_id: `user-demo-farmer-${i}`,
+      rating: i <= 36 ? 5 : i <= 40 ? 4 : 3,
+      comment: i <= 36 ? 'Accurate weighing and timely payment.' : 'Good purchase experience.',
+      created_at: minutesAgo(60 * 24 * (i % 20)),
+    });
+  }
+
   return {
     users,
     crops,
@@ -260,7 +340,8 @@ function createSeedState() {
     trader_offers,
     trader_reports: [],
     trader_inquiries: [],
-    trader_receipts: [],
+    trader_receipts: traderReceipts,
+    trader_reviews: traderReviews,
     report_votes: [],
     crop_demands,
     sync_logs,

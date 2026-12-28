@@ -58,6 +58,30 @@ async function runSetup() {
         lng: 80.3319,
         trust_score: 91,
         organization_name: 'Kanpur Kisan FPO',
+        registered_business_name: 'Kanpur Kisan FPO',
+        shop_owner_name: 'Arvind Mishra',
+        shop_phone: '+919839011220',
+        shop_address: 'Gate 2, Kanpur Mandi, Kanpur Nagar, UP',
+        mandi_license_number: 'UP-LKD-APMC-2024-0414',
+        mandi_license_expiry: '2028-03-31',
+        mandi_license_verified: true,
+        gstin: '09AAHCK1234A1Z5',
+        gst_verified: true,
+        weighbridge_name: 'Dharm Kanta #14',
+        operating_hours: 'Mon-Sat: 06:00 AM - 07:00 PM',
+        accepting_lots_after: '05:00 PM',
+        moisture_testing_available: true,
+        bank_account_name: 'Kanpur Kisan FPO',
+        bank_account_number: 'XXXXXXXX9012',
+        bank_ifsc: 'SBIN0001234',
+        bank_name: 'State Bank of India',
+        upi_id: 'kanpurkisan@upi',
+        payment_immediate_cash: true,
+        payment_upi: true,
+        payment_rtgs_neft: true,
+        sms_alerts: true,
+        whatsapp_alerts: true,
+        auto_accept_inquiries: false,
       },
       {
         email: 'verifier@krishimulya.in',
@@ -116,6 +140,55 @@ async function runSetup() {
     const traderId = traderRes.rows[0]?.id;
     const verifierId = verifierRes.rows[0]?.id;
     const adminId = adminRes.rows[0]?.id;
+
+    if (traderId) {
+      await client.query(
+        `update public.profiles set
+          registered_business_name = $2,
+          shop_owner_name = $3,
+          shop_phone = $4,
+          shop_address = $5,
+          mandi_license_number = $6,
+          mandi_license_expiry = $7,
+          mandi_license_verified = true,
+          gstin = $8,
+          gst_verified = true,
+          weighbridge_name = $9,
+          operating_hours = $10,
+          accepting_lots_after = $11,
+          moisture_testing_available = true,
+          bank_account_name = $12,
+          bank_account_number = $13,
+          bank_ifsc = $14,
+          bank_name = $15,
+          upi_id = $16,
+          payment_immediate_cash = true,
+          payment_upi = true,
+          payment_rtgs_neft = true,
+          sms_alerts = true,
+          whatsapp_alerts = true,
+          auto_accept_inquiries = false
+         where id = $1`,
+        [
+          traderId,
+          'Kanpur Kisan FPO',
+          'Arvind Mishra',
+          '+919839011220',
+          'Gate 2, Kanpur Mandi, Kanpur Nagar, UP',
+          'UP-LKD-APMC-2024-0414',
+          '2028-03-31',
+          '09AAHCK1234A1Z5',
+          'Dharm Kanta #14',
+          'Mon-Sat: 06:00 AM - 07:00 PM',
+          '05:00 PM',
+          'Kanpur Kisan FPO',
+          'XXXXXXXX9012',
+          'SBIN0001234',
+          'State Bank of India',
+          'kanpurkisan@upi',
+        ]
+      );
+    }
 
     const SAMPLE_SLIP_URL =
       'https://res.cloudinary.com/u9srh0kb/image/upload/v1798306513/krishimulya/receipts/sample-mandi-slip.svg';
