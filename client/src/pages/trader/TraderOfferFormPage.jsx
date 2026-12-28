@@ -4,9 +4,13 @@ import { apiRequest } from '../../api/client';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { localizeMandiName } from '../../utils/i18n';
 
 export function TraderOfferFormPage() {
   const { user } = useAuth();
+  const { lang, t } = useLanguage();
+  const tx = t.traderOfferForm;
   const navigate = useNavigate();
 
   const [crops, setCrops] = useState([]);
@@ -34,7 +38,7 @@ export function TraderOfferFormPage() {
         if (cs[0]) setCrop((prev) => prev || cs[0].slug);
         if (ms[0]) setMandi((prev) => prev || ms[0].slug);
       })
-      .catch(() => {});
+      .catch((err) => setError(err.message));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -66,12 +70,12 @@ export function TraderOfferFormPage() {
   };
 
   return (
-    <MobileShell wide subtitle={user?.organization_name || 'Publish Buying Offer'}>
+    <MobileShell wide subtitle={user?.organization_name || tx.defaultSubtitle}>
       <div className="flex flex-col gap-4 lg:mx-auto lg:w-full lg:max-w-4xl">
         <div>
-          <h1 className="font-headline text-headline-md text-primary">Publish Buying Offer</h1>
+          <h1 className="font-headline text-headline-md text-primary">{tx.title}</h1>
           <p className="font-body text-[13px] text-on-surface-variant">
-            Visible immediately on Farmer Compare Mandis cards
+            {tx.description}
           </p>
         </div>
 
@@ -84,7 +88,7 @@ export function TraderOfferFormPage() {
         <form onSubmit={handleSubmit} className="soft-surface-card flex flex-col gap-3.5 rounded-[22px] p-4 lg:grid lg:grid-cols-2 lg:items-start lg:p-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-2">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Crop</span>
+              <span className="font-label text-[12px] text-on-surface-variant">{tx.crop}</span>
               <select
                 value={crop}
                 onChange={(e) => setCrop(e.target.value)}
@@ -92,14 +96,14 @@ export function TraderOfferFormPage() {
               >
                 {crops.map((c) => (
                   <option key={c.slug} value={c.slug}>
-                    {c.name_en} ({c.name_hi})
+                    {lang === 'hi' ? c.name_hi || c.name_en : c.name_en}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Mandi</span>
+              <span className="font-label text-[12px] text-on-surface-variant">{tx.mandi}</span>
               <select
                 value={mandi}
                 onChange={(e) => setMandi(e.target.value)}
@@ -107,7 +111,7 @@ export function TraderOfferFormPage() {
               >
                 {mandis.map((m) => (
                   <option key={m.slug} value={m.slug}>
-                    {m.name}
+                    {localizeMandiName(m, lang)}
                   </option>
                 ))}
               </select>
@@ -115,7 +119,7 @@ export function TraderOfferFormPage() {
           </div>
 
           <div className="flex flex-col gap-1 lg:col-span-2">
-            <span className="font-label text-[12px] text-on-surface-variant">Quality Grade</span>
+            <span className="font-label text-[12px] text-on-surface-variant">{tx.qualityGrade}</span>
             <div className="grid grid-cols-3 gap-2">
               {['A', 'B', 'C'].map((g) => (
                 <button
@@ -128,7 +132,7 @@ export function TraderOfferFormPage() {
                       : 'bg-surface-container-low border border-outline-variant text-primary'
                   }`}
                 >
-                  Grade {g}
+                  {tx.grade} {g}
                 </button>
               ))}
             </div>
@@ -136,7 +140,7 @@ export function TraderOfferFormPage() {
 
           <label className="flex flex-col gap-1">
             <span className="font-label text-[12px] text-on-surface-variant">
-              Buying Price (₹ / quintal)
+              {tx.buyingPrice}
             </span>
             <input
               type="number"
@@ -150,7 +154,7 @@ export function TraderOfferFormPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Min Qty (q)</span>
+              <span className="font-label text-[12px] text-on-surface-variant">{tx.minQty}</span>
               <input
                 type="number"
                 required
@@ -161,7 +165,7 @@ export function TraderOfferFormPage() {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="font-label text-[12px] text-on-surface-variant">Max Qty (q)</span>
+              <span className="font-label text-[12px] text-on-surface-variant">{tx.maxQty}</span>
               <input
                 type="number"
                 required
@@ -183,7 +187,7 @@ export function TraderOfferFormPage() {
                   : 'bg-surface-container-low border border-outline-variant text-on-surface-variant'
               }`}
             >
-              FPO Buyer
+              {tx.fpoBuyer}
             </button>
             <button
               type="button"
@@ -194,12 +198,12 @@ export function TraderOfferFormPage() {
                   : 'bg-surface-container-low border border-outline-variant text-on-surface-variant'
               }`}
             >
-              Private Trader
+              {tx.privateTrader}
             </button>
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="font-label text-[12px] text-on-surface-variant">Buyer / FPO Name</span>
+            <span className="font-label text-[12px] text-on-surface-variant">{tx.buyerName}</span>
             <input
               type="text"
               required
@@ -210,7 +214,7 @@ export function TraderOfferFormPage() {
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-label text-[12px] text-on-surface-variant">Contact Phone</span>
+            <span className="font-label text-[12px] text-on-surface-variant">{tx.contactPhone}</span>
             <input
               type="tel"
               value={contactPhone}
@@ -220,12 +224,12 @@ export function TraderOfferFormPage() {
           </label>
 
           <label className="flex flex-col gap-1 lg:col-span-2">
-            <span className="font-label text-[12px] text-on-surface-variant">Terms / Notes</span>
+            <span className="font-label text-[12px] text-on-surface-variant">{tx.termsNotes}</span>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Same-day RTGS payment, moisture < 12%"
+              placeholder={tx.notesPlaceholder}
               className="px-3.5 py-2.5 rounded-[14px] bg-surface-container-low border border-outline-variant"
             />
           </label>
@@ -236,7 +240,7 @@ export function TraderOfferFormPage() {
             className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-primary text-on-primary shadow-pill font-label text-label-lg transition hover:bg-primary-container disabled:opacity-60 lg:col-span-2"
           >
             <Icon name="check_circle" className="text-[20px]" />
-            <span>{submitting ? 'Publishing…' : 'Publish Offer'}</span>
+            <span>{submitting ? tx.publishing : tx.publishOffer}</span>
           </button>
         </form>
       </div>

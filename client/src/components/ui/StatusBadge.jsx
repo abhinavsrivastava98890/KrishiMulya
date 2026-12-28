@@ -23,14 +23,14 @@ const STYLES = {
   },
 };
 
-export function StatusBadge({ status }) {
+export function StatusBadge({ status, label }) {
   const cfg = STYLES[status] || STYLES.pending;
   return (
     <span
       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm ${cfg.cls}`}
     >
       <Icon name={cfg.icon} filled={status === 'verified'} className="text-[14px]" />
-      <span>{cfg.label}</span>
+      <span>{label || cfg.label}</span>
     </span>
   );
 }

@@ -699,6 +699,7 @@ export async function hydrateReports(reports) {
         mandiName: mandi?.name || 'Unknown Mandi',
         mandiSlug: mandi?.slug || '',
         cropName: crop?.name_en || 'Unknown Crop',
+        cropNameHi: crop?.name_hi || '',
         cropSlug: crop?.slug || '',
         cropIcon: crop?.icon_url || '',
         officialPrice: off ? Number(off.price_per_q) : null,
@@ -1653,7 +1654,7 @@ export async function listVotesByVoter(voterId) {
     const { rows } = await query(
       `select v.*, r.price_per_q, r.status as report_status, r.grade,
               r.verified_by_consensus, r.anomaly_score,
-              m.name as mandi_name, c.name_en as crop_name
+              m.name as mandi_name, c.name_en as crop_name, c.name_hi as crop_name_hi
        from public.report_votes v
        join public.price_reports r on r.id = v.report_id
        left join public.mandis m on m.id = r.mandi_id
@@ -1686,6 +1687,7 @@ export async function listVotesByVoter(voterId) {
         anomaly_score: Number(rep?.anomaly_score || 0),
         mandi_name: mandi?.name || 'Unknown Mandi',
         crop_name: crop?.name_en || 'Unknown Crop',
+        crop_name_hi: crop?.name_hi || '',
       };
     });
 }
