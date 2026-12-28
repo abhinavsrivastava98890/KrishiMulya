@@ -1,12 +1,13 @@
 import cors from 'cors';
 import express from 'express';
-import { checkDatabaseConnection } from './config/db.js';
+import { checkDatabaseConnection, getMissingDatabaseTables } from './config/db.js';
 import { env, isCloudinaryConfigured, isDatabaseConfigured } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import adminRoutes from './routes/admin.js';
 import authRoutes from './routes/auth.js';
 import catalogRoutes from './routes/catalog.js';
 import demandsRoutes from './routes/demands.js';
+import inquiriesRoutes from './routes/inquiries.js';
 import notificationsRoutes from './routes/notifications.js';
 import offersRoutes from './routes/offers.js';
 import pricesRoutes from './routes/prices.js';
@@ -37,18 +38,29 @@ app.use(
 
 app.get('/api/health', async (_req, res) => {
   let dbConnected = false;
+  let schemaReady = !isDatabaseConfigured;
   if (isDatabaseConfigured) {
     try {
       dbConnected = await checkDatabaseConnection();
-    } catch {
-      dbConnected = false;
+    } catch (err) {
+      console.error('[KrishiMulya] Health check database connection failed:', err.message);
+    }
+    if (dbConnected) {
+      try {
+        const missingTables = await getMissingDatabaseTables();
+        schemaReady = missingTables.length === 0;
+      } catch (err) {
+        console.error('[KrishiMulya] Health check schema readiness failed:', err.message);
+      }
     }
   }
-  res.json({
-    ok: true,
+  const ready = !isDatabaseConfigured || (dbConnected && schemaReady);
+  res.status(ready ? 200 : 503).json({
+    ok: ready,
     service: 'KrishiMulya API',
     mode: isDatabaseConfigured ? 'postgres' : 'demo',
     dbConnected,
+    schemaReady,
     storage: isCloudinaryConfigured ? 'cloudinary' : 'local',
     timestamp: new Date().toISOString(),
   });
@@ -61,6 +73,7 @@ app.use('/api', reportsRoutes);
 app.use('/api', verifierRoutes);
 app.use('/api', offersRoutes);
 app.use('/api', demandsRoutes);
+app.use('/api', inquiriesRoutes);
 app.use('/api', tradersRoutes);
 app.use('/api', adminRoutes);
 app.use('/api', notificationsRoutes);
@@ -73,6 +86,13 @@ app.listen(env.port, async () => {
   if (isDatabaseConfigured) {
     try {
       await checkDatabaseConnection();
+      const missingTables = await getMissingDatabaseTables();
+      if (missingTables.length) {
+        console.error(
+          `[KrishiMulya] Database connected but schema is incomplete. Missing tables: ${missingTables.join(', ')}. Apply server/src/db/schema.sql before using the API.`
+        );
+        return;
+      }
       console.log(
         `[KrishiMulya] API listening on http://localhost:${env.port} (PostgreSQL LIVE mode, ${storageLabel})`
       );
@@ -81,7 +101,7 @@ app.listen(env.port, async () => {
         .catch((err) => console.warn('[KrishiMulya] Cache warmup skipped:', err.message));
     } catch (err) {
       console.error(
-        `[KrishiMulya] API listening on http://localhost:${env.port} — DB connection failed:`,
+        `[KrishiMulya] API listening on http://localhost:${env.port} — database readiness check failed:`,
         err.message
       );
     }

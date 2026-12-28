@@ -11,7 +11,7 @@ The interface adapts across phone, tablet, and desktop layouts, with bottom navi
   - Net profit calculator with editable transport/fee overrides, multi-mandi breakdown, and Recharts comparison chart
   - Community price report form with receipt upload, SHA-256 duplicate detection, geolocation fallback, and anomaly checks
   - English / Hindi (`EN | हिं`) toggle
-- **Trader / FPO Panel**: Create, update price, pause/resume, and delete buying offers by crop, grade, and quantity range (shown directly on farmer comparison cards)
+- **Trader / FPO Panel**: Live buying-rate dashboard, offer management, farmer inquiries, receipt review/confirmation, crop demand, and local-rate verification. Farmers can inquire against active offers and upload purchase slips after acceptance; dashboard counts and transaction history come from the API/database, not frontend demo constants.
 - **Admin Panel**: Responsive dashboard with moderation stats, pending verification queue with receipt preview, flagged suspicious reports with anomaly reasons, and official Agmarknet rate updates
 - **Role-Based Auth**: Protected routes across all three panels with Phone Number + OTP login. Runs in local fallback mode with seeded data until `DATABASE_URL` is configured.
 
@@ -63,7 +63,8 @@ Any new 10-digit mobile number automatically creates a Farmer account.
    npm run db:setup --workspace=server
    ```
    Uses [server/src/db/schema.sql](server/src/db/schema.sql) and [server/src/db/seed.sql](server/src/db/seed.sql).
-4. Restart `npm run dev` — `/api/health` will report `"mode": "postgres"`.
+   For an existing PostgreSQL deployment, apply the updated schema before deploying the new trader dashboard; it creates the inquiry and purchase-receipt tables used by the live dashboard APIs.
+4. Restart `npm run dev` — `/api/health` reports `"mode": "postgres"`, `dbConnected`, and `schemaReady`; it returns HTTP 503 if PostgreSQL is unreachable or a required schema table is missing.
 
 ## Production Build
 ```bash

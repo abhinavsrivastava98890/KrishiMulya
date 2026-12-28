@@ -13,6 +13,7 @@ import {
   listMandis,
   listOfficialPrices,
   listReports,
+  listConfirmedTraderReceiptCounts,
   listTraderOffers,
 } from '../services/repository.js';
 
@@ -47,6 +48,8 @@ function mapTraderOffer(offer, profile, mandi) {
     shopNumber: null,
     phone: offer.contact_phone || profile?.phone || '',
     rate: Math.round(Number(offer.offer_price_per_q)),
+    minQtyQ: Number(offer.min_qty_q),
+    maxQtyQ: Number(offer.max_qty_q),
     grade: offer.grade === 'A' ? 'Grade A • Dry' : 'FAQ / Standard',
     gradeCode: offer.grade,
     payment: paymentMode(offer),
@@ -55,7 +58,7 @@ function mapTraderOffer(offer, profile, mandi) {
     trustScore: Number(profile?.trust_score || 0),
     isVerified: profile?.role === 'trader',
     confirmationsToday: 0,
-    confirmationsKnown: false,
+    confirmationsKnown: true,
     trustTag: /weighbridge|weighing/i.test(offer.notes || '') ? 'Sahi Taul (Accurate Weight)' : 'Active buyer offer',
     offerUpdatedAt: offer.updated_at || offer.created_at,
     mandiName: mandi.name,
@@ -101,6 +104,12 @@ router.get('/mandis/:mandiId/traders', requireAuth, async (req, res, next) => {
     const matchingOffers = offers.filter(
       (offer) => offer.mandi_id === mandi.id && offer.crop_id === crop.id
     );
+    const confirmationsByTrader = await listConfirmedTraderReceiptCounts({
+      traderIds: [...new Set(matchingOffers.map((offer) => offer.trader_id).filter(Boolean))],
+      cropId: crop.id,
+      mandiId: mandi.id,
+      since: new Date(`${toISTDateString()}T00:00:00+05:30`).toISOString(),
+    });
     const profiles = await Promise.all(
       [...new Set(matchingOffers.map((offer) => offer.trader_id).filter(Boolean))]
         .map((traderId) => getProfileById(traderId))
@@ -108,9 +117,10 @@ router.get('/mandis/:mandiId/traders', requireAuth, async (req, res, next) => {
     const profilesById = new Map(
       profiles.filter(Boolean).map((profile) => [profile.id, profile])
     );
-    const allTraders = matchingOffers.map((offer) =>
-      mapTraderOffer(offer, profilesById.get(offer.trader_id), mandi)
-    );
+    const allTraders = matchingOffers.map((offer) => ({
+      ...mapTraderOffer(offer, profilesById.get(offer.trader_id), mandi),
+      confirmationsToday: confirmationsByTrader.get(offer.trader_id) || 0,
+    }));
     const rates = allTraders.map((trader) => trader.rate);
     const modalRate = median(rates);
     const officialRows = officialPrices.filter(

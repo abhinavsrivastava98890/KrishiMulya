@@ -8,7 +8,7 @@ import {
   VALIDATOR_TRUST_THRESHOLD,
 } from './consensusEngine.js';
 import { resolveReceiptUrl } from './storageService.js';
-import { toISTDateString } from './validation.js';
+import { httpError, toISTDateString } from './validation.js';
 
 // In-memory TTL + single-flight cache to eliminate repeated remote DB round-trips.
 // Automatically invalidated on every write mutation so live updates stay immediate.
@@ -160,6 +160,24 @@ function normalizeOffer(row) {
     offer_price_per_q: Number(row.offer_price_per_q),
     min_qty_q: Number(row.min_qty_q),
     max_qty_q: Number(row.max_qty_q),
+  };
+}
+
+function normalizeTraderInquiry(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    quantity_q: Number(row.quantity_q),
+    offer_price_per_q: Number(row.offer_price_per_q),
+  };
+}
+
+function normalizeTraderReceipt(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    quantity_q: Number(row.quantity_q),
+    price_per_q: Number(row.price_per_q),
   };
 }
 
@@ -947,6 +965,344 @@ export async function deleteTraderOffer(id) {
   if (idx === -1) return false;
   demoStore.trader_offers.splice(idx, 1);
   return true;
+}
+
+export async function findPendingTraderInquiry({ offerId, farmerId }) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select id from public.trader_inquiries
+       where offer_id = $1 and farmer_id = $2 and status = 'pending'
+       limit 1`,
+      [offerId, farmerId]
+    );
+    return rows[0] || null;
+  }
+  return demoStore.trader_inquiries.find(
+    (item) =>
+      item.offer_id === offerId &&
+      item.farmer_id === farmerId &&
+      item.status === 'pending'
+  ) || null;
+}
+
+export async function createTraderInquiry(record) {
+  if (isDatabaseConfigured) {
+    try {
+      const { rows } = await query(
+        `insert into public.trader_inquiries
+          (offer_id, trader_id, farmer_id, crop_id, mandi_id, grade, quantity_q,
+           offer_price_per_q, message)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         returning *`,
+        [
+          record.offer_id,
+          record.trader_id,
+          record.farmer_id,
+          record.crop_id,
+          record.mandi_id,
+          record.grade,
+          record.quantity_q,
+          record.offer_price_per_q,
+          record.message || null,
+        ]
+      );
+      return normalizeTraderInquiry(rows[0]);
+    } catch (err) {
+      if (err?.code === '23505') {
+        throw httpError(409, 'You already have a pending inquiry for this offer.');
+      }
+      throw err;
+    }
+  }
+  const now = new Date().toISOString();
+  const created = {
+    id: generateId('inquiry'),
+    status: 'pending',
+    created_at: now,
+    updated_at: now,
+    responded_at: null,
+    ...record,
+  };
+  demoStore.trader_inquiries.unshift(created);
+  return normalizeTraderInquiry(created);
+}
+
+export async function listTraderInquiries(traderId) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select i.*, f.full_name as farmer_name, f.phone as farmer_phone,
+              c.name_en as crop_name, m.name as mandi_name
+       from public.trader_inquiries i
+       join public.profiles f on f.id = i.farmer_id
+       join public.crops c on c.id = i.crop_id
+       join public.mandis m on m.id = i.mandi_id
+       where i.trader_id = $1
+       order by i.created_at desc`,
+      [traderId]
+    );
+    return rows.map(normalizeTraderInquiry);
+  }
+  return demoStore.trader_inquiries
+    .filter((item) => item.trader_id === traderId)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .map((item) => {
+      const farmer = demoStore.users.find((user) => user.id === item.farmer_id);
+      const crop = demoStore.crops.find((entry) => entry.id === item.crop_id);
+      const mandi = demoStore.mandis.find((entry) => entry.id === item.mandi_id);
+      return normalizeTraderInquiry({
+        ...item,
+        farmer_name: farmer?.full_name || '',
+        farmer_phone: farmer?.phone || '',
+        crop_name: crop?.name_en || '',
+        mandi_name: mandi?.name || '',
+      });
+    });
+}
+
+export async function listFarmerInquiries(farmerId) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select i.*, t.full_name as trader_name, t.phone as trader_phone,
+              c.name_en as crop_name, m.name as mandi_name,
+              r.id as receipt_id, r.status as receipt_status,
+              r.receipt_name, r.receipt_path, r.quantity_q as receipt_quantity_q,
+              r.price_per_q as receipt_price_per_q, r.trader_note
+       from public.trader_inquiries i
+       join public.profiles t on t.id = i.trader_id
+       join public.crops c on c.id = i.crop_id
+       join public.mandis m on m.id = i.mandi_id
+       left join public.trader_receipts r on r.inquiry_id = i.id
+       where i.farmer_id = $1
+       order by i.created_at desc`,
+      [farmerId]
+    );
+    return Promise.all(rows.map(async (row) => ({
+      ...normalizeTraderInquiry(row),
+      receipt_quantity_q: row.receipt_quantity_q === null ? null : Number(row.receipt_quantity_q),
+      receipt_price_per_q: row.receipt_price_per_q === null ? null : Number(row.receipt_price_per_q),
+      receiptUrl: await resolveReceiptUrl(row.receipt_path),
+    })));
+  }
+
+  const rows = demoStore.trader_inquiries
+    .filter((item) => item.farmer_id === farmerId)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return Promise.all(rows.map(async (item) => {
+    const trader = demoStore.users.find((user) => user.id === item.trader_id);
+    const crop = demoStore.crops.find((entry) => entry.id === item.crop_id);
+    const mandi = demoStore.mandis.find((entry) => entry.id === item.mandi_id);
+    const receipt = demoStore.trader_receipts.find((entry) => entry.inquiry_id === item.id);
+    return {
+      ...normalizeTraderInquiry(item),
+      trader_name: trader?.organization_name || trader?.full_name || '',
+      trader_phone: trader?.phone || '',
+      crop_name: crop?.name_en || '',
+      mandi_name: mandi?.name || '',
+      receipt_id: receipt?.id || null,
+      receipt_status: receipt?.status || null,
+      receipt_name: receipt?.receipt_name || null,
+      receipt_path: receipt?.receipt_path || null,
+      receipt_quantity_q: receipt ? Number(receipt.quantity_q) : null,
+      receipt_price_per_q: receipt ? Number(receipt.price_per_q) : null,
+      trader_note: receipt?.trader_note || null,
+      receiptUrl: await resolveReceiptUrl(receipt?.receipt_path || null),
+    };
+  }));
+}
+
+export async function getTraderInquiryById(id) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      'select * from public.trader_inquiries where id = $1 limit 1',
+      [id]
+    );
+    return normalizeTraderInquiry(rows[0] || null);
+  }
+  return normalizeTraderInquiry(
+    demoStore.trader_inquiries.find((item) => item.id === id) || null
+  );
+}
+
+export async function updateTraderInquiryStatus(id, traderId, status) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `update public.trader_inquiries
+       set status = $3, updated_at = now(), responded_at = now()
+       where id = $1 and trader_id = $2 and status = 'pending'
+       returning *`,
+      [id, traderId, status]
+    );
+    return normalizeTraderInquiry(rows[0] || null);
+  }
+  const inquiry = demoStore.trader_inquiries.find(
+    (item) => item.id === id && item.trader_id === traderId && item.status === 'pending'
+  );
+  if (!inquiry) return null;
+  inquiry.status = status;
+  inquiry.updated_at = new Date().toISOString();
+  inquiry.responded_at = inquiry.updated_at;
+  return normalizeTraderInquiry(inquiry);
+}
+
+export async function listTraderReceipts(traderId) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select r.*, f.full_name as farmer_name, f.phone as farmer_phone,
+              c.name_en as crop_name, m.name as mandi_name
+       from public.trader_receipts r
+       join public.profiles f on f.id = r.farmer_id
+       join public.crops c on c.id = r.crop_id
+       join public.mandis m on m.id = r.mandi_id
+       where r.trader_id = $1
+       order by r.created_at desc`,
+      [traderId]
+    );
+    return Promise.all(rows.map(async (row) => ({
+      ...normalizeTraderReceipt(row),
+      receiptUrl: await resolveReceiptUrl(row.receipt_path),
+    })));
+  }
+  return Promise.all(
+    demoStore.trader_receipts
+      .filter((item) => item.trader_id === traderId)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map(async (item) => {
+        const farmer = demoStore.users.find((user) => user.id === item.farmer_id);
+        const crop = demoStore.crops.find((entry) => entry.id === item.crop_id);
+        const mandi = demoStore.mandis.find((entry) => entry.id === item.mandi_id);
+        return {
+          ...normalizeTraderReceipt(item),
+          farmer_name: farmer?.full_name || '',
+          farmer_phone: farmer?.phone || '',
+          crop_name: crop?.name_en || '',
+          mandi_name: mandi?.name || '',
+          receiptUrl: await resolveReceiptUrl(item.receipt_path),
+        };
+      })
+  );
+}
+
+export async function listConfirmedTraderReceiptCounts({ traderIds, cropId, mandiId, since }) {
+  if (!traderIds.length) return new Map();
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `select trader_id, count(*)::int as count
+       from public.trader_receipts
+       where trader_id = any($1::uuid[])
+         and crop_id = $2
+         and mandi_id = $3
+         and status = 'confirmed'
+         and reviewed_at >= $4
+       group by trader_id`,
+      [traderIds, cropId, mandiId, since]
+    );
+    return new Map(rows.map((row) => [row.trader_id, Number(row.count)]));
+  }
+  const counts = new Map();
+  for (const receipt of demoStore.trader_receipts) {
+    if (
+      traderIds.includes(receipt.trader_id) &&
+      receipt.crop_id === cropId &&
+      receipt.mandi_id === mandiId &&
+      receipt.status === 'confirmed' &&
+      receipt.reviewed_at >= since
+    ) {
+      counts.set(receipt.trader_id, (counts.get(receipt.trader_id) || 0) + 1);
+    }
+  }
+  return counts;
+}
+
+export async function getTraderReceiptById(id) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      'select * from public.trader_receipts where id = $1 limit 1',
+      [id]
+    );
+    return normalizeTraderReceipt(rows[0] || null);
+  }
+  return normalizeTraderReceipt(
+    demoStore.trader_receipts.find((item) => item.id === id) || null
+  );
+}
+
+export async function getTraderReceiptByInquiryId(inquiryId) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      'select * from public.trader_receipts where inquiry_id = $1 limit 1',
+      [inquiryId]
+    );
+    return normalizeTraderReceipt(rows[0] || null);
+  }
+  return normalizeTraderReceipt(
+    demoStore.trader_receipts.find((item) => item.inquiry_id === inquiryId) || null
+  );
+}
+
+export async function createTraderReceipt(record) {
+  if (isDatabaseConfigured) {
+    try {
+      const { rows } = await query(
+        `insert into public.trader_receipts
+          (inquiry_id, trader_id, farmer_id, crop_id, mandi_id, quantity_q,
+           price_per_q, receipt_path, receipt_name, receipt_hash)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+         returning *`,
+        [
+          record.inquiry_id,
+          record.trader_id,
+          record.farmer_id,
+          record.crop_id,
+          record.mandi_id,
+          record.quantity_q,
+          record.price_per_q,
+          record.receipt_path,
+          record.receipt_name,
+          record.receipt_hash,
+        ]
+      );
+      return normalizeTraderReceipt(rows[0]);
+    } catch (err) {
+      if (err?.code === '23505') {
+        throw httpError(409, 'A receipt has already been submitted for this inquiry.');
+      }
+      throw err;
+    }
+  }
+  if (demoStore.trader_receipts.some((item) => item.inquiry_id === record.inquiry_id)) {
+    throw httpError(409, 'A receipt has already been submitted for this inquiry.');
+  }
+  const created = {
+    id: generateId('receipt'),
+    status: 'pending',
+    trader_note: null,
+    created_at: new Date().toISOString(),
+    reviewed_at: null,
+    ...record,
+  };
+  demoStore.trader_receipts.unshift(created);
+  return normalizeTraderReceipt(created);
+}
+
+export async function updateTraderReceiptStatus(id, traderId, status, traderNote = null) {
+  if (isDatabaseConfigured) {
+    const { rows } = await query(
+      `update public.trader_receipts
+       set status = $3, trader_note = $4, reviewed_at = now()
+       where id = $1 and trader_id = $2 and status = 'pending'
+       returning *`,
+      [id, traderId, status, traderNote]
+    );
+    return normalizeTraderReceipt(rows[0] || null);
+  }
+  const receipt = demoStore.trader_receipts.find(
+    (item) => item.id === id && item.trader_id === traderId && item.status === 'pending'
+  );
+  if (!receipt) return null;
+  receipt.status = status;
+  receipt.trader_note = traderNote;
+  receipt.reviewed_at = new Date().toISOString();
+  return normalizeTraderReceipt(receipt);
 }
 
 export async function createNotification(record) {

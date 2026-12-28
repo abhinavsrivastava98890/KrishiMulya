@@ -3,6 +3,24 @@ import { env, isDatabaseConfigured } from './env.js';
 
 const { Pool } = pg;
 
+const REQUIRED_DATABASE_TABLES = [
+  'profiles',
+  'otp_codes',
+  'crops',
+  'mandis',
+  'official_prices',
+  'price_reports',
+  'trader_offers',
+  'trader_reports',
+  'trader_inquiries',
+  'trader_receipts',
+  'notifications',
+  'audit_logs',
+  'report_votes',
+  'crop_demands',
+  'sync_logs',
+];
+
 function needsSsl(url) {
   if (!url) return false;
   return !(url.includes('localhost') || url.includes('127.0.0.1'));
@@ -68,4 +86,16 @@ export async function checkDatabaseConnection() {
   if (!pool) return false;
   await pool.query('select 1');
   return true;
+}
+
+export async function getMissingDatabaseTables() {
+  if (!pool) return [];
+  const { rows } = await query(
+    `select expected.table_name
+     from unnest($1::text[]) as expected(table_name)
+     where to_regclass('public.' || expected.table_name) is null
+     order by expected.table_name`,
+    [REQUIRED_DATABASE_TABLES]
+  );
+  return rows.map((row) => row.table_name);
 }

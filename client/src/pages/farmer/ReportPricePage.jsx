@@ -555,7 +555,7 @@ export function ReportPricePage() {
 
               <fieldset className="flex flex-col gap-1.5">
                 <legend className="mb-1 font-label text-[12px] font-semibold text-primary">{copy.grade}</legend>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-3 gap-2">
                   {['A', 'B', 'C'].map((value, index) => (
                     <button
                       key={value}
@@ -625,7 +625,7 @@ export function ReportPricePage() {
                 />
               </label>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-3">
                 <label className="flex min-w-0 flex-col gap-1.5">
                   <span className="font-label text-[12px] font-semibold text-primary">{copy.price}</span>
                   <span className={`flex min-h-11 items-center rounded-[10px] border bg-white px-3 focus-within:ring-2 ${
