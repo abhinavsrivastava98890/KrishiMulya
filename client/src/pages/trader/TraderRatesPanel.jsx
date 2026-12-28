@@ -82,12 +82,16 @@ function RateEditor({ offer, onCancel, onSave, saving }) {
 
 export function TraderRatesPanel({
   offers,
+  inquiries,
   receipts,
   loading,
   offersError,
+  inquiriesLoading,
+  inquiriesError,
   workflowLoading,
   workflowError,
   onRefresh,
+  onViewInquiries,
   onViewReceipts,
 }) {
   const [benchmarks, setBenchmarks] = useState({});
@@ -181,6 +185,27 @@ export function TraderRatesPanel({
     return searchText.includes(query.trim().toLowerCase());
   }), [offers, statusFilter, gradeFilter, query]);
 
+  const inquiriesByOffer = useMemo(() => {
+    const grouped = new Map();
+    for (const inquiry of inquiries) {
+      if (!inquiry.offer_id) continue;
+      const current = grouped.get(inquiry.offer_id) || [];
+      current.push(inquiry);
+      grouped.set(inquiry.offer_id, current);
+    }
+    return grouped;
+  }, [inquiries]);
+
+  const receiptsByInquiry = useMemo(() => {
+    const grouped = new Map();
+    for (const receipt of receipts) {
+      const current = grouped.get(receipt.inquiry_id) || [];
+      current.push(receipt);
+      grouped.set(receipt.inquiry_id, current);
+    }
+    return grouped;
+  }, [receipts]);
+
   const activeOffers = offers.filter((offer) => offer.is_active);
   const benchmarkMatches = activeOffers
     .map((offer) => ({ offer, benchmark: benchmarks[offerKey(offer)] }))
@@ -195,11 +220,6 @@ export function TraderRatesPanel({
   const latestOffers = [...offers]
     .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
     .slice(0, 5);
-  const comparableOffers = activeOffers
-    .map((offer) => ({ offer, benchmark: benchmarks[offerKey(offer)] }))
-    .filter((entry) => entry.benchmark?.price > 0)
-    .slice(0, 5);
-
   const toggleSelected = (id) => {
     setSelectedIds((current) => current.includes(id)
       ? current.filter((value) => value !== id)
@@ -394,122 +414,204 @@ export function TraderRatesPanel({
             {!offers.length && <Link to="/trader/new" className="mt-3 inline-flex min-h-[38px] items-center rounded-full bg-primary px-4 text-xs font-semibold text-on-primary">Add your first rate</Link>}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] text-left text-xs">
-              <thead className="bg-surface-container-low text-[10px] uppercase tracking-wide text-on-surface-variant">
-                <tr>
-                  <th className="w-9 px-3 py-2.5"><span className="sr-only">Select</span></th>
-                  <th className="px-3 py-2.5">Crop &amp; grade</th>
-                  <th className="px-3 py-2.5">Your buying rate</th>
-                  <th className="px-3 py-2.5">Mandi reference</th>
-                  <th className="px-3 py-2.5">Farmer confirmations</th>
-                  <th className="px-3 py-2.5">Live status</th>
-                  <th className="px-3 py-2.5">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/60">
-                {filteredOffers.map((offer) => {
-                  const benchmark = benchmarks[offerKey(offer)];
-                  const todayCount = receipts.filter((receipt) =>
-                    receipt.status === 'confirmed' &&
-                    receipt.crop_id === offer.crop_id &&
-                    receipt.mandi_id === offer.mandi_id &&
-                    isTodayInIndia(receipt.reviewed_at)
-                  ).length;
-                  return (
-                    <tr key={offer.id} className="align-middle">
-                      <td className="px-3 py-3">
-                        <input type="checkbox" aria-label={`Select ${offer.cropName} ${offer.grade} rate`} checked={selectedIds.includes(offer.id)} disabled={!offer.is_active} onChange={() => toggleSelected(offer.id)} className="rounded border-outline-variant text-leaf focus:ring-leaf/30 disabled:opacity-40" />
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-2.5">
-                          {offer.cropIcon ? <img src={offer.cropIcon} alt="" className="h-9 w-9 rounded-xl border border-outline-variant object-cover" /> : <span className="grid h-9 w-9 place-items-center rounded-xl bg-sprout text-leaf"><Icon name="grass" className="text-[18px]" /></span>}
+          <div className="flex flex-col gap-3 p-3 sm:p-4">
+            {filteredOffers.map((offer) => {
+              const benchmark = benchmarks[offerKey(offer)];
+              const offerInquiries = inquiriesByOffer.get(offer.id) || [];
+              const pendingCount = offerInquiries.filter((inquiry) => inquiry.status === 'pending').length;
+              const acceptedInquiries = offerInquiries.filter((inquiry) => inquiry.status === 'accepted');
+              const rejectedCount = offerInquiries.filter((inquiry) => inquiry.status === 'rejected').length;
+              const decidedCount = acceptedInquiries.length + rejectedCount;
+              const acceptedPercent = decidedCount
+                ? Math.round((acceptedInquiries.length / decidedCount) * 100)
+                : 0;
+              const linkedReceipts = offerInquiries.flatMap((inquiry) => receiptsByInquiry.get(inquiry.id) || []);
+              const confirmedReceipts = linkedReceipts.filter((receipt) => receipt.status === 'confirmed');
+              const confirmedQuantity = confirmedReceipts.reduce((sum, receipt) => sum + Number(receipt.quantity_q || 0), 0);
+
+              return (
+                <article
+                  key={offer.id}
+                  className={`overflow-hidden rounded-[18px] border shadow-sm ${
+                    offer.is_active
+                      ? 'border-leaf/25 bg-gradient-to-r from-[#F0F7F1] via-white to-[#F5FAF5]'
+                      : 'border-outline-variant bg-surface-container-low/70'
+                  }`}
+                >
+                  <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,1fr)_190px] lg:items-center">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${offer.cropName} ${offer.grade} rate`}
+                        checked={selectedIds.includes(offer.id)}
+                        disabled={!offer.is_active}
+                        onChange={() => toggleSelected(offer.id)}
+                        className="mt-1 shrink-0 rounded border-outline-variant text-leaf focus:ring-leaf/30 disabled:opacity-40"
+                      />
+                      {offer.cropIcon ? (
+                        <img src={offer.cropIcon} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-outline-variant bg-white object-cover" />
+                      ) : (
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sprout text-leaf">
+                          <Icon name="grass" className="text-[21px]" />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-headline text-[15px] font-semibold text-primary">
+                            {offer.cropName} · Grade {offer.grade}
+                          </h3>
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold ${offer.is_active ? 'bg-sprout text-primary' : 'bg-surface-container text-on-surface-variant'}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${offer.is_active ? 'bg-leaf' : 'bg-outline'}`} />
+                            {offer.is_active ? 'Live' : 'Paused'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-on-surface-variant">{offer.mandiName} · {offer.buyer_name}</p>
+                        <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
                           <div>
-                            <p className="font-semibold text-primary">{offer.cropName} · Grade {offer.grade}</p>
-                            <p className="text-[10px] text-on-surface-variant">{offer.mandiName}</p>
+                            <p className="font-headline text-[20px] font-semibold leading-none tabular-nums text-primary">
+                              {formatINR(offer.offer_price_per_q)} <span className="text-[11px] font-normal text-on-surface-variant">/ q</span>
+                            </p>
+                            <p className="mt-1 text-[10px] text-on-surface-variant">Buying rate · Updated {timeAgo(offer.updated_at)}</p>
+                          </div>
+                          <div className="border-l border-outline-variant pl-3">
+                            {benchmark ? (
+                              <>
+                                <p className="text-[12px] font-medium tabular-nums text-primary">
+                                  Mandi ref. {formatINR(benchmark.price)}
+                                  <span className={`ml-1 text-[10px] ${Number(offer.offer_price_per_q) >= benchmark.price ? 'text-leaf' : 'text-[#B54736]'}`}>
+                                    ({formatSignedINR(Number(offer.offer_price_per_q) - benchmark.price)})
+                                  </span>
+                                </p>
+                                <p className="text-[10px] text-on-surface-variant">{benchmark.source}</p>
+                              </>
+                            ) : (
+                              <p className="text-[10px] text-on-surface-variant">
+                                {benchmarkLoading ? 'Loading mandi reference…' : 'Mandi reference unavailable'}
+                              </p>
+                            )}
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="font-headline text-sm font-semibold tabular-nums text-primary">{formatINR(offer.offer_price_per_q)}<span className="ml-1 text-[10px] font-normal text-on-surface-variant">/ q</span></p>
-                        <p className="mt-0.5 text-[10px] text-on-surface-variant">{offer.min_qty_q}–{offer.max_qty_q} q · Updated {timeAgo(offer.updated_at)}</p>
-                      </td>
-                      <td className="px-3 py-3">
-                        {benchmark ? (
-                          <>
-                            <p className="font-medium tabular-nums text-primary">{formatINR(benchmark.price)} <span className={`text-[10px] ${Number(offer.offer_price_per_q) >= benchmark.price ? 'text-leaf' : 'text-[#B54736]'}`}>({formatSignedINR(Number(offer.offer_price_per_q) - benchmark.price)})</span></p>
-                            <p className="text-[10px] text-on-surface-variant">{benchmark.source}</p>
-                          </>
-                        ) : <p className="text-[10px] text-on-surface-variant">{benchmarkLoading ? 'Checking…' : 'No current reference'}</p>}
-                      </td>
-                      <td className="px-3 py-3">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] ${todayCount ? 'bg-sprout text-primary' : 'bg-surface-container text-on-surface-variant'}`}>
-                          {workflowLoading ? 'Loading…' : workflowError ? 'Unavailable' : `${todayCount} today`}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3">
-                        <button type="button" disabled={actingId === offer.id} onClick={() => toggleOffer(offer)} aria-label={`${offer.is_active ? 'Pause' : 'Activate'} ${offer.cropName} rate`} aria-pressed={offer.is_active} className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-full px-2.5 text-[10px] font-semibold disabled:opacity-50 ${offer.is_active ? 'bg-sprout text-primary' : 'bg-surface-container text-on-surface-variant'}`}>
-                          <span className={`h-2 w-2 rounded-full ${offer.is_active ? 'bg-leaf' : 'bg-outline'}`} />{offer.is_active ? 'Live' : 'Paused'}
+                        <p className="mt-2 text-[10px] text-on-surface-variant">
+                          Lot size: {offer.min_qty_q}–{offer.max_qty_q} q · {offer.notes || 'No additional terms'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 rounded-xl border border-primary/[0.07] bg-white/80 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[11px] font-semibold text-primary">Farmer activity</p>
+                        {inquiriesLoading ? (
+                          <span className="text-[10px] text-on-surface-variant">Loading inquiries…</span>
+                        ) : inquiriesError ? (
+                          <span className="text-[10px] text-on-surface-variant">Inquiries unavailable</span>
+                        ) : (
+                          <span className="rounded-full bg-sprout px-2.5 py-1 text-[10px] font-medium text-primary">
+                            {offerInquiries.length} {offerInquiries.length === 1 ? 'inquiry' : 'inquiries'}
+                          </span>
+                        )}
+                      </div>
+                      {inquiriesLoading ? (
+                        <div className="mt-3 h-2 animate-pulse rounded-full bg-surface-container" />
+                      ) : inquiriesError ? (
+                        <p role="alert" className="mt-2 text-[10px] text-on-error-container">{inquiriesError}</p>
+                      ) : offerInquiries.length ? (
+                        <>
+                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-on-surface-variant">
+                            <span><strong className="text-primary">{acceptedInquiries.length}</strong> accepted</span>
+                            <span><strong className="text-primary">{pendingCount}</strong> pending</span>
+                            <span><strong className="text-primary">{rejectedCount}</strong> declined</span>
+                          </div>
+                          {decidedCount > 0 ? (
+                            <div className="mt-2">
+                              <div className="mb-1 flex justify-between text-[9px] text-on-surface-variant">
+                                <span>Accepted of decided inquiries</span>
+                                <span className="font-semibold tabular-nums text-primary">{acceptedPercent}%</span>
+                              </div>
+                              <div
+                                role="progressbar"
+                                aria-label={`${acceptedPercent}% of decided inquiries accepted`}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={acceptedPercent}
+                                className="h-1.5 overflow-hidden rounded-full bg-surface-container"
+                              >
+                                <div className="h-full rounded-full bg-leaf transition-[width]" style={{ width: `${acceptedPercent}%` }} />
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-[9px] text-on-surface-variant">Awaiting trader responses.</p>
+                          )}
+                        </>
+                      ) : (
+                        <p className="mt-2 text-[10px] text-on-surface-variant">No farmer inquiries yet.</p>
+                      )}
+                      {!workflowLoading && !workflowError && !inquiriesLoading && !inquiriesError && (
+                        <p className="mt-2 border-t border-outline-variant/60 pt-2 text-[10px] text-on-surface-variant">
+                          {confirmedReceipts.length
+                            ? `${confirmedReceipts.length} confirmed receipt${confirmedReceipts.length === 1 ? '' : 's'} · ${confirmedQuantity.toLocaleString('en-IN')} q confirmed`
+                            : 'No confirmed purchase receipts'}
+                        </p>
+                      )}
+                      {workflowError && (
+                        <p role="alert" className="mt-2 border-t border-outline-variant/60 pt-2 text-[10px] text-on-error-container">
+                          Receipt activity unavailable.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-2 border-t border-outline-variant/70 pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+                      <button
+                        type="button"
+                        onClick={onViewInquiries}
+                        className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-on-primary shadow-sm transition hover:bg-primary-container"
+                      >
+                        <Icon name="groups" className="text-[17px]" />
+                        View Inquiries{!inquiriesLoading && !inquiriesError ? ` (${offerInquiries.length})` : ''}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actingId === offer.id}
+                        onClick={() => toggleOffer(offer)}
+                        aria-label={`${offer.is_active ? 'Pause' : 'Activate'} ${offer.cropName} rate`}
+                        aria-pressed={offer.is_active}
+                        className="min-h-[36px] rounded-xl border border-outline-variant bg-white px-3 text-xs font-medium text-primary transition hover:bg-surface-container-low disabled:opacity-50"
+                      >
+                        {actingId === offer.id ? 'Saving…' : offer.is_active ? 'Pause Rate' : 'Activate Rate'}
+                      </button>
+                      <div className="flex items-center justify-center gap-4">
+                        <button
+                          type="button"
+                          onClick={() => { setEditingId(editingId === offer.id ? null : offer.id); setError(''); }}
+                          className="inline-flex min-h-[32px] items-center gap-1 px-2 text-[11px] font-medium text-primary hover:text-leaf"
+                        >
+                          <Icon name="edit" className="text-[15px]" /> {editingId === offer.id ? 'Close edit' : 'Edit'}
                         </button>
-                      </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <button type="button" onClick={() => { setEditingId(editingId === offer.id ? null : offer.id); setError(''); }} className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-outline-variant px-2.5 text-[10px] font-medium text-primary hover:bg-surface-container-low">
-                            <Icon name="edit" className="text-[15px]" /> Edit
-                          </button>
-                          <button type="button" disabled={actingId === offer.id} onClick={() => deleteOffer(offer)} className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-error-container px-2.5 text-[10px] font-medium text-on-error-container disabled:opacity-50">
-                            <Icon name="delete" className="text-[15px]" /> Remove
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {editingId && (() => {
-              const offer = filteredOffers.find((item) => item.id === editingId);
-              return offer ? (
-                <div className="border-t border-outline-variant/70 p-3">
-                  <p className="mb-2 text-xs font-semibold text-primary">Edit {offer.cropName} · {offer.mandiName}</p>
-                  <RateEditor offer={offer} saving={savingId === offer.id} onCancel={() => setEditingId(null)} onSave={(patch) => saveOffer(offer, patch)} />
-                </div>
-              ) : null;
-            })()}
+                        <button
+                          type="button"
+                          disabled={actingId === offer.id}
+                          onClick={() => deleteOffer(offer)}
+                          className="inline-flex min-h-[32px] items-center gap-1 px-2 text-[11px] font-medium text-on-error-container hover:underline disabled:opacity-50"
+                        >
+                          <Icon name="delete" className="text-[15px]" /> Remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  {editingId === offer.id && (
+                    <div className="border-t border-outline-variant/70 bg-white/70 p-3 sm:px-5">
+                      <p className="mb-2 text-xs font-semibold text-primary">Edit {offer.cropName} · {offer.mandiName}</p>
+                      <RateEditor offer={offer} saving={savingId === offer.id} onCancel={() => setEditingId(null)} onSave={(patch) => saveOffer(offer, patch)} />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-5">
-        <article className="soft-surface-card rounded-[18px] border border-primary/[0.07] p-4 xl:col-span-3">
-          <div className="mb-3">
-            <h2 className="font-headline text-title-sm text-primary">Live Rate vs Mandi Benchmark</h2>
-            <p className="text-[11px] text-on-surface-variant">Current offer and latest available official/verified mandi reference; no historical offer prices are stored.</p>
-          </div>
-          {benchmarkLoading ? <p className="py-5 text-sm text-on-surface-variant">Loading current comparisons…</p> : comparableOffers.length === 0 ? (
-            <p className="rounded-xl bg-surface-container-low px-3 py-4 text-sm text-on-surface-variant">{activeOffers.length ? 'No current mandi reference is available for these active offers.' : 'Publish a live rate to see its mandi comparison.'}</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {comparableOffers.map(({ offer, benchmark }) => {
-                const maxValue = Math.max(Number(offer.offer_price_per_q), benchmark.price);
-                return (
-                  <div key={offer.id}>
-                    <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
-                      <span className="truncate font-medium text-primary">{offer.cropName} · Grade {offer.grade} <span className="font-normal text-on-surface-variant">· {offer.mandiName}</span></span>
-                      <span className="shrink-0 tabular-nums text-on-surface-variant">{formatSignedINR(Number(offer.offer_price_per_q) - benchmark.price)}</span>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2"><span className="w-14 text-[9px] text-on-surface-variant">Your rate</span><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-container"><div className="h-full rounded-full bg-leaf" style={{ width: `${Math.max(3, (Number(offer.offer_price_per_q) / maxValue) * 100)}%` }} /></div><span className="w-16 text-right text-[10px] tabular-nums text-primary">{formatINR(offer.offer_price_per_q)}</span></div>
-                      <div className="flex items-center gap-2"><span className="w-14 text-[9px] text-on-surface-variant">Mandi ref.</span><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-container"><div className="h-full rounded-full bg-[#D6A444]" style={{ width: `${Math.max(3, (benchmark.price / maxValue) * 100)}%` }} /></div><span className="w-16 text-right text-[10px] tabular-nums text-primary">{formatINR(benchmark.price)}</span></div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </article>
-
-        <article className="soft-surface-card rounded-[18px] border border-primary/[0.07] p-4 xl:col-span-2">
+      <section className="grid gap-4">
+        <article className="soft-surface-card rounded-[18px] border border-primary/[0.07] p-4">
           <div className="mb-3 flex items-start justify-between gap-2">
             <div>
               <h2 className="font-headline text-title-sm text-primary">Latest Rate Updates</h2>
