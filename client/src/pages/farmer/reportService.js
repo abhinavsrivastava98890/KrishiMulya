@@ -70,6 +70,9 @@ export async function loadReportDashboard(_userId, baseScore = 60, lang = 'en') 
   if (cropsResult.status === 'rejected') warnings.push(`Crop list failed: ${cropsResult.reason?.message}`);
   if (mandisResult.status === 'rejected') warnings.push(`Mandi list failed: ${mandisResult.reason?.message}`);
   if (reportsResult.status === 'rejected') warnings.push(`Recent reports failed: ${reportsResult.reason?.message}`);
+  if (queueResult.status === 'rejected' && queueResult.reason?.status !== 403) {
+    warnings.push(`Verifier queue failed: ${queueResult.reason?.message || 'Unexpected API error'}`);
+  }
 
   return {
     crops,

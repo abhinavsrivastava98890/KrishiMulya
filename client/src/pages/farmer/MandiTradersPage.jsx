@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { apiRequest } from '../../api/client';
 import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
+import { useAuth } from '../../context/AuthContext';
 import { formatINR, formatSignedINR, timeAgo } from '../../utils/format';
 import { getMandiTraders, submitTraderReport } from './prices/tradersService';
 
@@ -37,7 +39,7 @@ function SummaryCard({ title, icon, value, detail, pill, gold = false }) {
   );
 }
 
-function TraderCard({ trader, mandi, referenceRate, referenceLabel, onReport }) {
+function TraderCard({ trader, mandi, referenceRate, referenceLabel, onReport, onInquiry, canInquire }) {
   const flagged = Boolean(trader.isBaitWarning);
   const diff = Number(trader.rate || 0) - referenceRate;
   const directionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${mandi.name} Shop ${trader.shopNumber || ''}`)}`;
@@ -145,6 +147,16 @@ function TraderCard({ trader, mandi, referenceRate, referenceLabel, onReport }) 
               Directions{trader.shopNumber ? ` (Shop #${trader.shopNumber})` : ''}
             </a>
           )}
+          {canInquire && trader.traderId && (
+            <button
+              type="button"
+              onClick={() => onInquiry(trader)}
+              className="col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-leaf/30 bg-sprout px-3 text-[12px] font-semibold text-primary sm:col-span-1"
+            >
+              <Icon name="send" className="text-[15px]" />
+              Send Inquiry
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -152,6 +164,7 @@ function TraderCard({ trader, mandi, referenceRate, referenceLabel, onReport }) 
 }
 
 export function MandiTradersPage() {
+  const { user } = useAuth();
   const { mandiId } = useParams();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -170,6 +183,11 @@ export function MandiTradersPage() {
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [reportError, setReportError] = useState('');
   const [toast, setToast] = useState('');
+  const [inquiryTarget, setInquiryTarget] = useState(null);
+  const [inquiryQuantity, setInquiryQuantity] = useState('');
+  const [inquiryMessage, setInquiryMessage] = useState('');
+  const [inquiryError, setInquiryError] = useState('');
+  const [inquirySubmitting, setInquirySubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -233,7 +251,31 @@ export function MandiTradersPage() {
     }
   };
 
+  const submitInquiry = async (event) => {
+    event.preventDefault();
+    if (!inquiryTarget) return;
+    setInquirySubmitting(true);
+    setInquiryError('');
+    try {
+      const result = await apiRequest(
+        `/api/offers/${encodeURIComponent(inquiryTarget.id)}/inquiries`,
+        {
+          method: 'POST',
+          body: { quantityQ: Number(inquiryQuantity), message: inquiryMessage },
+        }
+      );
+      setInquiryTarget(null);
+      setInquiryMessage('');
+      setToast(result.message || 'Inquiry sent to the trader.');
+    } catch (requestError) {
+      setInquiryError(requestError.message);
+    } finally {
+      setInquirySubmitting(false);
+    }
+  };
+
   const showToast = (message) => setToast(message);
+  const canInquire = user?.role === 'farmer' || user?.role === 'verifier';
 
   return (
     <MobileShell wide>
@@ -350,6 +392,13 @@ export function MandiTradersPage() {
                     mandi={mandi}
                     referenceRate={referenceRate}
                     referenceLabel={referenceLabel}
+                    canInquire={canInquire}
+                    onInquiry={(target) => {
+                      setInquiryTarget(target);
+                      setInquiryQuantity(String(target.minQtyQ));
+                      setInquiryMessage('');
+                      setInquiryError('');
+                    }}
                     onReport={(target) => {
                       setReportTarget(target);
                       setReportError('');
@@ -365,6 +414,64 @@ export function MandiTradersPage() {
           </>
         ) : null}
       </div>
+
+      {canInquire && (
+        <div className="mt-4 flex justify-end">
+          <Link to="/farmer/inquiries" className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-primary/15 bg-white px-4 text-sm font-medium text-primary">
+            <Icon name="receipt_long" className="text-[17px]" />
+            My Inquiries
+          </Link>
+        </div>
+      )}
+
+      {inquiryTarget && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !inquirySubmitting) setInquiryTarget(null);
+          }}
+        >
+          <form onSubmit={submitInquiry} role="dialog" aria-modal="true" aria-labelledby="trader-inquiry-title" className="w-full max-w-[440px] rounded-[20px] border border-leaf/25 bg-white p-5 shadow-xl">
+            <h2 id="trader-inquiry-title" className="font-headline text-lg font-semibold text-primary">
+              Ask {inquiryTarget.name} about this offer
+            </h2>
+            <p className="mt-1 text-sm text-on-surface-variant">
+              {inquiryTarget.grade} · {formatINR(inquiryTarget.rate)}/q · {inquiryTarget.minQtyQ}–{inquiryTarget.maxQtyQ}q
+            </p>
+            <label className="mt-4 block text-sm font-medium text-primary">
+              Quantity (quintals)
+              <input
+                type="number"
+                required
+                min={inquiryTarget.minQtyQ}
+                max={inquiryTarget.maxQtyQ}
+                step="0.01"
+                value={inquiryQuantity}
+                onChange={(event) => setInquiryQuantity(event.target.value)}
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-primary/15"
+              />
+            </label>
+            <label className="mt-3 block text-sm font-medium text-primary">
+              Message (optional)
+              <textarea
+                rows={3}
+                maxLength={240}
+                value={inquiryMessage}
+                onChange={(event) => setInquiryMessage(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-primary/15"
+              />
+            </label>
+            {inquiryError && <p role="alert" className="mt-2 text-sm text-red-700">{inquiryError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setInquiryTarget(null)} disabled={inquirySubmitting} className="min-h-[40px] rounded-lg border border-primary/15 px-4 text-sm text-primary disabled:opacity-60">Cancel</button>
+              <button type="submit" disabled={inquirySubmitting} className="min-h-[40px] rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary disabled:opacity-60">
+                {inquirySubmitting ? 'Sending…' : 'Send Inquiry'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {reportTarget && (
         <div

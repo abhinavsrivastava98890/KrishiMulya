@@ -35,6 +35,9 @@ const MandiTradersPage = lazy(() =>
 const FarmerHomePage = lazy(() =>
   import('./pages/farmer/FarmerHomePage').then((m) => ({ default: m.FarmerHomePage }))
 );
+const FarmerInquiriesPage = lazy(() =>
+  import('./pages/farmer/FarmerInquiriesPage').then((m) => ({ default: m.FarmerInquiriesPage }))
+);
 const NetProfitCalculatorPage = lazy(() =>
   import('./pages/farmer/NetProfitCalculatorPage').then((m) => ({ default: m.NetProfitCalculatorPage }))
 );
@@ -113,6 +116,14 @@ function AppRoutes() {
           <RequireAuth>
             <CompareMandisPage />
           </RequireAuth>
+        }
+      />
+      <Route
+        path="/farmer/inquiries"
+        element={
+          <RequireRole roles={['farmer', 'verifier']}>
+            <FarmerInquiriesPage />
+          </RequireRole>
         }
       />
       <Route
