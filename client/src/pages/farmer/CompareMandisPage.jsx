@@ -6,7 +6,6 @@ import { MobileShell } from '../../components/layout/MobileShell';
 import { Icon } from '../../components/ui/Icon';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatINR, formatSignedINR } from '../../utils/format';
-import { PriceTrendChart } from './prices/PriceTrendChart';
 import { cropMspReferences, getPeerVoteCount } from './prices/PricesData';
 
 const initialCrop = 'wheat';
@@ -54,7 +53,7 @@ function SummaryCard({ title, icon, value, detail, pill, gold = false }) {
           <Icon name={icon} className="text-[16px] sm:text-[19px]" />
         </span>
         <div className="min-w-0">
-          <p className="font-label text-[10px] font-medium leading-tight text-on-surface-variant sm:text-[12px]">{title}</p>
+          <p className="font-label text-[10px] font-semibold leading-tight text-primary sm:text-[12px] md:text-sm md:font-bold">{title}</p>
           <p className="mt-1 break-words font-display text-[14px] font-semibold leading-tight text-primary tabular-nums sm:text-[25px]">
             {value}
           </p>
@@ -100,8 +99,6 @@ export function CompareMandisPage() {
   const [cropsError, setCropsError] = useState('');
   const [marketError, setMarketError] = useState('');
   const [mapVisible, setMapVisible] = useState(false);
-  const [timeframe, setTimeframe] = useState('7D');
-  const [compareMsp, setCompareMsp] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -362,22 +359,11 @@ export function CompareMandisPage() {
                   />
                 </section>
 
-                <PriceTrendChart
-                  cropName={selectedCropName}
-                  averageRate={averageRate}
-                  referenceRate={benchmarkRate}
-                  referenceLabel={fixedMsp ? 'Official MSP' : 'Agmarknet Avg'}
-                  timeframe={timeframe}
-                  onTimeframeChange={setTimeframe}
-                  compareMsp={compareMsp}
-                  onCompareMspChange={setCompareMsp}
-                />
-
                 <section className="soft-surface-card overflow-hidden rounded-[20px]">
-                  <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
                     <div>
-                      <h2 className="font-headline text-[17px] font-semibold text-primary">Live Mandi Comparison</h2>
-                      <p className="text-[11px] text-on-surface-variant">
+                      <h2 className="font-headline text-[17px] font-semibold text-primary md:text-2xl">Live Mandi Comparison</h2>
+                      <p className="text-[11px] text-on-surface-variant md:mt-1 md:text-base">
                         {filteredMandis.length} Mandis found nearby matching {selectedCropName}
                       </p>
                     </div>
@@ -386,17 +372,17 @@ export function CompareMandisPage() {
                         type="button"
                         onClick={() => downloadMandiCsv(filteredMandis, selectedCropName, benchmarkRate)}
                         disabled={!filteredMandis.length}
-                        className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-primary/15 px-3 text-[11px] font-medium text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border border-primary/15 px-3 text-[11px] font-medium text-primary disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[46px] md:gap-2 md:px-5 md:text-base"
                       >
-                        <Icon name="download" className="text-[15px]" />
+                        <Icon name="download" className="text-[15px] md:text-base" />
                         Export CSV
                       </button>
                       <button
                         type="button"
                         onClick={() => setMapVisible((previous) => !previous)}
-                        className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-3 text-[11px] font-medium ${mapVisible ? 'border-primary bg-primary text-on-primary' : 'border-primary/15 text-primary'}`}
+                        className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-3 text-[11px] font-medium md:min-h-[46px] md:gap-2 md:px-5 md:text-base ${mapVisible ? 'border-primary bg-primary text-on-primary' : 'border-primary/15 text-primary'}`}
                       >
-                        <Icon name="map" className="text-[15px]" />
+                        <Icon name="map" className="text-[15px] md:text-base" />
                         {mapVisible ? 'Hide Map' : 'View on Map'}
                       </button>
                     </div>
@@ -459,9 +445,9 @@ export function CompareMandisPage() {
                       <div className="hidden overflow-x-auto px-4 pb-2 sm:block">
                         <table className="w-full min-w-[790px] border-collapse text-left">
                           <thead>
-                            <tr className="border-y border-primary/[0.08] bg-surface-container-low text-[10px] font-medium text-on-surface-variant">
+                            <tr className="border-y border-primary/[0.08] bg-surface-container-low text-[10px] font-medium text-on-surface-variant md:text-sm md:font-semibold">
                               {['Mandi Name', 'Distance', 'Community Rate', `Difference vs ${fixedMsp ? 'MSP' : 'Benchmark'}`, 'Verification Status', 'Action'].map((heading) => (
-                                <th key={heading} className="px-3 py-2.5">{heading}</th>
+                                <th key={heading} className="px-3 py-2.5 md:px-5 md:py-4">{heading}</th>
                               ))}
                             </tr>
                           </thead>
@@ -470,21 +456,21 @@ export function CompareMandisPage() {
                               const rate = mandi.communityPrice || mandi.displayPrice;
                               const difference = rate - benchmarkRate;
                               return (
-                                <tr key={mandi.mandiId} className="border-b border-primary/[0.06] text-[11px] text-on-surface">
-                                  <td className="px-3 py-3 font-semibold text-primary">{mandi.name}</td>
-                                  <td className="px-3 py-3">{mandi.distanceKm} km</td>
-                                  <td className="px-3 py-3 font-semibold tabular-nums">{formatINR(rate)} /q</td>
-                                  <td className={`px-3 py-3 font-semibold tabular-nums ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
+                                <tr key={mandi.mandiId} className="border-b border-primary/[0.06] text-[11px] text-on-surface md:text-base">
+                                  <td className="px-3 py-3 font-semibold text-primary md:px-5 md:py-5">{mandi.name}</td>
+                                  <td className="px-3 py-3 md:px-5 md:py-5">{mandi.distanceKm} km</td>
+                                  <td className="px-3 py-3 font-semibold tabular-nums md:px-5 md:py-5">{formatINR(rate)} /q</td>
+                                  <td className={`px-3 py-3 font-semibold tabular-nums md:px-5 md:py-5 ${difference >= 0 ? 'text-leaf' : 'text-red-700'}`}>
                                     {difference >= 0 ? '▲' : '▼'} {formatSignedINR(difference)} vs {fixedMsp ? 'MSP' : 'benchmark'}
                                   </td>
-                                  <td className="px-3 py-3">
-                                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sprout px-2.5 py-1 text-[10px] text-primary">
-                                      <Icon name="check_circle" className="text-[13px] text-leaf" />
+                                  <td className="px-3 py-3 md:px-5 md:py-5">
+                                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sprout px-2.5 py-1 text-[10px] text-primary md:gap-1.5 md:px-3 md:py-2 md:text-sm">
+                                      <Icon name="check_circle" className="text-[13px] text-leaf md:text-base" />
                                       Verified · {getPeerVoteCount(mandi)} votes
                                     </span>
                                   </td>
-                                  <td className="px-3 py-3">
-                                    <button type="button" onClick={() => openTraderDetail(mandi)} className="whitespace-nowrap font-semibold text-primary hover:text-leaf">
+                                  <td className="px-3 py-3 md:px-5 md:py-5">
+                                    <button type="button" onClick={() => openTraderDetail(mandi)} className="whitespace-nowrap font-semibold text-primary hover:text-leaf md:text-base">
                                       View Details →
                                     </button>
                                   </td>
@@ -500,8 +486,8 @@ export function CompareMandisPage() {
                     </>
                   )}
 
-                  <div className="m-4 mt-2 rounded-lg border border-leaf/15 bg-sprout/60 px-3 py-2 text-[11px] leading-4 text-primary">
-                    <Icon name="lock" className="mr-1 align-middle text-[14px] text-leaf" />
+                  <div className="m-4 mt-2 rounded-lg border border-leaf/15 bg-sprout/60 px-3 py-2 text-[11px] leading-4 text-primary md:m-5 md:mt-2 md:px-5 md:py-4 md:text-base md:leading-7">
+                    <Icon name="lock" className="mr-1 align-middle text-[14px] text-leaf md:mr-1.5 md:text-base" />
                     <strong>Decentralized Consensus:</strong> Rates verified via peer-to-peer farmer reporting and receipt checks. {reportCount.toLocaleString('en-IN')} verified reports across matching mandis. Peer-vote counts are local demo examples because the current API does not provide them.
                   </div>
                 </section>

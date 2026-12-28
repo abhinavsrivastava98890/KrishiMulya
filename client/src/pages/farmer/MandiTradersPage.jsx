@@ -295,26 +295,26 @@ export function MandiTradersPage() {
             </section>
 
             <section className="soft-surface-card flex flex-col gap-3 rounded-[16px] p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
-              <div className="flex flex-wrap gap-2">
-                <label className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-primary/15 bg-white px-2.5 text-[11px] text-on-surface-variant">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+                <label className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-primary/10 bg-surface-container-low/60 px-2 py-1.5 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-on-surface-variant transition-colors focus-within:border-leaf/50 focus-within:ring-2 focus-within:ring-leaf/15 sm:min-h-[38px] sm:flex-row sm:items-center sm:gap-1.5 sm:rounded-lg sm:bg-white sm:px-2.5 sm:py-0 sm:text-left sm:text-[11px] sm:font-normal sm:tracking-normal">
                   Sort
-                  <select value={sort} onChange={(event) => setSort(event.target.value)} className="border-0 bg-transparent py-1 pl-0 pr-5 text-[11px] text-primary focus:ring-0">
+                  <select value={sort} onChange={(event) => setSort(event.target.value)} className="w-full min-w-0 max-w-full cursor-pointer truncate border-0 bg-transparent py-1 pl-0 pr-5 text-center text-[11px] font-semibold normal-case tracking-normal text-primary focus:ring-0 sm:w-auto sm:text-left sm:text-[11px]">
                     <option value="highestRate">Highest Rate</option>
                     <option value="highestRated">Highest Rated</option>
                     <option value="mostConfirmed">Most Confirmed</option>
                   </select>
                 </label>
-                <label className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-primary/15 bg-white px-2.5 text-[11px] text-on-surface-variant">
+                <label className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-primary/10 bg-surface-container-low/60 px-2 py-1.5 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-on-surface-variant transition-colors focus-within:border-leaf/50 focus-within:ring-2 focus-within:ring-leaf/15 sm:min-h-[38px] sm:flex-row sm:items-center sm:gap-1.5 sm:rounded-lg sm:bg-white sm:px-2.5 sm:py-0 sm:text-left sm:text-[11px] sm:font-normal sm:tracking-normal">
                   Grade
-                  <select value={grade} onChange={(event) => setGrade(event.target.value)} className="border-0 bg-transparent py-1 pl-0 pr-5 text-[11px] text-primary focus:ring-0">
+                  <select value={grade} onChange={(event) => setGrade(event.target.value)} className="w-full min-w-0 max-w-full cursor-pointer truncate border-0 bg-transparent py-1 pl-0 pr-5 text-center text-[11px] font-semibold normal-case tracking-normal text-primary focus:ring-0 sm:w-auto sm:text-left sm:text-[11px]">
                     <option value="all">All Qualities</option>
                     <option value="A">Grade A</option>
                     <option value="FAQ">FAQ / Standard</option>
                   </select>
                 </label>
-                <label className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-primary/15 bg-white px-2.5 text-[11px] text-on-surface-variant">
+                <label className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-primary/10 bg-surface-container-low/60 px-2 py-1.5 text-center text-[10px] font-semibold uppercase leading-tight tracking-wide text-on-surface-variant transition-colors focus-within:border-leaf/50 focus-within:ring-2 focus-within:ring-leaf/15 sm:min-h-[38px] sm:flex-row sm:items-center sm:gap-1.5 sm:rounded-lg sm:bg-white sm:px-2.5 sm:py-0 sm:text-left sm:text-[11px] sm:font-normal sm:tracking-normal">
                   Payment
-                  <select value={payment} onChange={(event) => setPayment(event.target.value)} className="border-0 bg-transparent py-1 pl-0 pr-5 text-[11px] text-primary focus:ring-0">
+                  <select value={payment} onChange={(event) => setPayment(event.target.value)} className="w-full min-w-0 max-w-full cursor-pointer truncate border-0 bg-transparent py-1 pl-0 pr-5 text-center text-[11px] font-semibold normal-case tracking-normal text-primary focus:ring-0 sm:w-auto sm:text-left sm:text-[11px]">
                     <option value="all">All Modes</option>
                     <option value="upi">Same-Day / UPI</option>
                     <option value="bank">Bank / Cash</option>
