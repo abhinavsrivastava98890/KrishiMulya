@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationsSheet } from '../features/NotificationsSheet';
+import { VoiceAssistantFab } from '../assistant/VoiceAssistantFab';
 import { BottomWaves } from '../ui/BrandMark';
 import { AppHeader } from './AppHeader';
 import { BottomNav } from './BottomNav';
@@ -122,6 +123,8 @@ export function MobileShell({
         onMarkRead={handleMarkRead}
         onMarkAllRead={handleMarkAllRead}
       />
+
+      {user && <VoiceAssistantFab />}
     </div>
   );
 }

@@ -49,6 +49,8 @@ export const env = {
     process.env.AGMARKNET_RESOURCE_ID || '9ef84268-d588-465a-a308-a864a43d0070'
   ).trim(),
   agmarknetState: (process.env.AGMARKNET_STATE || 'Uttar Pradesh').trim(),
+  geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
+  geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
   jwtSecret: rawJwtSecret || DEFAULT_JWT_SECRET,
   demoSessionSecret: rawJwtSecret || DEFAULT_JWT_SECRET,
   uploadsDir: path.resolve(__dirname, '../../uploads'),
