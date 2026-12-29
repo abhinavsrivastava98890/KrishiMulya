@@ -107,19 +107,41 @@ export function useVoiceIO({ lang = 'en', onFinalTranscript } = {}) {
 
     rec.onerror = (event) => {
       setListening(false);
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      const code = event?.error || 'unknown';
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
         setVoiceError(
           lang === 'hi'
             ? 'माइक की अनुमति नहीं मिली। ब्राउज़र में Allow करें या लिखकर पूछें।'
             : 'Microphone access denied. Allow mic permission or type below.'
         );
-      } else if (event.error === 'no-speech') {
+      } else if (code === 'no-speech') {
         setVoiceError(
           lang === 'hi' ? 'आवाज़ सुनाई नहीं दी। फिर से माइक दबाकर बोलें।' : 'No speech detected. Tap the mic and try again.'
         );
-      } else if (event.error !== 'aborted') {
+      } else if (code === 'network') {
         setVoiceError(
-          lang === 'hi' ? 'माइक चालू करने में दिक्कत आई।' : 'Unable to capture audio right now.'
+          lang === 'hi'
+            ? 'ब्राउज़र की वॉइस सेवा उपलब्ध नहीं है (Brave अक्सर इसे रोकता है)। Chrome/Edge आज़माएँ या नीचे लिखें।'
+            : 'Browser speech service blocked or offline (Brave disables Web Speech by default). Try Chrome/Edge, tap a chip, or type below.'
+        );
+      } else if (code === 'audio-capture') {
+        setVoiceError(
+          lang === 'hi'
+            ? 'माइक्रोफ़ोन नहीं मिला या किसी दूसरे ऐप में चालू है। माइक जाँचें या नीचे लिखें।'
+            : 'No microphone detected or mic is busy in another app. Check mic settings or type below.'
+        );
+      } else if (code === 'language-not-supported') {
+        setVoiceError(
+          lang === 'hi'
+            ? 'इस ब्राउज़र में हिंदी वॉइस पहचान उपलब्ध नहीं है। EN चुनें या लिखकर पूछें।'
+            : 'Selected voice language is not supported here. Switch language or type below.'
+        );
+      } else if (code !== 'aborted') {
+        console.warn('[VoiceIO] SpeechRecognition error:', code);
+        setVoiceError(
+          lang === 'hi'
+            ? `माइक चालू करने में दिक्कत आई (${code})। नीचे बटन चुनें या लिखें।`
+            : `Unable to capture audio right now (${code}). Tap a quick chip or type below.`
         );
       }
     };
