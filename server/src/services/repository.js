@@ -185,6 +185,7 @@ const PROFILE_ALLOWED_FIELDS = new Set([
   'password_hash',
   'full_name',
   'district',
+  'address',
   'phone',
   'organization_name',
   'registered_business_name',

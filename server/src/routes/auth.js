@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { allowEmailAuth, isDatabaseConfigured, showDemoAccounts } from '../config/env.js';
 import {
   hashDemoPassword,
@@ -23,8 +24,18 @@ import {
   normalizeIndianPhone,
   normalizeRoleForSignup,
 } from '../services/validation.js';
+import { uploadImageBuffer } from '../services/storageService.js';
 
 const router = Router();
+const profileImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 3 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (allowed.includes(file.mimetype)) cb(null, true);
+    else cb(httpError(400, 'Profile photo must be JPG, PNG, or WebP.'));
+  },
+});
 const DEMO_OTP_CODE = '123456';
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 30 * 1000;
@@ -249,7 +260,7 @@ router.get('/me', requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch('/me', requireAuth, async (req, res, next) => {
+router.patch('/me', requireAuth, profileImageUpload.single('avatar'), async (req, res, next) => {
   try {
     const patch = {};
     if (req.body?.fullName !== undefined) {
@@ -258,6 +269,7 @@ router.patch('/me', requireAuth, async (req, res, next) => {
       patch.full_name = name;
     }
     if (req.body?.district !== undefined) patch.district = cleanText(req.body.district, 80);
+    if (req.body?.address !== undefined) patch.address = cleanText(req.body.address, 240) || null;
     if (req.body?.phone !== undefined) {
       const rawPhone = String(req.body.phone || '').trim();
       if (!rawPhone) {
@@ -292,6 +304,12 @@ router.patch('/me', requireAuth, async (req, res, next) => {
       if (req.body?.[bodyKey] !== undefined) {
         patch[column] = cleanText(req.body[bodyKey], maxLength) || null;
       }
+    }
+    if (req.file) {
+      patch.avatar_url = await uploadImageBuffer(req.file, {
+        folder: 'krishimulya/avatars',
+        prefix: 'profile',
+      });
     }
     if (req.body?.mandiLicenseExpiry !== undefined) {
       const value = String(req.body.mandiLicenseExpiry || '').trim();

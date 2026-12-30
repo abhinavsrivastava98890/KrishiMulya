@@ -843,7 +843,57 @@ export function ReportPricePage() {
               <Icon name={showAllReports ? 'expand_less' : 'arrow_forward'} className="text-[14px]" />
             </button>
           </div>
-          <div className="overflow-x-auto px-3 pb-3 sm:px-4">
+          <div className="space-y-2 px-3 pb-3 sm:hidden">
+            {visibleReports.map((report) => (
+              <article
+                key={report.id}
+                className="rounded-[13px] border border-primary/10 bg-white p-3"
+              >
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-[10px] font-medium text-on-surface-variant">
+                    {dateLabel(report.createdAt, lang)}
+                  </span>
+                  <ReportStatus report={report} copy={copy} />
+                </div>
+                <div className="mt-2 border-t border-primary/10 pt-2">
+                  <p className="flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-primary">
+                    <Icon name="grass" className="shrink-0 text-[14px] text-[#D49B35]" />
+                    <span className="truncate">
+                      {cropLabel(crops.find((crop) => crop.slug === report.cropSlug), lang) || report.cropName}
+                    </span>
+                  </p>
+                  <p className="mt-1 flex min-w-0 items-start gap-1.5 text-[10.5px] leading-4 text-on-surface-variant">
+                    <Icon name="store" className="mt-0.5 shrink-0 text-[13px]" />
+                    <span className="break-words">
+                      {report.mandiName}{report.traderShop ? ` — ${report.traderShop}` : ''}
+                    </span>
+                  </p>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="min-w-0 rounded-[9px] bg-[#F7F8F3] px-2.5 py-2">
+                    <span className="block text-[9px] text-on-surface-variant">{copy.rate}</span>
+                    <span className="mt-0.5 block truncate text-[12px] font-semibold tabular-nums text-primary">
+                      {formatINR(report.pricePerQ)} / q
+                    </span>
+                  </div>
+                  <div className="min-w-0 rounded-[9px] bg-[#F7F8F3] px-2.5 py-2">
+                    <span className="block text-[9px] text-on-surface-variant">{copy.peerVotes}</span>
+                    <span className="mt-0.5 block truncate text-[12px] font-semibold tabular-nums text-primary">
+                      {report.status === 'pending'
+                        ? `${Math.max(1, report.peerVotes || 0)} / 3 votes`
+                        : `${report.peerVotes || 0} / ${report.peerVotes || 0} votes`}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
+            {!visibleReports.length && (
+              <p className="rounded-[13px] bg-[#F7F8F3] px-3 py-8 text-center text-sm text-on-surface-variant">
+                {t.noReports}
+              </p>
+            )}
+          </div>
+          <div className="hidden overflow-x-auto px-3 pb-3 sm:block sm:px-4">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead>
                 <tr className="bg-[#F4F4EF] text-[10px] font-semibold text-primary">
