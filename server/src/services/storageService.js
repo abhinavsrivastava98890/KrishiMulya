@@ -147,10 +147,11 @@ export async function uploadImageBuffer(file, { folder = 'krishimulya/crops', pr
     return result.secure_url;
   }
 
-  const subDir = path.join(env.uploadsDir, 'crops');
+  const subDirName = path.basename(folder);
+  const subDir = path.join(env.uploadsDir, subDirName);
   await fs.mkdir(subDir, { recursive: true });
   await fs.writeFile(path.join(subDir, filename), file.buffer);
-  return `/uploads/crops/${filename}`;
+  return `/uploads/${subDirName}/${filename}`;
 }
 
 export async function resolveReceiptUrl(receiptPath) {

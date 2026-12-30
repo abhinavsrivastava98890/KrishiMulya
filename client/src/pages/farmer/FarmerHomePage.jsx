@@ -203,7 +203,7 @@ export function FarmerHomePage() {
   ];
 
   const heroContent = (
-    <section className="relative h-[326px] w-full overflow-hidden bg-[#E5F1F5] sm:h-[340px] lg:h-[364px]">
+    <section className="relative h-[300px] w-full overflow-hidden bg-[#E5F1F5] sm:h-[340px] lg:h-[364px]">
       <div className="absolute inset-0">
         <img
           src="https://res.cloudinary.com/u9srh0kb/image/upload/v1798306502/krishimulya/heroes/hero-golden-sunrise.webp"
@@ -214,7 +214,7 @@ export function FarmerHomePage() {
       </div>
       <div className="hero-sky-scrim pointer-events-none absolute inset-0 lg:hidden" />
 
-      <div className="relative z-10 mx-auto flex h-full max-w-[1504px] items-center justify-between gap-6 px-5 pt-[72px] sm:px-8 lg:px-12 lg:pt-[42px]">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1504px] items-center justify-between gap-6 px-5 pt-[68px] sm:px-8 lg:px-12 lg:pt-[42px]">
         <div className="max-w-[620px]">
           <div className="relative mb-3 inline-block" ref={pickerRef}>
             <button
@@ -324,7 +324,7 @@ export function FarmerHomePage() {
                   LIVE
                 </span>
               </div>
-              <p className="truncate font-body text-[12px] text-[#536559]">
+              <p className="font-body text-[12px] leading-[1.35] text-[#536559] sm:truncate">
                 {lang === 'hi'
                   ? '300+ मंडियों के सस्ते बनाम महँगे भाव और असली मुनाफे का अंतर देखें'
                   : 'Compare buy-low vs sell-high spreads across 300+ live APMC markets'}
