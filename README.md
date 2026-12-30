@@ -63,7 +63,7 @@ Any new 10-digit mobile number automatically creates a Farmer account.
    npm run db:setup --workspace=server
    ```
    Uses [server/src/db/schema.sql](server/src/db/schema.sql) and [server/src/db/seed.sql](server/src/db/seed.sql).
-   For an existing PostgreSQL deployment, apply the updated schema before deploying new APIs; it creates the trader inquiry/receipt and farmer price-alert tables.
+   For an existing PostgreSQL deployment, apply the updated schema before deploying new APIs; it adds the farmer profile address field and creates the trader inquiry/receipt and farmer price-alert tables.
 4. Restart `npm run dev` — `/api/health` reports `"mode": "postgres"`, `dbConnected`, and `schemaReady`; it returns HTTP 503 if PostgreSQL is unreachable or a required schema table is missing.
 
 ## Production Build

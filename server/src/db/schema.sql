@@ -13,6 +13,7 @@ create table if not exists public.profiles (
   full_name text not null,
   role text not null default 'farmer' check (role in ('farmer', 'trader', 'verifier', 'admin')),
   district text default 'Kanpur Dehat, UP',
+  address text,
   lat double precision default 26.4070,
   lng double precision default 80.0256,
   trust_score integer not null default 60 check (trust_score between 0 and 100),
@@ -55,6 +56,7 @@ create table if not exists public.profiles (
 -- If an older Supabase Auth-linked profiles table exists, detach it cleanly
 -- from auth.users so standalone Phone OTP + DATABASE_URL auth works seamlessly.
 alter table public.profiles add column if not exists password_hash text;
+alter table public.profiles add column if not exists address text;
 alter table public.profiles alter column id set default gen_random_uuid();
 alter table public.profiles alter column email drop not null;
 alter table public.profiles drop constraint if exists profiles_id_fkey;

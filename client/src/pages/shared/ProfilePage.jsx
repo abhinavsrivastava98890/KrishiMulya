@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { MobileShell } from '../../components/layout/MobileShell';
@@ -100,7 +101,7 @@ function VerificationChip({ icon, label, active }) {
 }
 
 export function ProfilePage() {
-  const { user, traderProfile, updateProfile, logout } = useAuth();
+  const { user, traderProfile, updateProfile, refreshProfile, logout } = useAuth();
   const { lang, toggleLanguage, t } = useLanguage();
   const tx = t.profilePage;
   const navigate = useNavigate();
@@ -108,9 +109,13 @@ export function ProfilePage() {
   // Shared & Farmer/Verifier/Admin state (Raja)
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [district, setDistrict] = useState(user?.district || 'Kanpur Dehat, UP');
+  const [address, setAddress] = useState(user?.address || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
+  const [msgIsError, setMsgIsError] = useState(false);
   const [editing, setEditing] = useState(false);
   const [priceAlerts, setPriceAlerts] = useState([]);
   const [alertCrops, setAlertCrops] = useState([]);
@@ -147,6 +152,7 @@ export function ProfilePage() {
     if (!user) return;
     setFullName(user.full_name || '');
     setDistrict(user.district || 'Kanpur Dehat, UP');
+    setAddress(user.address || '');
     setPhone(user.phone || '');
     setTraderForm({
       fullName: user.full_name || '',
@@ -178,6 +184,16 @@ export function ProfilePage() {
       autoAcceptInquiries: Boolean(user.auto_accept_inquiries),
     });
   }, [user]);
+
+  useEffect(() => {
+    if (!avatarFile) {
+      setAvatarPreview('');
+      return undefined;
+    }
+    const previewUrl = URL.createObjectURL(avatarFile);
+    setAvatarPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [avatarFile]);
 
   useEffect(() => {
     if (!user || user.role === 'trader') return undefined;
@@ -649,19 +665,58 @@ export function ProfilePage() {
     setSaving(true);
     setMsg('');
     try {
-      await updateProfile({
-        fullName,
-        district,
-        phone,
-        language: lang,
-      });
+      const profilePatch = { fullName, district, address, phone, language: lang };
+      if (avatarFile) {
+        const formData = new FormData();
+        Object.entries(profilePatch).forEach(([key, value]) => formData.append(key, value));
+        formData.append('avatar', avatarFile);
+        await apiRequest('/api/me', { method: 'PATCH', body: formData, isFormData: true });
+        await refreshProfile();
+      } else {
+        await updateProfile(profilePatch);
+      }
+      setAvatarFile(null);
       setMsg(tx.profileUpdated);
+      setMsgIsError(false);
       setEditing(false);
     } catch (error) {
       setMsg(error.message);
+      setMsgIsError(true);
     } finally {
       setSaving(false);
     }
+  };
+
+  const cancelFarmerEdit = () => {
+    setFullName(user.full_name || '');
+    setDistrict(user.district || 'Kanpur Dehat, UP');
+    setAddress(user.address || '');
+    setPhone(user.phone || '');
+    setAvatarFile(null);
+    setMsg('');
+    setMsgIsError(false);
+    setEditing(false);
+  };
+
+  const handleAvatarChange = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setAvatarFile(null);
+      setMsg(tx.photoError);
+      setMsgIsError(true);
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setAvatarFile(null);
+      setMsg(tx.photoError);
+      setMsgIsError(true);
+      return;
+    }
+    setMsg('');
+    setMsgIsError(false);
+    setAvatarFile(file);
   };
 
   const addCrop = (event) => {
@@ -744,7 +799,7 @@ export function ProfilePage() {
         <section className="glass-price-card mb-5 flex min-h-[138px] items-center justify-between rounded-[18px] px-5 py-4 max-md:flex-col max-md:items-stretch max-md:gap-4 md:px-7">
           <div className="flex min-w-0 items-center gap-5">
             <img
-              src={user?.avatar_url || '/assets/farmer-avatar.webp'}
+              src={avatarPreview || user?.avatar_url || '/assets/farmer-avatar.webp'}
               alt={fullName || tx.farmer}
               className="h-[96px] w-[96px] shrink-0 rounded-[16px] border-2 border-white object-cover shadow-[0_5px_14px_rgba(24,57,40,0.14)]"
             />
@@ -825,6 +880,13 @@ export function ProfilePage() {
                     {tx.villageDistrict}
                   </p>
                   <p className="text-[13.5px] font-semibold text-primary">{district}</p>
+                </div>
+                <div>
+                  <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
+                    <Icon name="home_pin" className="text-[15px] text-[#A0AA9F]" />
+                    {tx.address}
+                  </p>
+                  <p className="break-words text-[13.5px] font-semibold text-primary">{address || '—'}</p>
                 </div>
                 <div>
                   <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
@@ -1159,26 +1221,53 @@ export function ProfilePage() {
         </div>
       )}
 
-      {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#183928]/25 px-4 backdrop-blur-sm">
+      {editing && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#183928]/25 px-4 py-4 backdrop-blur-sm">
           <form
             onSubmit={handleFarmerSave}
-            className="w-full max-w-[480px] rounded-[20px] border border-white bg-white p-5 shadow-[0_24px_70px_rgba(24,57,40,0.22)]"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-[480px] overflow-y-auto rounded-[20px] border border-white bg-white p-5 shadow-[0_24px_70px_rgba(24,57,40,0.22)]"
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-headline text-[18px] font-semibold text-primary">{tx.editProfile}</h2>
               <button
                 type="button"
                 aria-label={tx.closeEditProfile}
-                onClick={() => setEditing(false)}
+                onClick={cancelFarmerEdit}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F4EA] text-[#536559]"
               >
                 <Icon name="close" className="text-[18px]" />
               </button>
             </div>
             {msg && (
-              <p className="mb-3 rounded-[8px] bg-sprout px-3 py-2 text-[12px] text-primary">{msg}</p>
+              <p
+                role={msgIsError ? 'alert' : 'status'}
+                className={`mb-3 rounded-[8px] px-3 py-2 text-[12px] ${
+                  msgIsError ? 'bg-[#FEE8E6] text-[#841C13]' : 'bg-sprout text-primary'
+                }`}
+              >
+                {msg}
+              </p>
             )}
+            <div className="mb-4 flex items-center gap-3 rounded-[14px] border border-[#E5EADF] bg-[#F8FAF6] p-3">
+              <img
+                src={avatarPreview || user.avatar_url || '/assets/farmer-avatar.webp'}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-full border border-white object-cover shadow-sm"
+              />
+              <div className="min-w-0">
+                <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-[9px] bg-[#E7F0DF] px-3 text-[12px] font-semibold text-primary hover:bg-[#DCEBD2]">
+                  <Icon name="add_a_photo" className="text-[17px]" />
+                  {tx.choosePhoto}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarChange}
+                    className="sr-only"
+                  />
+                </label>
+                <p className="mt-1.5 text-[10.5px] text-[#536559]">{tx.photoHint}</p>
+              </div>
+            </div>
             <label className="mb-3 block">
               <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.fullName}</span>
               <input
@@ -1196,24 +1285,50 @@ export function ProfilePage() {
                 className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
               />
             </label>
+            <label className="mb-3 block">
+              <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.address}</span>
+              <textarea
+                rows={2}
+                maxLength={240}
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder={lang === 'hi' ? 'गाँव, पोस्ट, तहसील और पिन कोड' : 'Village, post office, tehsil and PIN code'}
+                className="w-full resize-y rounded-[10px] border border-[#D9E1D4] px-3 py-2.5 text-[13.5px] focus:border-leaf focus:ring-2 focus:ring-leaf/20"
+              />
+            </label>
             <label className="mb-5 block">
               <span className="mb-1.5 block text-[11.5px] font-medium text-[#536559]">{tx.phoneNumber}</span>
               <input
                 type="tel"
+                required
+                autoComplete="tel"
+                inputMode="tel"
+                maxLength={16}
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 className="h-[44px] w-full rounded-[10px] border border-[#D9E1D4] px-3 text-[13.5px]"
               />
             </label>
-            <button
-              type="submit"
-              disabled={saving}
-              className="h-[44px] w-full rounded-[8px] bg-[#183928] text-[13px] font-medium text-white disabled:opacity-60"
-            >
-              {saving ? tx.saving : tx.saveChanges}
-            </button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={cancelFarmerEdit}
+                className="h-[44px] rounded-[8px] border border-[#D9E1D4] px-4 text-[13px] font-medium text-primary disabled:opacity-60"
+              >
+                {tx.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-[44px] rounded-[8px] bg-[#183928] px-4 text-[13px] font-medium text-white disabled:opacity-60"
+              >
+                {saving ? tx.saving : tx.saveChanges}
+              </button>
+            </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </MobileShell>
   );

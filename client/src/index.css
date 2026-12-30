@@ -6,8 +6,16 @@
 
 @layer base {
   html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  html,
   body {
     min-height: 100%;
+    overflow-x: hidden;
     background-color: #EAEEE4;
     color: #183928;
     font-family: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
