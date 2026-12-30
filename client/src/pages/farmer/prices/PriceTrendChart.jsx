@@ -19,7 +19,7 @@ const timeframes = [
   { id: '7D', days: 7, title: '7-Day' },
   { id: '1M', days: 30, title: '1-Month' },
   { id: '3M', days: 90, title: '3-Month' },
-  { id: '6M', days: 90, title: '6-Month' },
+  { id: '6M', days: 180, title: '6-Month' },
 ];
 
 function TrendTooltip({ active, payload, label }) {

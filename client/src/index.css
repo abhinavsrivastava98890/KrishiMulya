@@ -15,7 +15,7 @@
   html,
   body {
     min-height: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: #EAEEE4;
     color: #183928;
     font-family: 'DM Sans', 'Noto Sans Devanagari', sans-serif;

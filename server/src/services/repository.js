@@ -663,7 +663,7 @@ export async function listOfficialPrices() {
 }
 
 export async function listOfficialPriceTrends({ mandiId, cropId, grade = 'A', days = 30 }) {
-  const safeDays = Math.max(2, Math.min(90, Number(days) || 30));
+  const safeDays = Math.max(2, Math.min(180, Number(days) || 30));
   if (isDatabaseConfigured) {
     const { rows } = await query(
       `select distinct on (recorded_date)

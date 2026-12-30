@@ -74,6 +74,10 @@ const COPY = {
     noMandis: 'No mandis are available right now.',
     locationPermission: 'Allow location access to check whether you are inside the selected mandi.',
     locationFailed: 'Could not verify your location. You can still submit the report.',
+    locationDenied: 'Location permission was denied. Allow location access in your browser and try again.',
+    locationUnavailable: 'Your current location could not be determined. Check your device location settings and try again.',
+    locationTimeout: 'Location check timed out. Please try again.',
+    mandiLocationUnavailable: 'The selected mandi does not have valid GPS coordinates.',
     submittedLocal: 'Saved on this device; live verification is unavailable for this report.',
     submittedApi: 'Your rate was submitted for verification.',
     voteSaved: 'Your vote was saved locally because live peer voting is unavailable.',
@@ -145,6 +149,10 @@ const COPY = {
     noMandis: 'अभी कोई मंडी उपलब्ध नहीं है।',
     locationPermission: 'चुनी हुई मंडी के अंदर होने की जांच के लिए स्थान की अनुमति दें।',
     locationFailed: 'स्थान की जांच नहीं हो सकी। आप फिर भी रिपोर्ट जमा कर सकते हैं।',
+    locationDenied: 'स्थान की अनुमति नहीं मिली। ब्राउज़र में स्थान की अनुमति दें और फिर से प्रयास करें।',
+    locationUnavailable: 'आपका वर्तमान स्थान नहीं मिल सका। डिवाइस की स्थान सेटिंग जांचें और फिर से प्रयास करें।',
+    locationTimeout: 'स्थान जांचने में समय समाप्त हुआ। कृपया फिर से प्रयास करें।',
+    mandiLocationUnavailable: 'चुनी हुई मंडी के GPS निर्देशांक उपलब्ध नहीं हैं।',
     submittedLocal: 'लाइव सत्यापन उपलब्ध न होने से रिपोर्ट इस डिवाइस पर सेव हुई।',
     submittedApi: 'आपका भाव सत्यापन के लिए जमा हो गया है।',
     voteSaved: 'लाइव वोटिंग उपलब्ध नहीं थी, इसलिए आपका वोट डिवाइस पर सेव हुआ।',
@@ -392,15 +400,28 @@ export function ReportPricePage() {
           lng: Number(position.coords.longitude.toFixed(5)),
         };
         const distance = distanceKm(coords, selectedMandi);
+        if (distance === null) {
+          setGps({ ...coords, status: 'unavailable', distance: null });
+          setCheckingGps(false);
+          setToast(copy.mandiLocationUnavailable);
+          return;
+        }
         const isInside = distance !== null && distance <= 5;
         setGps({ ...coords, status: isInside ? 'matched' : 'outside', distance });
         setCheckingGps(false);
         setToast(isInside ? copy.gpsMatched : `${copy.gpsOutside}${distance !== null ? ` (${distance.toFixed(1)} km)` : ''}`);
       },
-      () => {
+      (error) => {
         setGps((current) => ({ ...current, status: 'unavailable' }));
         setCheckingGps(false);
-        setToast(copy.locationFailed);
+        const message = error.code === 1
+          ? copy.locationDenied
+          : error.code === 2
+            ? copy.locationUnavailable
+            : error.code === 3
+              ? copy.locationTimeout
+              : copy.locationFailed;
+        setToast(message);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );

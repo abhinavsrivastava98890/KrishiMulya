@@ -193,7 +193,7 @@ router.get('/prices/trends', requireAuth, async (req, res, next) => {
     const cropSlug = String(req.query.crop || 'wheat').toLowerCase();
     const mandiSlug = String(req.query.mandi || '').toLowerCase();
     const grade = normalizeGrade(req.query.grade, 'A');
-    const days = Math.max(7, Math.min(90, Number(req.query.days) || 30));
+    const days = Math.max(7, Math.min(180, Number(req.query.days) || 30));
 
     const [crops, mandis, reports] = await Promise.all([
       listCrops(),
