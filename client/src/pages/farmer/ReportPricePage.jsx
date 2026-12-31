@@ -286,9 +286,9 @@ export function ReportPricePage() {
     apiMandiSlugs: [],
     reports: [],
     nearbyReports: [],
-    trustScore: Number(user?.trust_score ?? 92),
-    verifiedCount: 18,
-    accuracy: 100,
+    trustScore: Number(user?.trust_score ?? 60),
+    verifiedCount: 0,
+    accuracy: 0,
     demoNearby: false,
     warnings: [],
   });
@@ -300,7 +300,7 @@ export function ReportPricePage() {
   const [quantityQ, setQuantityQ] = useState('20');
   const [traderShop, setTraderShop] = useState('');
   const [receiptFile, setReceiptFile] = useState(null);
-  const [reference, setReference] = useState({ average: 2480, official: 2425, msp: 2425, source: 'sample' });
+  const [reference, setReference] = useState({ average: 0, official: 0, msp: null, source: 'loading' });
   const [gps, setGps] = useState({ lat: null, lng: null, status: 'idle', distance: null });
   const [checkingGps, setCheckingGps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -327,7 +327,7 @@ export function ReportPricePage() {
       user?.role === 'verifier' ||
       (user?.role !== 'admin' && Number(user?.trust_score || 0) >= 80) ||
       (user?.role === 'trader' && Number(user?.trust_score || 0) >= 65);
-    loadReportDashboard(user?.id, user?.trust_score ?? 92, lang, { canAccessQueue })
+    loadReportDashboard(user?.id, user?.trust_score ?? 60, lang, { canAccessQueue })
       .then((data) => {
         if (!active) return;
         setDashboard(data);
@@ -349,14 +349,18 @@ export function ReportPricePage() {
     return () => {
       active = false;
     };
-  }, [user?.id, user?.trust_score, lang, searchParams]);
+  }, [user?.id, user?.role, user?.trust_score, lang, searchParams]);
 
   useEffect(() => {
     let active = true;
     if (!cropSlug) return undefined;
-    loadCropReference(cropSlug).then((result) => {
-      if (active) setReference(result);
-    });
+    loadCropReference(cropSlug)
+      .then((result) => {
+        if (active) setReference(result);
+      })
+      .catch(() => {
+        if (active) setReference({ average: 0, official: 0, msp: null, source: 'unavailable' });
+      });
     return () => {
       active = false;
     };
@@ -433,7 +437,7 @@ export function ReportPricePage() {
     try {
       const result = await submitPriceReport({
         userId: user?.id,
-        baseScore: user?.trust_score ?? 92,
+        baseScore: user?.trust_score ?? 60,
         currentScore: dashboard.trustScore,
         crop: selectedCrop,
         mandi: selectedMandi,
@@ -458,7 +462,7 @@ export function ReportPricePage() {
         reports: [result.report, ...current.reports.filter((report) => report.id !== result.report.id)],
       }));
       if (result.storageError) setFormError(result.storageError);
-      setToast(result.mode === 'local' ? `${copy.submittedLocal} +${result.points} pts` : `${copy.submittedApi} +${result.points} pts`);
+      setToast(result.message || copy.submittedApi);
       setPricePerQ('');
       setQuantityQ('20');
       setTraderShop('');
@@ -648,9 +652,13 @@ export function ReportPricePage() {
                     <span className="ml-2 text-[12px] text-on-surface-variant">/ q</span>
                   </span>
                   <span className="text-[10px] leading-4 text-on-surface-variant">
-                    {copy.todayAverage}: {formatINR(reference.average)} · {reference.msp
+                    {reference.average > 0 ? `${copy.todayAverage}: ${formatINR(reference.average)}` : `${copy.todayAverage}: —`}
+                    {(reference.msp || reference.official > 0) && ' · '}
+                    {reference.msp
                       ? `${copy.officialMsp}: ${formatINR(reference.msp)}`
-                      : `${copy.officialAverage}: ${formatINR(reference.official)}`}
+                      : reference.official > 0
+                        ? `${copy.officialAverage}: ${formatINR(reference.official)}`
+                        : ''}
                   </span>
                   {priceDeviation && (
                     <span className="inline-flex items-start gap-1 rounded-lg bg-[#D49B35]/10 px-2 py-1 text-[10px] leading-4 text-[#895D12]">
@@ -748,7 +756,12 @@ export function ReportPricePage() {
                   {dashboard.trustScore}<span className="ml-1 text-[16px] font-medium text-on-surface-variant">/ 100</span>
                 </p>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#D49B35]/15 px-2.5 py-1 text-[10px] font-semibold text-[#895D12]">
-                  <span aria-hidden="true">★</span> {copy.trustedValidator}
+                  <span aria-hidden="true">★</span>{' '}
+                  {user?.role === 'verifier' || dashboard.trustScore >= 80
+                    ? copy.trustedValidator
+                    : lang === 'hi'
+                      ? 'समुदाय सदस्य'
+                      : 'Community Member'}
                 </span>
               </div>
               <p className="mt-2 text-[10px] text-on-surface-variant">
@@ -918,7 +931,7 @@ export function ReportPricePage() {
                     </td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 font-medium tabular-nums">{formatINR(report.pricePerQ)} / q</td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 tabular-nums">
-                      {report.status === 'pending' ? `${Math.max(1, report.peerVotes || 0)} / 3 votes` : `${report.peerVotes || 0} / ${report.peerVotes || 0} votes`}
+                      {report.status === 'verified' ? `${report.peerVotes || 0} votes` : `${Math.max(1, report.peerVotes || 0)} / 3 votes`}
                     </td>
                     <td className="px-2.5 py-2.5"><ReportStatus report={report} copy={copy} /></td>
                   </tr>

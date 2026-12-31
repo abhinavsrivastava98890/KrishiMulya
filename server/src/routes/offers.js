@@ -98,17 +98,17 @@ router.patch('/offers/:id', requireAuth, requireRole('trader'), async (req, res,
     const patch = {};
     if (req.body?.offerPricePerQ !== undefined) {
       const price = toPositiveNumber(req.body.offerPricePerQ);
-      if (!price) throw httpError(400, 'Offer price must be positive.');
+      if (!price || price > 500000) throw httpError(400, 'Offer price must be between ₹1 and ₹5,00,000 per quintal.');
       patch.offer_price_per_q = price;
     }
     if (req.body?.minQtyQ !== undefined) {
       const minQ = toPositiveNumber(req.body.minQtyQ);
-      if (!minQ) throw httpError(400, 'Min quantity must be positive.');
+      if (!minQ || minQ > 50000) throw httpError(400, 'Min quantity must be between 1 and 50,000q.');
       patch.min_qty_q = minQ;
     }
     if (req.body?.maxQtyQ !== undefined) {
       const maxQ = toPositiveNumber(req.body.maxQtyQ);
-      if (!maxQ) throw httpError(400, 'Max quantity must be positive.');
+      if (!maxQ || maxQ > 50000) throw httpError(400, 'Max quantity must be between 1 and 50,000q.');
       patch.max_qty_q = maxQ;
     }
     if (req.body?.grade !== undefined) patch.grade = normalizeGrade(req.body.grade, existing.grade);

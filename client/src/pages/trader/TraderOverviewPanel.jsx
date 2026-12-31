@@ -42,7 +42,10 @@ export function TraderOverviewPanel({
         <StatCard
           title="Active Buying Rates"
           value={offersLoading ? '…' : offersError ? '—' : activeOfferCount}
-          detail={offersLoading ? 'Loading rates' : offersError ? 'Rate data unavailable' : `${new Set(offers.filter((offer) => offer.is_active).map((offer) => offer.crop_id)).size} crops represented`}
+          detail={offersLoading ? 'Loading rates' : offersError ? 'Rate data unavailable' : (() => {
+            const count = new Set(offers.filter((offer) => offer.is_active).map((offer) => offer.crop_id)).size;
+            return `${count} ${count === 1 ? 'crop' : 'crops'} represented`;
+          })()}
           icon="grass"
         />
         <StatCard

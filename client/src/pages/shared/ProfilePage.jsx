@@ -41,6 +41,7 @@ function TraderToggle({ label, checked, onChange, compact = false }) {
       <button
         type="button"
         role="switch"
+        aria-label={label}
         aria-checked={Boolean(checked)}
         onClick={() => onChange(!checked)}
         className={`relative h-[23px] w-[43px] shrink-0 rounded-full transition ${
@@ -140,6 +141,12 @@ export function ProfilePage() {
   ]);
   const [addingCrop, setAddingCrop] = useState(false);
   const [newCrop, setNewCrop] = useState('');
+  const [profileStats, setProfileStats] = useState({
+    verifiedReports: 0,
+    totalReports: 0,
+    reviewedReports: 0,
+    hasProofReport: false,
+  });
 
   // Trader Shop Profile & Business Settings state (Shekhar)
   const [publicCard, setPublicCard] = useState(false);
@@ -200,14 +207,22 @@ export function ProfilePage() {
     let active = true;
     const loadPriceAlertData = async () => {
       try {
-        const [alertData, cropData, mandiData] = await Promise.all([
+        const [alertData, cropData, mandiData, myReportsData] = await Promise.all([
           apiRequest('/api/prices/alerts'),
           apiRequest('/api/crops'),
           apiRequest('/api/mandis'),
+          apiRequest('/api/reports/mine').catch(() => ({ reports: [] })),
         ]);
         if (!active) return;
         const cropsList = cropData.crops || [];
         const mandisList = mandiData.mandis || [];
+        const myReports = myReportsData.reports || [];
+        setProfileStats({
+          totalReports: myReports.length,
+          verifiedReports: myReports.filter((r) => r.status === 'verified').length,
+          reviewedReports: myReports.filter((r) => ['verified', 'rejected', 'flagged'].includes(r.status)).length,
+          hasProofReport: myReports.some((r) => Boolean(r.receipt_name || r.receiptUrl)),
+        });
         setPriceAlerts(alertData.alerts || []);
         setAlertCrops(cropsList);
         setAlertMandis(mandisList);
@@ -775,7 +790,43 @@ export function ProfilePage() {
     }
   };
 
-  const trustScore = Math.max(0, Math.min(100, Number(user?.trust_score || 92)));
+  const trustScore = Math.max(0, Math.min(100, Number(user?.trust_score ?? 60)));
+  const isValidator = user.role === 'verifier' || (user.role !== 'admin' && trustScore >= 80);
+  const accuracyPct = profileStats.reviewedReports > 0
+    ? Math.round((profileStats.verifiedReports / profileStats.reviewedReports) * 100)
+    : null;
+  const peerVotesCount = Number(user?.votes_cast || 0);
+  const memberSinceText = user?.created_at
+    ? new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date(user.created_at))
+    : null;
+  const pointsToValidator = Math.max(0, 80 - trustScore);
+  const pointsToMax = Math.max(0, 100 - trustScore);
+  const levelLabel = isValidator
+    ? (lang === 'hi' ? 'विश्वसनीय सत्यापक' : 'Trusted Validator')
+    : (lang === 'hi' ? 'समुदाय सदस्य' : 'Community Member');
+  const nextMilestoneText = isValidator
+    ? (pointsToMax > 0
+        ? (lang === 'hi'
+            ? `100 के लिए +${pointsToMax} अंक शेष`
+            : `+${pointsToMax} pts to reach 100/100 score`)
+        : (lang === 'hi' ? 'शीर्ष भरोसा स्तर प्राप्त' : 'Top trust level achieved'))
+    : (lang === 'hi'
+        ? `सत्यापक बनने के लिए +${pointsToValidator} अंक शेष (80/100)`
+        : `+${pointsToValidator} pts until Validator access (80/100)`);
+  const earnedBadges = [
+    ...(profileStats.reviewedReports > 0 && accuracyPct === 100
+      ? [{ icon: 'verified', label: tx.accuracy, color: '#2C8E4A' }]
+      : []),
+    ...(profileStats.hasProofReport
+      ? [{ icon: 'stars', label: tx.parchiContributor, color: '#C58A1A' }]
+      : []),
+    ...(isValidator
+      ? [{ icon: 'verified_user', label: levelLabel, color: '#2C8E4A' }]
+      : []),
+  ];
 
   return (
     <MobileShell wide dashboardHeader>
@@ -808,7 +859,10 @@ export function ProfilePage() {
                 {fullName || tx.farmer}
               </h2>
               <p className="mt-1 text-[12.5px] text-[#536559]">
-                {district} • {tx.memberSince}
+                {district}
+                {memberSinceText
+                  ? ` • ${lang === 'hi' ? `${memberSinceText} से सदस्य` : `Member since ${memberSinceText}`}`
+                  : ''}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE5D7] bg-[#EDF3E9]/70 px-2 py-1 text-[#536559]">
@@ -817,7 +871,7 @@ export function ProfilePage() {
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#EBE6C8] bg-[#FBF9E8] px-2 py-1 text-[#536559]">
                   <Icon name="stars" filled className="text-[13px] text-[#C58A1A]" />
-                  {tx.levelValidator}
+                  {levelLabel}
                 </span>
               </div>
             </div>
@@ -835,8 +889,8 @@ export function ProfilePage() {
             <div className="ml-2 hidden items-stretch gap-2 xl:flex">
               {[
                 { icon: 'stars', filled: true, value: `${trustScore}/100`, label: tx.trustScore, color: '#C58A1A' },
-                { icon: 'verified', filled: true, value: '18', label: tx.verifiedReports, color: '#2C8E4A' },
-                { icon: 'volunteer_activism', filled: false, value: '42', label: tx.peerVotes, color: '#2C8E4A' },
+                { icon: 'verified', filled: true, value: String(profileStats.verifiedReports), label: tx.verifiedReports, color: '#2C8E4A' },
+                { icon: 'volunteer_activism', filled: false, value: String(peerVotesCount), label: tx.peerVotes, color: '#2C8E4A' },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -893,14 +947,9 @@ export function ProfilePage() {
                     <Icon name="account_balance" className="text-[15px] text-[#A0AA9F]" />
                     {tx.primaryMandi}
                   </p>
-                  <p className="text-[13.5px] font-semibold text-primary">{tx.primaryMandiName} (12 km)</p>
-                </div>
-                <div>
-                  <p className="mb-1.5 flex items-center gap-2 text-[10.5px] text-[#536559]">
-                    <Icon name="landscape" className="text-[15px] text-[#A0AA9F]" />
-                    {tx.farmSize}
+                  <p className="text-[13.5px] font-semibold text-primary">
+                    {alertMandis[0] ? localizeMandiName(alertMandis[0], lang) : district}
                   </p>
-                  <p className="text-[13.5px] font-semibold text-primary">6.5 {tx.acres}</p>
                 </div>
               </div>
 
@@ -1029,32 +1078,42 @@ export function ProfilePage() {
                 <span className="mb-0.5 text-[15px] text-[#536559]">/ 100</span>
                 <span className="mb-0.5 ml-2 inline-flex items-center gap-1 rounded-full bg-[#F9F7E8] px-2.5 py-1 text-[9.5px] text-[#536559]">
                   <Icon name="stars" filled className="text-[12px] text-[#C58A1A]" />
-                  {tx.trustedValidator}
+                  {levelLabel}
                 </span>
               </div>
               <p className="mt-2 text-[10.5px] text-[#536559]">
-                18 {tx.verifiedReports} • {tx.accuracyRate}
+                {profileStats.verifiedReports} {tx.verifiedReports}
+                {accuracyPct !== null
+                  ? ` • ${accuracyPct}% ${lang === 'hi' ? 'सटीकता' : 'Accuracy'}`
+                  : profileStats.totalReports > 0
+                    ? ` • ${profileStats.totalReports} ${lang === 'hi' ? 'कुल रिपोर्ट' : 'Submitted'}`
+                    : ''}
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#E9EEE4]">
                 <div className="h-full rounded-full bg-[#4A8C3C]" style={{ width: `${trustScore}%` }} />
               </div>
-              <p className="mt-2 text-[10.5px] text-[#2C8E4A]">{tx.pointsUntilLevel}</p>
+              <p className="mt-2 text-[10.5px] text-[#2C8E4A]">{nextMilestoneText}</p>
 
               <div className="my-4 h-px bg-[#EDF0E8]" />
               <h3 className="text-[12.5px] font-semibold text-primary">{tx.earnedBadges}</h3>
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]">
-                  <Icon name="verified" filled className="text-[13px] text-[#2C8E4A]" />
-                  {tx.accuracy}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]">
-                  <Icon name="stars" filled className="text-[13px] text-[#C58A1A]" />
-                  {tx.parchiContributor}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]">
-                  <Icon name="check_circle" filled className="text-[13px] text-[#2C8E4A]" />
-                  {tx.gpsVerified}
-                </span>
+                {earnedBadges.length ? (
+                  earnedBadges.map((badge) => (
+                    <span
+                      key={badge.label}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E1E8DB] bg-[#F7F9F4] px-2.5 py-1.5 text-[10.5px] text-[#536559]"
+                    >
+                      <Icon name={badge.icon} filled className="text-[13px]" style={{ color: badge.color }} />
+                      {badge.label}
+                    </span>
+                  ))
+                ) : (
+                  <p className="text-[11px] text-[#536559]">
+                    {lang === 'hi'
+                      ? 'रसीद के साथ भाव रिपोर्ट करके बैज अर्जित करें।'
+                      : 'Submit receipt-backed reports to earn verified badges.'}
+                  </p>
+                )}
               </div>
             </section>
 

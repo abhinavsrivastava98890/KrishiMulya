@@ -82,7 +82,7 @@ router.patch('/demands/:id', requireAuth, requireRole('trader'), async (req, res
     const patch = {};
     if (req.body?.neededQtyQ !== undefined) {
       const qty = toPositiveNumber(req.body.neededQtyQ);
-      if (!qty) throw httpError(400, 'Quantity must be positive.');
+      if (!qty || qty > 50000) throw httpError(400, 'Quantity must be between 1 and 50,000q.');
       patch.needed_qty_q = qty;
     }
     if (req.body?.grade !== undefined) patch.grade = normalizeGrade(req.body.grade, existing.grade);

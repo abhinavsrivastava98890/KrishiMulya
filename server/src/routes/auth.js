@@ -20,6 +20,7 @@ import {
 import {
   cleanText,
   httpError,
+  isSafeUrl,
   isValidEmail,
   normalizeIndianPhone,
   normalizeRoleForSignup,
@@ -46,6 +47,18 @@ const otpIpBuckets = new Map();
 
 function checkOtpRateLimit(phoneE164, ip) {
   const now = Date.now();
+  if (otpPhoneLastSent.size > 500) {
+    for (const [k, ts] of otpPhoneLastSent) {
+      if (now - ts >= OTP_COOLDOWN_MS) otpPhoneLastSent.delete(k);
+    }
+  }
+  if (otpIpBuckets.size > 500) {
+    for (const [k, arr] of otpIpBuckets) {
+      const fresh = arr.filter((ts) => now - ts < IP_WINDOW_MS);
+      if (fresh.length) otpIpBuckets.set(k, fresh);
+      else otpIpBuckets.delete(k);
+    }
+  }
   const lastSent = otpPhoneLastSent.get(phoneE164) || 0;
   if (now - lastSent < OTP_COOLDOWN_MS) {
     const waitSec = Math.ceil((OTP_COOLDOWN_MS - (now - lastSent)) / 1000);
@@ -298,11 +311,20 @@ router.patch('/me', requireAuth, profileImageUpload.single('avatar'), async (req
       bankIfsc: ['bank_ifsc', 20],
       bankName: ['bank_name', 100],
       upiId: ['upi_id', 100],
-      avatarUrl: ['avatar_url', 500],
     };
     for (const [bodyKey, [column, maxLength]] of Object.entries(textFields)) {
       if (req.body?.[bodyKey] !== undefined) {
         patch[column] = cleanText(req.body[bodyKey], maxLength) || null;
+      }
+    }
+    if (req.body?.avatarUrl !== undefined) {
+      const rawUrl = cleanText(req.body.avatarUrl, 500);
+      if (!rawUrl) {
+        patch.avatar_url = null;
+      } else if (!isSafeUrl(rawUrl)) {
+        throw httpError(400, 'Avatar URL must be an https/http URL or a local /uploads/ or /assets/ path.');
+      } else {
+        patch.avatar_url = rawUrl;
       }
     }
     if (req.file) {

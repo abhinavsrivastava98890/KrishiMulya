@@ -147,7 +147,12 @@ export async function uploadImageBuffer(file, { folder = 'krishimulya/crops', pr
     return result.secure_url;
   }
 
-  const subDirName = path.basename(folder);
+  const subDirName = path.basename(String(folder || 'crops'));
+  if (!subDirName || subDirName === '.' || subDirName === '..' || !/^[a-z0-9_-]+$/i.test(subDirName)) {
+    const err = new Error('Invalid upload folder name.');
+    err.status = 400;
+    throw err;
+  }
   const subDir = path.join(env.uploadsDir, subDirName);
   await fs.mkdir(subDir, { recursive: true });
   await fs.writeFile(path.join(subDir, filename), file.buffer);

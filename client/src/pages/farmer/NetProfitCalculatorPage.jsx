@@ -169,6 +169,7 @@ export function NetProfitCalculatorPage() {
               <div className="flex items-center min-h-[44px] rounded-[14px] bg-surface-container-low border border-outline-variant overflow-hidden">
                 <button
                   type="button"
+                  aria-label="Decrease quantity"
                   onClick={() => {
                     setQty((q) => Math.max(1, Number(q) - 5));
                     setFeesOverride('');
@@ -179,6 +180,7 @@ export function NetProfitCalculatorPage() {
                 </button>
                 <input
                   type="number"
+                  aria-label={tx.quantityQuintals}
                   min={1}
                   max={500}
                   value={qty}
@@ -190,6 +192,7 @@ export function NetProfitCalculatorPage() {
                 />
                 <button
                   type="button"
+                  aria-label="Increase quantity"
                   onClick={() => {
                     setQty((q) => Math.min(500, Number(q) + 5));
                     setFeesOverride('');

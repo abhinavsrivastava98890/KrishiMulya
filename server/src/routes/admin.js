@@ -26,7 +26,7 @@ import {
   updateTraderOffer,
 } from '../services/repository.js';
 import { uploadImageBuffer } from '../services/storageService.js';
-import { cleanText, httpError, toNonNegativeNumber, toPositiveNumber } from '../services/validation.js';
+import { cleanText, httpError, isSafeUrl, toNonNegativeNumber, toPositiveNumber } from '../services/validation.js';
 
 const router = Router();
 const iconUpload = multer({
@@ -243,16 +243,26 @@ router.post('/admin/mandis', async (req, res, next) => {
 router.patch('/admin/mandis/:id', async (req, res, next) => {
   try {
     const patch = {};
-    if (req.body?.name !== undefined) patch.name = cleanText(req.body.name, 80);
-    if (req.body?.district !== undefined) patch.district = cleanText(req.body.district, 80);
+    if (req.body?.name !== undefined) {
+      const name = cleanText(req.body.name, 80);
+      if (!name) throw httpError(400, 'Mandi name cannot be empty.');
+      patch.name = name;
+    }
+    if (req.body?.district !== undefined) {
+      const district = cleanText(req.body.district, 80);
+      if (!district) throw httpError(400, 'District cannot be empty.');
+      patch.district = district;
+    }
     if (typeof req.body?.isActive === 'boolean') patch.is_active = req.body.isActive;
     if (req.body?.defaultDistanceKm !== undefined) {
       const d = toPositiveNumber(req.body.defaultDistanceKm);
-      if (d) patch.default_distance_km = Math.round(d);
+      if (!d || d > 2500) throw httpError(400, 'Default distance must be between 1 and 2,500 km.');
+      patch.default_distance_km = Math.round(d);
     }
     if (req.body?.transportRatePerKm !== undefined) {
       const v = toNonNegativeNumber(req.body.transportRatePerKm);
-      if (v !== null) patch.transport_rate_per_km = v;
+      if (v === null || v > 1000) throw httpError(400, 'Transport rate must be between 0 and 1,000 per km.');
+      patch.transport_rate_per_km = v;
     }
 
     const updated = await updateMandi(req.params.id, patch);
@@ -282,6 +292,9 @@ router.post('/admin/crops', iconUpload.single('icon'), async (req, res, next) =>
     if (!nameEn || !slug) throw httpError(400, 'Crop name (EN) and slug are required.');
 
     let iconUrl = cleanText(req.body?.iconUrl, 400);
+    if (iconUrl && !isSafeUrl(iconUrl)) {
+      throw httpError(400, 'Crop icon URL must be an https/http URL or a local /uploads/ or /assets/ path.');
+    }
     if (req.file) {
       iconUrl = await uploadImageBuffer(req.file, { folder: 'krishimulya/crops', prefix: slug });
     }
@@ -316,8 +329,16 @@ router.post('/admin/crops', iconUpload.single('icon'), async (req, res, next) =>
 router.patch('/admin/crops/:id', iconUpload.single('icon'), async (req, res, next) => {
   try {
     const patch = {};
-    if (req.body?.nameEn !== undefined) patch.name_en = cleanText(req.body.nameEn, 60);
-    if (req.body?.nameHi !== undefined) patch.name_hi = cleanText(req.body.nameHi, 60);
+    if (req.body?.nameEn !== undefined) {
+      const nameEn = cleanText(req.body.nameEn, 60);
+      if (!nameEn) throw httpError(400, 'Crop name (EN) cannot be empty.');
+      patch.name_en = nameEn;
+    }
+    if (req.body?.nameHi !== undefined) {
+      const nameHi = cleanText(req.body.nameHi, 60);
+      if (!nameHi) throw httpError(400, 'Crop name (HI) cannot be empty.');
+      patch.name_hi = nameHi;
+    }
     if (req.body?.defaultVariety !== undefined) patch.default_variety = cleanText(req.body.defaultVariety, 80);
     if (typeof req.body?.isActive === 'boolean') patch.is_active = req.body.isActive;
     if (req.body?.isActive === 'true') patch.is_active = true;

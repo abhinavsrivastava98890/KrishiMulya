@@ -16,8 +16,8 @@ function PriceDelta({ delta, suffix = null, compact = false }) {
   const isUp = amount > 0;
   const isDown = amount < 0;
   const color = isUp ? '#4A8C3C' : isDown ? '#B42318' : '#536559';
-  const symbol = isUp ? '▲' : isDown ? '▼' : '•';
-  const formatted = amount === 0 ? '0' : `${amount > 0 ? '+' : '-'}${Math.abs(amount).toLocaleString('en-IN')}`;
+  const symbol = isUp ? '▲' : isDown ? '▼' : '=';
+  const formatted = amount === 0 ? '₹0' : `${amount > 0 ? '+' : '-'}${Math.abs(amount).toLocaleString('en-IN')}`;
 
   if (compact) {
     return (
@@ -212,7 +212,7 @@ export function FarmerHomePage() {
           className="h-full w-full select-none object-cover object-[center_38%] pointer-events-none"
         />
       </div>
-      <div className="hero-sky-scrim pointer-events-none absolute inset-0 lg:hidden" />
+      <div className="hero-sky-scrim pointer-events-none absolute inset-0" />
 
       <div className="relative z-10 mx-auto flex h-full max-w-[1504px] items-center justify-between gap-6 px-5 pt-[68px] sm:px-8 lg:px-12 lg:pt-[42px]">
         <div className="max-w-[620px]">
@@ -299,7 +299,7 @@ export function FarmerHomePage() {
       wide
       dashboardHeader
     >
-      <div className="mx-auto grid w-full max-w-[1504px] gap-4 pb-3 lg:gap-5">
+      <div className="mx-auto grid w-full max-w-[1504px] grid-cols-1 gap-4 pb-3 lg:gap-5">
         {error && (
           <div className="rounded-[14px] bg-[#FEE8E6] p-3 font-body text-[14px] text-[#841C13]" role="alert">
             {error}
@@ -357,7 +357,7 @@ export function FarmerHomePage() {
           </Link>
         )}
 
-        <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_1fr]">
           <section id="market-rates" className="dashboard-card min-w-0 p-4">
             <SectionHeading
               icon="location_on"
@@ -595,7 +595,7 @@ export function FarmerHomePage() {
           </div>
         </section>
 
-        <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_1.04fr]">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1fr_1.04fr]">
           <section className="dashboard-card min-w-0 p-4">
             <SectionHeading icon="account_balance" title={t.govtSchemes} />
             <div className="flex items-center gap-4">
@@ -686,7 +686,7 @@ export function FarmerHomePage() {
           </section>
         </div>
 
-        <div className="grid gap-4 lg:mt-1.5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:mt-1.5 lg:grid-cols-2">
           <section className="relative flex min-h-[190px] items-center overflow-hidden rounded-[22px] border border-[#DCE5CC] bg-[#E9EEDC] px-5 py-5 sm:px-6 lg:min-h-[220px]">
             <div className="pointer-events-none absolute inset-0 opacity-35">
               <HeroFieldArtwork className="object-[center_72%] opacity-40" />

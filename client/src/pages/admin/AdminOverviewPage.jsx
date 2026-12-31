@@ -145,7 +145,7 @@ export function AdminOverviewPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data?.mandiChart || []} margin={{ top: 10, right: 10, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E0E6DA" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#536559' }} />
+                  <XAxis dataKey="name" interval={0} tick={{ fontSize: 10.5, fill: '#536559' }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#536559' }} />
                   <Tooltip />
                   <Legend />

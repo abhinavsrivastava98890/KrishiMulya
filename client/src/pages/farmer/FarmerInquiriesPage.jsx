@@ -16,17 +16,18 @@ export function FarmerInquiriesPage() {
   const [receiptInputs, setReceiptInputs] = useState({});
   const [loading, setLoading] = useState(true);
   const [submittingId, setSubmittingId] = useState(null);
+  const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   const loadInquiries = async () => {
     setLoading(true);
-    setError('');
+    setLoadError('');
     try {
       const data = await apiRequest('/api/inquiries/mine');
       setInquiries(data.inquiries || []);
     } catch (requestError) {
-      setError(requestError.message);
+      setLoadError(requestError.message);
     } finally {
       setLoading(false);
     }
@@ -94,9 +95,9 @@ export function FarmerInquiriesPage() {
 
         {loading ? (
           <div className="h-36 animate-pulse rounded-[20px] bg-white shadow-card-soft" />
-        ) : error ? (
+        ) : loadError ? (
           <section className="rounded-[20px] bg-error-container p-5 text-sm text-on-error-container">
-            Your inquiries could not be loaded.
+            Your inquiries could not be loaded: {loadError}
           </section>
         ) : inquiries.length === 0 ? (
           <section className="soft-surface-card rounded-[22px] p-8 text-center">

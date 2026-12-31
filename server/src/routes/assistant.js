@@ -12,6 +12,13 @@ const userBuckets = new Map();
 
 function enforceRateLimit(userId) {
   const now = Date.now();
+  if (userBuckets.size > 500) {
+    for (const [k, arr] of userBuckets) {
+      const fresh = arr.filter((ts) => now - ts < WINDOW_MS);
+      if (fresh.length) userBuckets.set(k, fresh);
+      else userBuckets.delete(k);
+    }
+  }
   const bucket = (userBuckets.get(userId) || []).filter((ts) => now - ts < WINDOW_MS);
   if (bucket.length >= MAX_PER_WINDOW) {
     throw httpError(429, 'Too many voice queries. Please wait a moment and try again.');

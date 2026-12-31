@@ -125,13 +125,14 @@
     0 2px 6px rgba(24, 57, 40, 0.045);
 }
 
-/* Subtle top sheen over pre-graded sunlit wheat hero */
+/* Subtle readable left scrim over sunlit wheat hero across mobile & desktop */
 .hero-sky-scrim {
   background: linear-gradient(
-    180deg,
-    rgba(237, 246, 249, 0.35) 0%,
-    rgba(246, 250, 246, 0.14) 38%,
-    rgba(255, 255, 255, 0) 62%
+    90deg,
+    rgba(244, 248, 240, 0.92) 0%,
+    rgba(244, 248, 240, 0.72) 42%,
+    rgba(244, 248, 240, 0.14) 76%,
+    rgba(255, 255, 255, 0) 100%
   );
 }
 
