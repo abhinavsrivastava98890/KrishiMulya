@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { translations } from '../utils/i18n';
 
 const LanguageContext = createContext(null);
@@ -12,23 +12,21 @@ export function LanguageProvider({ children }) {
     }
   });
 
-  const toggleLanguage = () => {
-    setLang((prev) => {
-      const next = prev === 'en' ? 'hi' : 'en';
-      try {
-        localStorage.setItem('krishimulya_lang', next);
-      } catch {
-        // Ignore
-      }
-      return next;
-    });
-  };
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem('krishimulya_lang', lang);
+    } catch {
+      // Ignore unavailable storage.
+    }
+  }, [lang]);
 
   const value = useMemo(
     () => ({
       lang,
       setLang,
-      toggleLanguage,
+      setLanguage: setLang,
+      toggleLanguage: () => setLang((prev) => (prev === 'en' ? 'hi' : 'en')),
       t: translations[lang] || translations.en,
     }),
     [lang]

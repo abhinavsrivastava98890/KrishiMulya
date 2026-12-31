@@ -318,16 +318,14 @@ export function FarmerHomePage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="truncate font-headline text-[14px] font-medium">
-                  {lang === 'hi' ? 'लाइव APMC आर्बिट्राज स्कैनर' : 'Live APMC Arbitrage Scanner'}
+                  {t.arbitrageScannerTitle}
                 </p>
                 <span className="shrink-0 rounded-full bg-[#E1EED6] px-2 py-0.5 text-[10px] font-medium text-[#1A3B1E]">
-                  LIVE
+                  {t.liveBadge}
                 </span>
               </div>
               <p className="font-body text-[12px] leading-[1.35] text-[#536559] sm:truncate">
-                {lang === 'hi'
-                  ? '300+ मंडियों के सस्ते बनाम महँगे भाव और असली मुनाफे का अंतर देखें'
-                  : 'Compare buy-low vs sell-high spreads across 300+ live APMC markets'}
+                {t.arbitrageScannerDescription}
               </p>
             </div>
           </div>
@@ -346,10 +344,10 @@ export function FarmerHomePage() {
               </div>
               <div className="min-w-0">
                 <p className="font-headline text-[14px] font-medium truncate">
-                  {t.verifierQueueTitle || 'Community Verification Queue'}
+                  {t.verifierQueueTitle}
                 </p>
                 <p className="font-body text-[12px] text-[#3B5446] truncate">
-                  Trust {user?.trust_score}/100 · Help verify outlier mandi rates (weight 2.0)
+                  {t.verifierQueuePage.trust.replace('{score}', user?.trust_score || 0)} · {t.verifierQueueCardSub}
                 </p>
               </div>
             </div>

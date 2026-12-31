@@ -11,11 +11,11 @@ export function AppHeader({
   dashboard = false,
   dashboardNavigation = dashboard,
 }) {
-  const { lang, toggleLanguage, t } = useLanguage();
+  const { lang, setLanguage, t } = useLanguage();
   const navItems = useNavigation();
 
   const selectLang = (target) => {
-    if (lang !== target) toggleLanguage();
+    if (lang !== target) setLanguage(target);
   };
 
   return (

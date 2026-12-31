@@ -11,6 +11,7 @@ import {
   submitPriceReport,
   voteNearbyReport,
 } from './reportService';
+import { getMandiTraders } from './prices/tradersService';
 
 const COPY = {
   en: {
@@ -23,12 +24,15 @@ const COPY = {
     grade: 'Quality Grade',
     grades: ['Grade A • Dry', 'FAQ / Standard', 'High Moisture'],
     mandi: 'Mandi',
+    loadingTraders: 'Loading registered traders…',
+    noAvailableTraders: 'No registered traders with active offers for this crop and mandi.',
+    traderLoadFailed: 'Registered traders could not be loaded.',
     gpsMatched: 'GPS Matched • Inside Mandi',
     verifyGps: 'Verify GPS',
     gpsOutside: 'Outside mandi area',
     gpsUnavailable: 'Location unavailable',
     trader: 'Trader / Shop (Optional)',
-    traderPlaceholder: 'e.g., Sharma Agro Traders • Shop #14',
+    traderPlaceholder: 'Select a registered trader / shop (optional)',
     price: 'Price per Quintal',
     quantity: 'Quantity Sold',
     quantityPlaceholder: '20 quintals',
@@ -98,12 +102,15 @@ const COPY = {
     grade: 'गुणवत्ता श्रेणी',
     grades: ['ग्रेड A • सूखा', 'FAQ / सामान्य', 'अधिक नमी'],
     mandi: 'मंडी',
+    loadingTraders: 'पंजीकृत व्यापारी लोड हो रहे हैं…',
+    noAvailableTraders: 'इस फसल और मंडी के लिए सक्रिय ऑफ़र वाले पंजीकृत व्यापारी नहीं हैं।',
+    traderLoadFailed: 'पंजीकृत व्यापारियों की सूची लोड नहीं हो सकी।',
     gpsMatched: 'GPS मिलान • मंडी के अंदर',
     verifyGps: 'GPS जांचें',
     gpsOutside: 'मंडी क्षेत्र से बाहर',
     gpsUnavailable: 'स्थान उपलब्ध नहीं',
     trader: 'व्यापारी / दुकान (वैकल्पिक)',
-    traderPlaceholder: 'जैसे, शर्मा एग्रो ट्रेडर्स • दुकान #14',
+    traderPlaceholder: 'पंजीकृत व्यापारी / दुकान चुनें (वैकल्पिक)',
     price: 'प्रति क्विंटल भाव',
     quantity: 'बेची गई मात्रा',
     quantityPlaceholder: '20 क्विंटल',
@@ -306,7 +313,10 @@ export function ReportPricePage() {
   const [grade, setGrade] = useState('A');
   const [pricePerQ, setPricePerQ] = useState('');
   const [quantityQ, setQuantityQ] = useState('20');
-  const [traderShop, setTraderShop] = useState('');
+  const [registeredTraders, setRegisteredTraders] = useState([]);
+  const [registeredTradersLoading, setRegisteredTradersLoading] = useState(false);
+  const [registeredTradersError, setRegisteredTradersError] = useState('');
+  const [selectedTraderId, setSelectedTraderId] = useState('');
   const [receiptFile, setReceiptFile] = useState(null);
   const [reference, setReference] = useState({ average: 0, official: 0, msp: null, source: 'loading' });
   const [gps, setGps] = useState({ lat: null, lng: null, status: 'idle', distance: null });
@@ -322,6 +332,8 @@ export function ReportPricePage() {
   const mandis = dashboard.mandis;
   const selectedCrop = crops.find((crop) => crop.slug === cropSlug);
   const selectedMandi = mandis.find((mandi) => mandi.slug === mandiSlug);
+  const selectedTrader = registeredTraders.find((trader) => trader.traderId === selectedTraderId);
+  const traderShop = selectedTrader?.name || '';
   const priceValue = Number(pricePerQ);
   const priceDeviation = reference.average > 0 && priceValue > 0 &&
     Math.abs(priceValue - reference.average) / reference.average > 0.25;
@@ -373,6 +385,40 @@ export function ReportPricePage() {
       active = false;
     };
   }, [cropSlug]);
+
+  useEffect(() => {
+    let active = true;
+    setRegisteredTraders([]);
+    setSelectedTraderId('');
+    setRegisteredTradersError('');
+    if (!selectedCrop || !selectedMandi) {
+      setRegisteredTradersLoading(false);
+      return undefined;
+    }
+
+    setRegisteredTradersLoading(true);
+    getMandiTraders({ mandiId: selectedMandi.slug, crop: selectedCrop.slug })
+      .then((result) => {
+        if (!active) return;
+        const tradersById = new Map();
+        (result.traders || []).forEach((trader) => {
+          if (trader.traderId && !tradersById.has(trader.traderId)) {
+            tradersById.set(trader.traderId, trader);
+          }
+        });
+        setRegisteredTraders([...tradersById.values()]);
+      })
+      .catch((error) => {
+        if (active) setRegisteredTradersError(error.message || copy.traderLoadFailed);
+      })
+      .finally(() => {
+        if (active) setRegisteredTradersLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cropSlug, mandiSlug]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -465,7 +511,7 @@ export function ReportPricePage() {
         grade,
         pricePerQ: priceValue,
         quantityQ: Number(quantityQ),
-        traderShop: traderShop.trim(),
+        traderShop,
         apiCropSlugs: dashboard.apiCropSlugs,
         apiMandiSlugs: dashboard.apiMandiSlugs,
         gps: {
@@ -486,7 +532,7 @@ export function ReportPricePage() {
       setToast(result.message || copy.submittedApi);
       setPricePerQ('');
       setQuantityQ('20');
-      setTraderShop('');
+      setSelectedTraderId('');
       setGrade('A');
       setReceiptFile(null);
       setGps({ lat: null, lng: null, status: 'idle', distance: null });
@@ -644,14 +690,28 @@ export function ReportPricePage() {
 
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-[12px] font-semibold text-primary">{copy.trader}</span>
-                <input
-                  type="text"
-                  value={traderShop}
-                  onChange={(event) => setTraderShop(event.target.value)}
-                  placeholder={copy.traderPlaceholder}
-                  maxLength={100}
+                <select
+                  value={selectedTraderId}
+                  onChange={(event) => setSelectedTraderId(event.target.value)}
+                  disabled={registeredTradersLoading || !registeredTraders.length}
                   className="min-h-11 rounded-[11px] border border-primary/15 bg-white px-3 text-[13px] text-primary placeholder:text-on-surface-variant/70 focus:border-leaf focus:ring-2 focus:ring-leaf/20"
-                />
+                >
+                  <option value="">
+                    {registeredTradersLoading ? copy.loadingTraders : copy.traderPlaceholder}
+                  </option>
+                  {registeredTraders.map((trader) => (
+                    <option key={trader.traderId} value={trader.traderId}>
+                      {trader.name}
+                    </option>
+                  ))}
+                </select>
+                {registeredTradersError ? (
+                  <span className="text-[11px] text-[#841C13]" role="alert">
+                    {copy.traderLoadFailed} {registeredTradersError}
+                  </span>
+                ) : !registeredTradersLoading && registeredTraders.length === 0 ? (
+                  <span className="text-[11px] text-on-surface-variant">{copy.noAvailableTraders}</span>
+                ) : null}
               </label>
 
               <div className="grid grid-cols-2 gap-3">

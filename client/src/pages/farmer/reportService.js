@@ -135,7 +135,7 @@ export async function submitPriceReport({
   formData.append('grade', grade);
   formData.append('pricePerQ', String(pricePerQ));
   formData.append('quantityQ', String(quantityQ));
-  formData.append('locationLabel', gps?.label || traderShop || mandi.gate_label || mandi.name);
+  formData.append('locationLabel', traderShop || gps?.label || mandi.gate_label || mandi.name);
   if (traderShop) formData.append('traderShop', traderShop);
   if (gps?.lat !== null && gps?.lat !== undefined) formData.append('lat', String(gps.lat));
   if (gps?.lng !== null && gps?.lng !== undefined) formData.append('lng', String(gps.lng));
