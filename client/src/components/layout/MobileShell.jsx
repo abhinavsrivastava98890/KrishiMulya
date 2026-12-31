@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationsSheet } from '../features/NotificationsSheet';
@@ -17,6 +18,7 @@ export function MobileShell({
   heroContent = null,
 }) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   // Unified top pill navigation on desktop for ALL 4 roles (matches phone BottomNav)
   const useTopHeaderNav = !hideNav;
   const [notifications, setNotifications] = useState([]);
@@ -99,7 +101,8 @@ export function MobileShell({
 
         <div className={`relative z-10 flex flex-1 ${dashboardHeader ? 'lg:px-4 xl:px-4' : 'lg:px-6 xl:px-8'} ${hideNav ? 'pb-8' : 'pb-28 lg:pb-10'}`}>
           <main
-            className={`mx-auto w-full min-w-0 flex-1 ${
+            key={pathname}
+            className={`km-page-enter mx-auto w-full min-w-0 flex-1 ${
               wide ? 'max-w-none' : 'max-w-[1200px]'
             } ${heroMode ? `px-4 pt-2 sm:px-6 ${dashboardHeader ? 'lg:px-4 lg:pt-4' : 'lg:px-8 lg:pt-8'}` : 'px-4 pt-4 sm:px-6 lg:px-8 lg:pt-8'}`}
           >

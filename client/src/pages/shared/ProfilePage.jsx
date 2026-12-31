@@ -1090,7 +1090,7 @@ export function ProfilePage() {
                     : ''}
               </p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#E9EEE4]">
-                <div className="h-full rounded-full bg-[#4A8C3C]" style={{ width: `${trustScore}%` }} />
+                <div className="h-full rounded-full bg-[#4A8C3C] transition-[width] duration-700 ease-out" style={{ width: `${trustScore}%` }} />
               </div>
               <p className="mt-2 text-[10.5px] text-[#2C8E4A]">{nextMilestoneText}</p>
 

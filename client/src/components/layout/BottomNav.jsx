@@ -63,7 +63,7 @@ function NavigationLink({ item, desktop = false }) {
                 ? 'bg-sprout text-primary font-semibold shadow-sm'
                 : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary'
             }`
-          : `relative flex min-h-[48px] flex-col items-center justify-center rounded-2xl py-0.5 font-label text-[11px] transition-colors ${
+          : `relative flex min-h-[48px] flex-col items-center justify-center rounded-2xl py-0.5 font-label text-[11px] transition-all active:scale-95 ${
               isActive ? 'text-[#183928] font-medium' : 'text-[#536559] font-normal hover:text-[#183928]'
             }`
       }

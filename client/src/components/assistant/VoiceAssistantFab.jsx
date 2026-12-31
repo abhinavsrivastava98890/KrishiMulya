@@ -159,7 +159,7 @@ export function VoiceAssistantFab() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={isHi ? 'बोलकर पूछें (KrishiMulya सहायक)' : 'Ask KrishiMulya Voice Assistant'}
-          className="fixed bottom-[98px] right-4 z-40 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-primary text-white shadow-[0_12px_28px_-6px_rgba(24,57,40,0.45)] ring-4 ring-white/85 transition hover:scale-105 hover:bg-primary-container active:scale-95 lg:bottom-6 lg:right-6"
+          className="km-fab-ring fixed bottom-[98px] right-4 z-40 flex h-[54px] w-[54px] items-center justify-center rounded-full bg-primary text-white shadow-[0_12px_28px_-6px_rgba(24,57,40,0.45)] ring-4 ring-white/85 transition hover:scale-105 hover:bg-primary-container active:scale-95 lg:bottom-6 lg:right-6"
         >
           <Icon name="mic" filled className="text-[25px]" />
         </button>
@@ -168,7 +168,7 @@ export function VoiceAssistantFab() {
       {/* Assistant Sheet / Compact Desktop Panel */}
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2218]/35 backdrop-blur-[2px] lg:items-end lg:justify-end lg:bg-transparent lg:p-5 lg:backdrop-blur-none"
+          className="km-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#0E2218]/35 backdrop-blur-[2px] lg:items-end lg:justify-end lg:bg-transparent lg:p-5 lg:backdrop-blur-none"
           onClick={handleClose}
           role="dialog"
           aria-modal="true"
@@ -176,7 +176,7 @@ export function VoiceAssistantFab() {
         >
           <section
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[82dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] border border-white/90 bg-surface shadow-[0_24px_70px_-14px_rgba(24,57,40,0.34)] lg:max-h-[600px] lg:w-[400px] lg:rounded-[26px]"
+            className="km-sheet-panel flex max-h-[82dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[28px] border border-white/90 bg-surface shadow-[0_24px_70px_-14px_rgba(24,57,40,0.34)] lg:max-h-[600px] lg:w-[400px] lg:rounded-[26px]"
           >
             {/* Header */}
             <header className="flex items-center justify-between gap-2 border-b border-primary/[0.08] bg-white/95 px-4 py-3">
@@ -305,7 +305,11 @@ export function VoiceAssistantFab() {
               {voice.listening && (
                 <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl bg-sprout/70 px-3 py-1.5 text-[12px] text-primary">
                   <span className="inline-flex items-center gap-2 truncate">
-                    <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-error" />
+                    <span className="km-eq shrink-0 text-error" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
                     <span className="truncate">
                       {voice.interimText || (isHi ? 'सुन रहा हूँ… बोलिए' : 'Listening… speak now')}
                     </span>

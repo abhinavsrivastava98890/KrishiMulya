@@ -321,7 +321,7 @@ export function VerifierQueuePage() {
                     </div>
                     <div className="h-2 rounded-full bg-surface-container overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${leadingUp ? 'bg-leaf' : 'bg-error'}`}
+                        className={`h-full rounded-full transition-[width] duration-500 ease-out ${leadingUp ? 'bg-leaf' : 'bg-error'}`}
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>

@@ -279,10 +279,10 @@ export function ArbitrageDashboardPage() {
       ? { label: t.fallbackMode, dot: 'bg-warning', cls: 'bg-warning-container text-on-warning-container' }
       : meta.mode === 'cluster'
         ? { label: t.clusterMode, dot: 'bg-secondary', cls: 'bg-sprout text-primary' }
-        : { label: t.liveApmc, dot: 'bg-secondary animate-pulse', cls: 'bg-secondary-container text-on-secondary-container' };
+        : { label: t.liveApmc, dot: 'km-live-dot', cls: 'bg-secondary-container text-on-secondary-container' };
 
   const body = (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 py-4 sm:py-5">
+    <div className="km-stagger mx-auto flex w-full max-w-[1440px] flex-col gap-5 py-4 sm:py-5">
       {/* Header & Live Status Strip */}
       <section className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>

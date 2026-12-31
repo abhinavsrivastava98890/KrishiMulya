@@ -73,14 +73,14 @@ export function ArbitrageDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#0E2218]/45 backdrop-blur-[2px]"
+      className="km-backdrop fixed inset-0 z-50 flex justify-end bg-[#0E2218]/45 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={t.drawerTitle}
     >
       <div
-        className="flex h-full w-full max-w-[540px] flex-col overflow-y-auto bg-surface shadow-2xl"
+        className="km-drawer-panel flex h-full w-full max-w-[540px] flex-col overflow-y-auto bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -299,7 +299,7 @@ export function FarmerHomePage() {
       wide
       dashboardHeader
     >
-      <div className="mx-auto grid w-full max-w-[1504px] grid-cols-1 gap-4 pb-3 lg:gap-5">
+      <div className="km-stagger mx-auto grid w-full max-w-[1504px] grid-cols-1 gap-4 pb-3 lg:gap-5">
         {error && (
           <div className="rounded-[14px] bg-[#FEE8E6] p-3 font-body text-[14px] text-[#841C13]" role="alert">
             {error}
@@ -309,7 +309,7 @@ export function FarmerHomePage() {
         {/* Live APMC Arbitrage Scanner Shortcut (visible on both mobile & desktop) */}
         <Link
           to="/arbitrage"
-          className="flex items-center justify-between gap-3 rounded-[18px] border border-[#183928]/10 bg-white/95 px-4 py-3 text-[#183928] shadow-card-soft transition hover:border-[#4A8C3C]/35 hover:bg-[#F7FBF3]"
+          className="flex items-center justify-between gap-3 rounded-[18px] border border-[#183928]/10 bg-white/95 px-4 py-3 text-[#183928] shadow-card-soft transition hover:-translate-y-0.5 hover:border-[#4A8C3C]/35 hover:bg-[#F7FBF3] active:scale-[0.99]"
         >
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7F0DF] text-[#183928]">
@@ -320,7 +320,8 @@ export function FarmerHomePage() {
                 <p className="truncate font-headline text-[14px] font-medium">
                   {t.arbitrageScannerTitle}
                 </p>
-                <span className="shrink-0 rounded-full bg-[#E1EED6] px-2 py-0.5 text-[10px] font-medium text-[#1A3B1E]">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E1EED6] px-2 py-0.5 text-[10px] font-medium text-[#1A3B1E]">
+                  <span className="km-live-dot" aria-hidden="true" />
                   {t.liveBadge}
                 </span>
               </div>
@@ -488,7 +489,7 @@ export function FarmerHomePage() {
             <Link
               key={action.title}
               to={action.to}
-              className="dashboard-action-card group flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] px-2.5 py-2 text-center transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A8C3C] sm:min-h-[112px] sm:px-3 sm:py-1.5 lg:min-h-[120px]"
+              className="dashboard-action-card group flex min-h-[78px] min-w-0 flex-col items-center justify-center rounded-[16px] px-2.5 py-2 text-center transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4A8C3C] sm:min-h-[112px] sm:px-3 sm:py-1.5 lg:min-h-[120px]"
             >
               <Icon
                 name={action.icon}
