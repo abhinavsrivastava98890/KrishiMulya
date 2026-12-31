@@ -259,7 +259,14 @@ export function TraderDashboardPage() {
         method: 'POST',
         body: { vote },
       });
-      setMsg(res.message || tx.voteRecorded);
+      setMsg(
+        res.resolved
+          ? tx.voteResolved.replace(
+              '{status}',
+              tx.statusLabels[res.consensus?.resolvedStatus] || res.consensus?.resolvedStatus || ''
+            )
+          : tx.votePendingQuorum
+      );
       await loadLocalQueue();
     } catch (err) {
       setError(err.message);
@@ -270,6 +277,8 @@ export function TraderDashboardPage() {
 
   const pendingInquiryCount = inquiries.filter((inquiry) => inquiry.status === 'pending').length;
   const pendingReceiptCount = receipts.filter((receipt) => receipt.status === 'pending').length;
+  const ratesAvailableForVote = queue.filter((report) => !report.myVote);
+  const votedPendingRateCount = queue.length - ratesAvailableForVote.length;
 
   return (
     <MobileShell wide subtitle={user?.organization_name || tx.portal}>
@@ -546,15 +555,20 @@ export function TraderDashboardPage() {
                 </Link>
               )}
             </div>
+            {votedPendingRateCount > 0 && (
+              <div className="rounded-[14px] bg-surface-container-low border border-outline-variant px-3.5 py-2.5 text-[12.5px] font-body text-on-surface-variant">
+                {tx.votedPendingNotice.replace('{count}', votedPendingRateCount)}
+              </div>
+            )}
             {loading ? (
               <div className="h-36 rounded-[20px] bg-white animate-pulse" />
-            ) : queue.length === 0 ? (
+            ) : ratesAvailableForVote.length === 0 ? (
               <div className="soft-surface-card rounded-[20px] p-8 text-center text-[13px] text-on-surface-variant">
-                {tx.noPendingReports}
+                {votedPendingRateCount > 0 ? tx.noAdditionalRates : tx.noPendingReports}
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {queue.map((r) => (
+                {ratesAvailableForVote.map((r) => (
                   <article key={r.id} className="soft-surface-card rounded-[20px] p-4 flex flex-col gap-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>

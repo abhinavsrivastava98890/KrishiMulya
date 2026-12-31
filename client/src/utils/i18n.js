@@ -465,6 +465,10 @@ export const translations = {
       receiptConfirmed: 'Receipt confirmed.',
       receiptNeedsReview: 'Receipt marked for review.',
       voteRecorded: 'Vote recorded.',
+      votePendingQuorum: 'Your vote is recorded. The rate stays open until the community reaches consensus.',
+      voteResolved: 'Consensus reached; report marked {status}.',
+      votedPendingNotice: 'You already voted on {count} report(s). Their status stays pending until the community reaches consensus.',
+      noAdditionalRates: 'No other local rates need your vote right now.',
       rateError: 'Your rate could not be saved:',
       },
     traderOfferForm: {
@@ -954,6 +958,10 @@ export const translations = {
       receiptConfirmed: 'रसीद की पुष्टि हो गई।',
       receiptNeedsReview: 'रसीद को जाँच के लिए चिह्नित किया गया।',
       voteRecorded: 'वोट दर्ज हो गया।',
+      votePendingQuorum: 'आपका वोट दर्ज हो गया। समुदाय की सहमति बनने तक भाव खुला रहेगा।',
+      voteResolved: 'सहमति बनी; रिपोर्ट {status} चिह्नित हुई।',
+      votedPendingNotice: 'आप {count} रिपोर्ट पर वोट दे चुके हैं। समुदाय की सहमति बनने तक उनकी स्थिति लंबित रहेगी।',
+      noAdditionalRates: 'अभी किसी अन्य स्थानीय भाव पर आपके वोट की ज़रूरत नहीं है।',
       rateError: 'आपका भाव सहेजा नहीं जा सका:',
     },
     traderOfferForm: {
